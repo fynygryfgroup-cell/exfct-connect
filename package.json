@@ -1,0 +1,30 @@
+{
+  "name": "@rtfct/web-client",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p \"${WEB_CLIENT_PORT:-3050}\"",
+    "build": "next build",
+    "start": "next start -p \"${WEB_CLIENT_PORT:-3050}\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev:all": "pnpm -w run dev:all"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1045.0",
+    "@prisma/client": "^6.3.1",
+    "next": "14.2.21",
+    "server-only": "^0.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "stripe": "^22.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.2",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,25 @@
+/** @type {import('tailwindcss').Config} */
+const config = {
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  theme: {
+    extend: {
+      colors: {
+        obsidian: "#0F1F2A",
+        bone: "#F5F5F0",
+        "accent-slate": "#355663",
+        "accent-gold": "#e6ce7e",
+      },
+      fontFamily: {
+        sans: ["var(--font-montserrat)", "Montserrat", "sans-serif"],
+        heading: ["var(--font-inter)", "Inter", "Helvetica Neue", "sans-serif"],
+        mono: ["var(--font-plex-mono)", "IBM Plex Mono", "Courier", "monospace"],
+      },
+      letterSpacing: {
+        institutional: "0.14em",
+      },
+    },
+  },
+  plugins: [],
+};
+
+module.exports = config;
