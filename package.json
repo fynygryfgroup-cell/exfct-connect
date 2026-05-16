@@ -5,7 +5,7 @@
   "scripts": {
     "generate:schema": "pnpm -w run generate:schema",
     "dev": "next dev -p \"${WEB_CLIENT_PORT:-3050}\"",
-    "build": "next build",
+    "build": "pnpm run generate:schema && next build",
     "start": "next start -p \"${WEB_CLIENT_PORT:-3050}\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev:all": "pnpm -w run dev:all"
