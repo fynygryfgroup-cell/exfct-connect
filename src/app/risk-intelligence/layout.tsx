@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function RiskIntelligenceSegmentLayout(props: { children: ReactNode }): JSX.Element {
-  return props.children;
+  return <>{props.children}</>;
 }
