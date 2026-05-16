@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { markBriefingRequestedIfEligible, parseSandboxHash } from "@/lib/pro-crm-targets";
 import { fireProCrmBriefingRequestedWebhook } from "@/lib/pro-crm-webhooks";
 
-export const runtime = "nodejs";
+export const runtime = "edge";
 
 type Ctx = { params: { hash: string } };
 

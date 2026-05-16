@@ -8,7 +8,7 @@ import {
 } from "@/lib/pro-crm-targets";
 import { fireProCrmSandboxStatusWebhook } from "@/lib/pro-crm-webhooks";
 
-export const runtime = "nodejs";
+export const runtime = "edge";
 
 type Ctx = { params: { hash: string } };
 

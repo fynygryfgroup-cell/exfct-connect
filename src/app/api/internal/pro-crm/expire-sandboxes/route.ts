@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { wipeExpiredProCrmSandboxes } from "@/lib/pro-crm-targets";
 
-export const runtime = "nodejs";
+export const runtime = "edge";
 
 function authorizeBearer(request: Request): boolean {
   const secret = process.env.PRO_CRM_EXPIRE_CRON_SECRET?.trim();

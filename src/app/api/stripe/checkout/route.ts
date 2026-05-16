@@ -11,6 +11,8 @@ import {
 } from "@/lib/rtfct-connect";
 import { type RtfctConnectTier, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
 
+export const runtime = "edge";
+
 type CheckoutBody = {
   tierId?: unknown;
   checkoutId?: unknown;

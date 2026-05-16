@@ -8,6 +8,8 @@ import { connectAnnualCommitmentCents } from "@/lib/connect-intake";
 import { fireTrustFirstMsaExecutedWebhook } from "@/lib/connect-n8n-webhooks";
 import { getRequestIp, getRtfctConnectTier, parseAdmin, recordMsaExecution } from "@/lib/rtfct-connect";
 
+export const runtime = "edge";
+
 type MsaBody = {
   tierId?: unknown;
   admin?: unknown;

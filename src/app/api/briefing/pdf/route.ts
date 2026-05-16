@@ -1,3 +1,5 @@
+export const runtime = "edge";
+
 function pdfEscape(value: string): string {
   return value.replace(/[()\\]/g, "\\$&");
 }

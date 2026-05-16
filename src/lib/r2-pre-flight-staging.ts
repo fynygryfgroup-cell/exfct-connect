@@ -60,7 +60,7 @@ export async function putPreFlightObject(input: {
   client: S3Client;
   bucket: string;
   key: string;
-  body: Buffer;
+  body: Uint8Array | Buffer;
   contentType: string;
 }): Promise<void> {
   await input.client.send(

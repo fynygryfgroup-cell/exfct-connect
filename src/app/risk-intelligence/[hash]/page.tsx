@@ -7,6 +7,8 @@ import {
 } from "@/lib/pro-crm-targets";
 import { RiskIntelligenceTrapClient } from "./RiskIntelligenceTrapClient";
 
+export const runtime = "edge";
+
 export default async function RiskIntelligenceSandboxPage(props: {
   params: { hash: string };
 }): Promise<JSX.Element> {

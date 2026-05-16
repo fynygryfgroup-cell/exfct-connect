@@ -1,6 +1,8 @@
-import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
+import { hmacSha256Hex } from "@/lib/edge-crypto";
 import { findMsaExecution, getRtfctConnectTier, recordConnectEvent, recordProvisionRequest, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect";
+
+export const runtime = "edge";
 
 type ProvisionBody = {
   checkoutId?: unknown;
@@ -20,8 +22,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function signPayload(secret: string, payload: string): string {
-  return createHmac("sha256", secret).update(payload).digest("hex");
+async function signPayload(secret: string, payload: string): Promise<string> {
+  return hmacSha256Hex(secret, payload);
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -72,7 +74,7 @@ export async function POST(request: Request): Promise<Response> {
     headers: {
       "content-type": "application/json",
       "x-rtfct-entity": RTFCT_CONNECT_ENTITY,
-      ...(secret ? { "x-rtfct-signature": `sha256=${signPayload(secret, serialized)}` } : {}),
+      ...(secret ? { "x-rtfct-signature": `sha256=${await signPayload(secret, serialized)}` } : {}),
     },
     body: serialized,
   });

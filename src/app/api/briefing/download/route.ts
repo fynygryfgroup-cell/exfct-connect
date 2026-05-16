@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { briefingPdfUrl, isEmail, recordBriefingLead } from "@/lib/briefing";
 
+export const runtime = "edge";
+
 type DownloadBody = {
   email?: unknown;
   sourcePath?: unknown;

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   buildPreFlightObjectKey,
@@ -16,8 +15,9 @@ import {
   RTFCT_CONNECT_ENTITY,
 } from "@/lib/rtfct-connect";
 import { isEmail } from "@/lib/briefing";
+import { sha256HexFromArrayBuffer } from "@/lib/edge-crypto";
 
-export const runtime = "nodejs";
+export const runtime = "edge";
 
 const MAX_POLICY_FILES = 20;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -147,8 +147,9 @@ export async function POST(request: Request): Promise<Response> {
   const policyManifest: StagedBlobMeta[] = [];
 
   async function stageOne(file: File, ext: string, contentTypeGuess: string): Promise<StagedBlobMeta> {
-    const buf = Buffer.from(await file.arrayBuffer());
-    const sha256Hex = createHash("sha256").update(buf).digest("hex");
+    const ab = await file.arrayBuffer();
+    const buf = new Uint8Array(ab);
+    const sha256Hex = await sha256HexFromArrayBuffer(ab);
     const safeSegment = sanitizePreFlightFilenameForKey(file.name.slice(0, 512), SAFE_NAME_MAX);
     const key = buildPreFlightObjectKey(msa!.id, sha256Hex, safeSegment);
 

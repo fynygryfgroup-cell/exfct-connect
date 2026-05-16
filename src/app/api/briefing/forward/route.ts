@@ -7,6 +7,8 @@ import {
   recordBriefingLead,
 } from "@/lib/briefing";
 
+export const runtime = "edge";
+
 type ForwardBody = {
   requesterEmail?: unknown;
   requesterName?: unknown;

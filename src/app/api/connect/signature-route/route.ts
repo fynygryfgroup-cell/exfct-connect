@@ -3,6 +3,8 @@ import { isEmail } from "@/lib/briefing";
 import { getWebClientBaseUrl, recordConnectEvent, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect";
 import { getRtfctConnectTier, parseAdmin, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
 
+export const runtime = "edge";
+
 type SignatureRouteBody = {
   tierId?: unknown;
   admin?: unknown;

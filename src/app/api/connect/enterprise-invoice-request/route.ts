@@ -4,6 +4,8 @@ import { isEmail } from "@/lib/briefing";
 import { findMsaExecution, getRtfctConnectTier, recordConnectEvent, RTFCT_CONNECT_ENTITY, type MsaExecutionRecord } from "@/lib/rtfct-connect";
 import type { RtfctConnectTier } from "@/lib/rtfct-connect";
 
+export const runtime = "edge";
+
 /** Strict payload for self-hosted n8n invoice / PDF orchestration. */
 type InvoiceN8nWebhookPayload = {
   msa_id: string;

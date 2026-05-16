@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getStripeClient, recordConnectEvent, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect";
 
+export const runtime = "edge";
+
 export async function POST(request: Request): Promise<Response> {
   const stripe = getStripeClient();
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();

@@ -8,6 +8,8 @@ import {
   RTFCT_CONNECT_ENTITY,
 } from "@/lib/rtfct-connect";
 
+export const runtime = "edge";
+
 type Body = {
   corporateEmail?: unknown;
   entityName?: unknown;

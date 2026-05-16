@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
+export const runtime = "edge";
+
 type SearchParamsProp = {
   searchParams?: { [key: string]: string | string[] | undefined };
 };
