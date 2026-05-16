@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "generate:schema": "pnpm -w run generate:schema",
     "dev": "next dev -p \"${WEB_CLIENT_PORT:-3050}\"",
     "build": "next build",
     "start": "next start -p \"${WEB_CLIENT_PORT:-3050}\"",
