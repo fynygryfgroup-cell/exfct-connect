@@ -48,9 +48,9 @@ export type RegisterTenantInput = {
 export type RegisterTenantResult = {
   tenant_id: string;
   api_key: string;
-  status?: string;
-  organization_name?: string;
-  onboarding_type?: string;
+  status?: string | undefined;
+  organization_name?: string | undefined;
+  onboarding_type?: string | undefined;
 };
 
 export type GcContact = {
