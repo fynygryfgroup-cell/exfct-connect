@@ -190,16 +190,19 @@ export default function CheckoutMsaPage(): JSX.Element {
 
   if (!tierFromUrl || !intake) {
     return (
-      <section className="mx-auto max-w-3xl p-10">
-        <h1 className="font-heading text-3xl uppercase tracking-wider text-bone">
+      <section className="mx-auto max-w-[40rem] border-x border-accent-gold/25 bg-obsidian px-8 py-16 text-bone">
+        <h1 className="font-legal-display text-xl font-normal uppercase tracking-[0.08em] text-bone md:text-2xl">
           {!tierFromUrl ? "Product tier missing from URL" : "Checkout context incomplete"}
         </h1>
-        <p className="mt-4 text-sm leading-7 text-bone/65">
+        <p className="mt-6 font-sans text-sm leading-relaxed text-bone/75">
           {!tierFromUrl ?
             "Open Legal Execution using a tiered link — for example /checkout/msa?tier=sovereign — or return to Configuration to choose one."
           : "Return to Configuration to enter administrator contact details held for this workstation."}
         </p>
-        <Link className="mt-6 inline-block border border-accent-gold px-5 py-3 font-mono text-xs uppercase tracking-institutional text-accent-gold" href="/checkout/select">
+        <Link
+          className="mt-10 inline-block font-legal-meta text-[0.65rem] uppercase tracking-[0.22em] text-accent-gold underline-offset-8 hover:text-bone"
+          href="/checkout/select"
+        >
           Return to selection
         </Link>
       </section>
@@ -208,14 +211,17 @@ export default function CheckoutMsaPage(): JSX.Element {
 
   if (!parseAdmin(intake.admin)) {
     return (
-      <section className="mx-auto max-w-3xl p-10">
-        <h1 className="font-heading text-3xl uppercase tracking-wider text-bone">Administrator details required</h1>
-        <p className="mt-4 text-sm leading-7 text-bone/65">
-          Enter name, email, and company on Configuration — they are restored from this browser for legal execution — then open this URL again:&nbsp;
-          <span className="font-mono text-accent-gold">/checkout/msa?tier={tierIdToUrlParam(tierFromUrl)}</span>
+      <section className="mx-auto max-w-[40rem] border-x border-accent-gold/25 bg-obsidian px-8 py-16 text-bone">
+        <h1 className="font-legal-display text-xl font-normal uppercase tracking-[0.08em] text-bone md:text-2xl">
+          Administrator details required
+        </h1>
+        <p className="mt-6 font-sans text-sm leading-relaxed text-bone/75">
+          Enter name, email, and company on Configuration — they are restored from this browser for legal execution — then open
+          this URL again:&nbsp;
+          <span className="font-legal-meta text-accent-gold">/checkout/msa?tier={tierIdToUrlParam(tierFromUrl)}</span>
         </p>
         <Link
-          className="mt-6 inline-block border border-accent-gold px-5 py-3 font-mono text-xs uppercase tracking-institutional text-accent-gold"
+          className="mt-10 inline-block font-legal-meta text-[0.65rem] uppercase tracking-[0.22em] text-accent-gold underline-offset-8 hover:text-bone"
           href={`/checkout/select?tier=${encodeURIComponent(tierIdToUrlParam(tierFromUrl))}`}
         >
           Continue to Configuration
@@ -239,148 +245,122 @@ export default function CheckoutMsaPage(): JSX.Element {
   const annualCommitmentCents = connectAnnualCommitmentCents(intake);
 
   return (
-    <form className="mx-auto flex w-full max-w-[min(1920px,100%)] flex-col gap-4 px-4 py-4 md:px-10" onSubmit={submit}>
-      <section className="flex min-h-0 flex-col border border-accent-slate bg-obsidian">
-        <div className="shrink-0 border-b border-accent-slate px-6 py-4">
-          <p className="font-mono text-xs uppercase tracking-institutional text-accent-gold">02 / Legal Execution</p>
-          <h1 className="mt-2 font-heading text-2xl font-semibold uppercase tracking-wider text-bone">
+    <form
+      className="mx-auto flex w-full max-w-[88rem] flex-col bg-obsidian px-4 py-6 text-bone md:px-8"
+      onSubmit={submit}
+    >
+      <section className="flex min-h-0 flex-col border border-accent-gold/30">
+        <header className="border-b border-accent-gold/30 px-6 py-10 md:px-10">
+          <p className="font-legal-meta text-[0.65rem] uppercase tracking-[0.26em] text-accent-gold">02 — Legal execution</p>
+          <h1 className="mt-4 font-legal-display text-[1.65rem] font-normal leading-snug md:text-[1.9rem]">
             Master Services Agreement
           </h1>
-        </div>
-
-        <div className="shrink-0 border-b border-accent-slate bg-black/15 px-6 py-4 font-mono text-[0.62rem] uppercase tracking-institutional">
-          <p className="text-bone">
-            Tier: {(snapshot?.tierName ?? tier?.name ?? "").toUpperCase()} |{" "}
-            {snapshot?.priceLabel ?? tier?.priceLabel ?? "—"}
+          <p className="mt-4 font-legal-meta text-[0.7rem] leading-relaxed text-bone/70">
+            Instrument routing · {(snapshot?.tierName ?? tier?.name ?? "").toUpperCase()}
+            {(snapshot?.priceLabel ?? tier?.priceLabel) ? ` · ${snapshot?.priceLabel ?? tier?.priceLabel}` : ""} ·{" "}
+            {cadenceLabel}; {infraLabel}
           </p>
-          <p className="mt-2 text-bone/55">
-            {cadenceLabel} · {infraLabel}
-          </p>
-        </div>
-
-        <div className="grid shrink-0 gap-px bg-accent-slate md:grid-cols-3">
-          <div className="bg-obsidian px-5 py-3">
-            <span className="block font-mono text-[0.62rem] uppercase tracking-institutional text-accent-gold">
-              Contracting Entity
-            </span>
-            <strong className="mt-2 block text-sm uppercase tracking-wider text-bone">CIVITAS LLC</strong>
-          </div>
-          <div className="bg-obsidian px-5 py-3">
-            <span className="block font-mono text-[0.62rem] uppercase tracking-institutional text-accent-gold">Buyer</span>
-            <strong className="mt-2 block text-sm uppercase tracking-wider text-bone">{intake.admin.name}</strong>
-            <span className="mt-1 block text-xs text-bone/50">{intake.admin.company}</span>
-          </div>
-          <div className="bg-obsidian px-5 py-3">
-            <span className="block font-mono text-[0.62rem] uppercase tracking-institutional text-accent-gold">Tier</span>
-            <strong className="mt-2 block text-sm uppercase tracking-wider text-bone">
-              {snapshot?.tierName ?? tier?.name}
-            </strong>
-            <span className="mt-1 block font-mono text-xs text-bone/50">
-              {snapshot?.priceLabel ?? tier?.priceLabel}
-            </span>
-          </div>
-        </div>
+          <dl className="mt-10 space-y-3 border-t border-accent-slate/40 pt-8 font-sans text-sm leading-relaxed text-bone/85">
+            <div className="flex flex-col gap-1 md:flex-row md:gap-6">
+              <dt className="shrink-0 font-legal-meta text-[0.65rem] uppercase tracking-[0.2em] text-accent-gold">Contracting</dt>
+              <dd className="font-legal-display text-base">CIVITAS LLC</dd>
+            </div>
+            <div className="flex flex-col gap-1 md:flex-row md:gap-6">
+              <dt className="shrink-0 font-legal-meta text-[0.65rem] uppercase tracking-[0.2em] text-accent-gold">Buyer</dt>
+              <dd className="font-sans">
+                <span className="font-medium text-bone">{intake.admin.name}</span>
+                <span className="text-bone/60"> · </span>
+                <span>{intake.admin.company}</span>
+              </dd>
+            </div>
+          </dl>
+        </header>
 
         {tier?.id === "sovereign_vault" ?
-          <div className="shrink-0 border-b border-accent-slate bg-obsidian px-5 py-4">
-            <span className="block font-mono text-[0.62rem] uppercase tracking-institutional text-accent-gold">
-              Service Schedule A — Commercial terms
-            </span>
-            <p className="mt-3 text-sm leading-7 text-bone/80">
-              <span className="font-medium text-bone">Wholesale Sub-Vault add-on.</span> Initial Sub-Vaults to provision:{" "}
-              <span className="font-mono text-bone">{wholesaleSubVaultCount}</span>. Per-Sub-Vault infrastructure rate:{" "}
-              {formatUsdAnnualFromCents(WHOLESALE_SUB_VAULT_PRICE_CENTS)}. Sovereign Vault base:{" "}
-              {tier ? formatUsdAnnualFromCents(tier.amountCents) : "—"}.
+          <div className="border-b border-accent-gold/20 px-6 py-6 md:px-10">
+            <p className="font-legal-meta text-[0.65rem] uppercase tracking-[0.22em] text-accent-gold">Commercial attestation lane</p>
+            <p className="mt-4 font-sans text-sm leading-[1.7] text-bone/82">
+              <strong className="font-medium text-bone">Wholesale Sub-Vault add-on.</strong> Units:{" "}
+              <span className="font-legal-meta">{wholesaleSubVaultCount}</span>. Add-on infrastructure rate:&nbsp;
+              {formatUsdAnnualFromCents(WHOLESALE_SUB_VAULT_PRICE_CENTS)} · Sovereign base:&nbsp;
+              {tier ? formatUsdAnnualFromCents(tier.amountCents) : "—"}
             </p>
-            <p className="mt-3 font-mono text-sm font-semibold uppercase tracking-institutional text-accent-gold">
-              Total annual commitment (sum of Service Schedule line items): {formatUsdAnnualFromCents(annualCommitmentCents)}
+            <p className="mt-4 font-legal-meta text-[0.72rem] uppercase tracking-[0.14em] text-accent-gold">
+              Total annual commitment: {formatUsdAnnualFromCents(annualCommitmentCents)}
             </p>
           </div>
         : null}
 
-        <div className="flex min-h-0 flex-col border-t border-accent-slate lg:h-[min(calc(100dvh-12rem),56rem)] lg:max-h-[min(56rem,92vh)] lg:flex-row">
-          {/* Left (~65 %): scrolling agreement */}
-          <div className="flex min-h-0 flex-[13] flex-col lg:min-w-0 lg:border-r lg:border-accent-slate">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-accent-slate px-5 py-3 font-mono text-xs uppercase tracking-institutional text-bone/55">
-              <span>Embedded MSA Viewer</span>
-              <div className="flex flex-wrap items-center gap-4">
+        <div className="flex min-h-0 flex-col lg:h-[min(calc(100dvh-14rem),56rem)] lg:max-h-[min(56rem,92vh)] lg:flex-row">
+          <div className="flex min-h-0 flex-[13] flex-col border-b border-accent-gold/20 lg:min-w-0 lg:border-b-0 lg:border-r lg:border-accent-gold/20">
+            <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-4 px-6 py-4 md:px-8">
+              <span className="font-legal-meta text-[0.62rem] uppercase tracking-[0.2em] text-bone/50">Agreement text · v2.6</span>
+              <div className="flex flex-wrap gap-6 font-legal-meta text-[0.62rem] uppercase tracking-[0.2em]">
                 <a
-                  href="/CIVITAS_MSA_v2.6_May2026.pdf"
-                  download="CIVITAS_MSA_v2.6_May2026.pdf"
-                  className="text-bone/80 underline decoration-accent-slate underline-offset-4 transition-colors hover:text-accent-gold"
+                  href="/api/legal/pdf/msa"
+                  download="CIVITAS-RTFCT-msa.pdf"
+                  className="text-accent-gold underline-offset-8 hover:text-bone"
                 >
-                  Download MSA v2.6 (PDF)
+                  Download PDF
                 </a>
-                <button
-                  type="button"
-                  className="text-accent-gold transition-colors hover:text-bone"
-                  onClick={downloadReviewPdf}
-                >
-                  Download Watermarked PDF for Internal Review
+                <button type="button" className="text-bone/60 underline underline-offset-8 hover:text-accent-gold" onClick={downloadReviewPdf}>
+                  Watermarked review PDF
                 </button>
               </div>
             </div>
 
             {tier?.id === "sovereign_vault" ?
-              <div className="shrink-0 border-b border-accent-slate bg-obsidian p-4">
-                <div className="border border-accent-slate bg-black/10 p-4">
-                  <p className="font-heading text-sm font-semibold uppercase tracking-wider text-bone">
-                    Sovereign Vault Request: Upload Custom Legal Rider
+              <div className="border-t border-accent-slate/30 px-6 py-5 md:px-8">
+                <p className="font-legal-display text-[0.95rem] text-bone">Rider uplink (optional)</p>
+                <p className="mt-2 font-sans text-sm text-bone/65">
+                  Redlines attach for manual treasury review prior to recording execution.
+                </p>
+                <input
+                  className="mt-4 w-full border border-accent-slate/60 bg-transparent px-3 py-2 font-sans text-sm text-bone file:mr-4 file:border-0 file:bg-accent-slate/40 file:px-3 file:py-2 file:font-legal-meta file:text-[0.62rem] file:uppercase file:tracking-[0.2em] file:text-bone"
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt,.rtf"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    setRiderFileName(file?.name ?? null);
+                    setRiderManualReview(Boolean(file));
+                  }}
+                />
+                {riderManualReview ?
+                  <p className="mt-3 font-legal-meta text-[0.65rem] uppercase tracking-[0.18em] text-accent-gold">
+                    Rider staged: {riderFileName}
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-bone/60">
-                    Attach internal redlines, addendums, or rider language. Uploading a rider places the agreement into manual
-                    review before execution.
-                  </p>
-                  <input
-                    className="mt-4 w-full border border-accent-slate bg-obsidian px-4 py-3 text-sm text-bone file:mr-4 file:border-0 file:bg-accent-slate file:px-3 file:py-2 file:font-mono file:text-xs file:uppercase file:tracking-institutional file:text-bone"
-                    type="file"
-                    accept=".pdf,.doc,.docx,.txt,.rtf"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      setRiderFileName(file?.name ?? null);
-                      setRiderManualReview(Boolean(file));
-                    }}
-                  />
-                  {riderManualReview ?
-                    <p className="mt-3 font-mono text-xs uppercase tracking-institutional text-accent-gold">
-                      Manual review state opened: {riderFileName}
-                    </p>
-                  : null}
-                </div>
+                : null}
               </div>
             : null}
 
             <div
               ref={agreementRef}
-              className="msa-agreement-scrollbar min-h-[min(40vh,24rem)] flex-1 overflow-y-auto overscroll-contain bg-[#0b1a23] px-6 py-8"
+              className="msa-agreement-scrollbar min-h-[min(42vh,26rem)] flex-1 overflow-y-auto overscroll-contain px-6 py-8 md:px-10"
               onScroll={(event) => {
                 const target = event.currentTarget;
                 if (target.scrollTop + target.clientHeight >= target.scrollHeight - 24) setScrolled(true);
               }}
             >
-              <MsaAgreementViewer selectedTierId={intake.tierId} />
+              <MsaAgreementViewer bare selectedTierId={intake.tierId} />
             </div>
           </div>
 
-          {/* Right (~35 %): sticky execution panel */}
-          <aside className="flex w-full shrink-0 flex-[7] flex-col gap-6 border-t border-accent-slate bg-obsidian p-5 lg:sticky lg:top-8 lg:max-h-[min(calc(100dvh-12rem),56rem)] lg:min-h-0 lg:overflow-y-auto lg:self-start lg:border-t-0">
-            <div className="space-y-3">
+          <aside className="flex w-full shrink-0 flex-[7] flex-col gap-10 px-6 py-8 md:px-10 lg:max-h-[min(calc(100dvh-14rem),56rem)] lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-accent-gold/15">
+            <div className="space-y-5">
               <div>
-                <p className="font-heading text-sm font-semibold uppercase tracking-wider text-bone">Direct Execution</p>
-                <p className="mt-1 text-sm text-bone/60">
-                  Use this path only when the current buyer has authority to bind the agreement.
-                </p>
+                <p className="font-legal-display text-[1.05rem] text-bone">Direct execution</p>
+                <p className="mt-2 font-sans text-sm text-bone/65">Execute only where this browser session holds signatory authority.</p>
               </div>
               <label className="block">
-                <span className="font-mono text-xs uppercase tracking-institutional text-accent-gold">Full legal name</span>
+                <span className="font-legal-meta text-[0.62rem] uppercase tracking-[0.2em] text-accent-gold">Full legal name</span>
                 <input
                   required
-                  className="mt-2 w-full border border-accent-slate bg-obsidian px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
+                  className="mt-2 w-full border-b border-accent-slate/70 bg-transparent py-2 font-sans text-sm text-bone outline-none transition-colors focus:border-accent-gold"
                   value={signerName}
                   onChange={(event) => setSignerName(event.target.value)}
                 />
               </label>
-              <label className="flex gap-3 border border-accent-slate bg-black/10 p-4 text-sm text-bone/80">
+              <label className="flex gap-3 border border-accent-gold/20 px-4 py-4 font-sans text-sm leading-snug text-bone/82">
                 <input
                   required
                   disabled={!scrolled}
@@ -389,46 +369,51 @@ export default function CheckoutMsaPage(): JSX.Element {
                   onChange={(event) => setAccepted(event.target.checked)}
                 />
                 <span>
-                  I reviewed the complete Master Services Agreement and incorporated Service Schedule A in full and electronically sign on
-                  behalf of {intake.admin.company}.
-                  {!scrolled ? " Scroll the agreement viewer (left column) to the end to enable acceptance." : ""}
+                  I have read the complete Master Services Agreement text shown here and electronically sign on behalf of{" "}
+                  <strong>{intake.admin.company}</strong>.
+                  {!scrolled ?
+                    <>
+                      {" "}
+                      Scroll through the instrument to enable acceptance.
+                    </>
+                  : null}
                 </span>
               </label>
-              {error ? <p className="break-words whitespace-pre-wrap text-sm text-red-300">{error}</p> : null}
+              {error ? <p className="whitespace-pre-wrap break-words font-legal-meta text-[0.7rem] text-red-400">{error}</p> : null}
               <button
                 disabled={pending || !accepted || !signerName.trim()}
                 type="submit"
-                className="w-full border-2 border-accent-gold bg-accent-gold px-5 py-[1.1rem] font-mono text-[0.7rem] font-semibold uppercase tracking-institutional text-obsidian shadow-[0_0_28px_rgba(230,206,126,0.18)] transition-opacity hover:opacity-95 disabled:border-accent-gold/50 disabled:bg-transparent disabled:font-normal disabled:text-accent-gold disabled:shadow-none disabled:opacity-50"
+                className="w-full border border-accent-gold bg-transparent px-4 py-[0.95rem] font-legal-meta text-[0.68rem] uppercase tracking-[0.24em] text-accent-gold transition-colors hover:bg-accent-gold hover:text-obsidian disabled:border-bone/20 disabled:text-bone/35 disabled:hover:bg-transparent"
               >
-                {pending ? "Recording execution..." : "Execute & Proceed"}
+                {pending ? "Recording execution…" : "Execute instrument"}
               </button>
-              <FunnelPreviousLink tierSlug={tierIdToUrlParam(intake.tierId)} className="mt-5 block font-mono text-[0.65rem] uppercase tracking-institutional" />
+              <FunnelPreviousLink
+                tierSlug={tierIdToUrlParam(intake.tierId)}
+                className="block font-legal-meta text-[0.62rem] uppercase tracking-[0.2em]"
+              />
             </div>
 
-            <div className="border border-accent-slate bg-black/10 p-4">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <p className="font-heading text-sm font-semibold uppercase tracking-wider text-bone">Delegated execution</p>
-                  <p className="mt-1 text-sm text-bone/60">
-                    Route the MSA to counsel on another machine; the emailed link repeats this page with the same product tier query
-                    string.
+            <div className="border-t border-accent-slate/40 pt-8">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="min-w-0">
+                  <p className="font-legal-display text-[1.05rem] text-bone">Delegated execution</p>
+                  <p className="mt-2 font-sans text-sm text-bone/65">
+                    Route custody to counsel; email preserves routing context for this SKU.
                   </p>
                 </div>
                 <button
                   type="button"
                   disabled={pending}
-                  className="shrink-0 border border-accent-slate/55 px-2 py-1 font-mono text-[0.58rem] leading-tight uppercase tracking-institutional text-bone/70 transition-colors hover:border-accent-gold/70 hover:text-accent-gold disabled:opacity-50 sm:mt-1"
+                  className="shrink-0 font-legal-meta text-[0.58rem] uppercase tracking-[0.22em] text-accent-gold underline-offset-8 hover:text-bone disabled:opacity-45"
                   onClick={() => void routeForSignature()}
                 >
-                  {pending ? "Routing…" : "Route MSA to Legal"}
+                  {pending ? "Routing…" : "Route to Legal"}
                 </button>
               </div>
-              <label className="mt-4 block">
-                <span className="font-mono text-xs uppercase tracking-institutional text-accent-gold">
-                  Signatory Email Address (e.g., General Counsel)
-                </span>
+              <label className="mt-6 block">
+                <span className="font-legal-meta text-[0.62rem] uppercase tracking-[0.2em] text-accent-gold">Counsel inbox</span>
                 <input
-                  className="mt-2 w-full border border-accent-slate bg-obsidian px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
+                  className="mt-2 w-full border-b border-accent-slate/70 bg-transparent py-2 font-sans text-sm text-bone outline-none focus:border-accent-gold"
                   type="email"
                   value={signatoryEmail}
                   onChange={(event) => {
@@ -437,11 +422,11 @@ export default function CheckoutMsaPage(): JSX.Element {
                   }}
                 />
               </label>
-              <label className="mt-4 block">
-                <span className="font-mono text-xs uppercase tracking-institutional text-accent-gold">Internal context (Optional)</span>
+              <label className="mt-5 block">
+                <span className="font-legal-meta text-[0.62rem] uppercase tracking-[0.2em] text-accent-gold">Internal note (optional)</span>
                 <textarea
-                  className="mt-2 min-h-24 w-full border border-accent-slate bg-obsidian px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
-                  placeholder="e.g., &quot;Sarah, this is the AI compliance substrate we discussed. Please review the attached MSA.&quot;"
+                  className="mt-2 min-h-24 w-full border border-accent-slate/45 bg-transparent px-3 py-2 font-sans text-sm text-bone outline-none focus:border-accent-gold"
+                  placeholder="Context for delegated review."
                   value={signatoryMessage}
                   onChange={(event) => {
                     setSignatoryMessage(event.target.value);
@@ -450,14 +435,13 @@ export default function CheckoutMsaPage(): JSX.Element {
                 />
               </label>
               {signatureRouted ?
-                <div className="mt-4 border border-accent-gold bg-accent-gold/10 p-4">
-                  <p className="font-mono text-xs uppercase tracking-institutional text-accent-gold">Pending Execution</p>
-                  <p className="mt-2 text-sm leading-6 text-bone/75">
-                    A secure execution link has been emailed to {signatoryEmail.trim()}. The current user will be notified once the agreement
-                    is bound.
+                <div className="mt-5 border border-accent-gold/40 px-4 py-5">
+                  <p className="font-legal-meta text-[0.62rem] uppercase tracking-[0.22em] text-accent-gold">Pending execution</p>
+                  <p className="mt-3 font-sans text-sm leading-relaxed text-bone/75">
+                    Routed to {signatoryEmail.trim()} — this session awaits binding confirmation from treasury systems.
                   </p>
                   {signatoryMessage.trim() ?
-                    <blockquote className="mt-3 border-l-2 border-accent-gold pl-4 text-sm italic leading-6 text-bone/80">
+                    <blockquote className="mt-4 border-l border-accent-gold pl-4 font-sans text-sm italic leading-relaxed text-bone/78">
                       {signatoryMessage.trim()}
                     </blockquote>
                   : null}
