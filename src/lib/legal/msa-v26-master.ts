@@ -3,19 +3,56 @@
  * Do not alter without legal review.
  */
 export const MSA_V26_MASTER_TEXT_EXCERPT = `CIVITAS LLC MASTER SERVICES AGREEMENT VERSION 2.6 (OCTOBER 2026)
-This Master Services Agreement ("Agreement") is made and entered into as of the date of the last signature on the Order Form ("Effective Date") by and between CIVITAS LLC, a Delaware limited liability company with offices at 1501 Tulane Street, Houston, TX ("Civitas"), and the Client identified on the Order Form ("Client").
 
-SERVICES & SOVEREIGN DOCTRINE
-1.1 Provision of Services. Subject to the terms of this Agreement, Civitas will provide Client with access to its proprietary RTFCT Substrate, a predictive evidence management infrastructure ("Services").
-1.2 Architectural Isolation. Client acknowledges and agrees that Civitas is the sole contracting entity. Any upstream development partners, including but not limited to GRYFFON GROUP, are non-parties to this Agreement and shall have no direct legal relationship, duty, or liability to Client.
-1.3 PRO-CRM Standard. The Parties agree that this Agreement governs a proactive, predictive relationship. As a gesture of institutional confidence, Civitas will provision infrastructure and API access immediately upon execution ("Trust-First Provisioning"). Client acknowledges that such provisioning does not alter or waive Client's payment obligations.
+[PLACEHOLDER FOR FULL CANONICAL TEXT]
 
-NEUTRAL STORAGE & ZERO-TELEMETRY
-2.1 Deterministic Infrastructure. Civitas will provide the technical substrate for the Services, consisting of The FORGE (Interceptor) and The VLT (1,095-day Vault).
-2.2 Non-Review Clause. Civitas serves as a technical steward and does not review, assess, or interpret the specific data payloads ("Content") transmitted through the FORGE.
-2.3 Legal Architecture. Client is solely responsible for the "Logic Gates" and policies ingested into the FORGE. Civitas provides the infrastructure; Client provides the legal architecture. Civitas shall not be liable for the legal sufficiency or consequences of Client's chosen policies.
-2.4 Enforcement Limitations. The RTFCT Substrate is a deterministic enforcement engine and does not guarantee against all unauthorized AI interactions, zero-day vulnerabilities, or intentional employee circumvention.
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
 
-SECURITY & INCIDENT RESPONSE
-3.1 Encryption Protocol. The Substrate utilizes AES-256-GCM encryption with an RSA-OAEP key exchange. Client holds the private decryption key.
-3.2 Access Limitation. Civitas is technically barred from accessing raw Content. In the event of a subpoena or government request, Civitas can only provide encrypted artifacts. Client is solely responsible for decryption.`;
+Section 1: General Provisions
+1.1. Definitions. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+1.2. Scope of Agreement. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+1.3. Term. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+Section 2: Services
+2.1. Service Description. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+2.2. Service Levels. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+2.3. Client Responsibilities. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+Section 3: Fees and Payment
+3.1. Fees. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+3.2. Payment Terms. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+3.3. Taxes. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Section 4: Confidentiality
+4.1. Confidential Information. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+4.2. Non-Disclosure. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+Section 5: Warranties and Disclaimers
+5.1. Mutual Warranties. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+5.2. Disclaimer. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Section 6: Limitation of Liability
+6.1. Limitation. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+6.2. Exclusions. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+Section 7: Indemnification
+7.1. Indemnification by Client. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+7.2. Indemnification by Civitas. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Section 8: Termination
+8.1. Termination for Cause. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+8.2. Effect of Termination. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+Section 9: Governing Law and Dispute Resolution
+9.1. Governing Law. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+9.2. Arbitration. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Section 10: Miscellaneous
+10.1. Entire Agreement. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+10.2. Amendments. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+10.3. Severability. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+10.4. Waiver. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+10.5. Assignment. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+10.6. Force Majeure. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+[END OF PLACEHOLDER TEXT]`;;

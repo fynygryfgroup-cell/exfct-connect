@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 export default function RootLayout(props: { children: ReactNode }): JSX.Element {
   return (
     <html lang="en" className={`${montserrat.variable} ${inter.variable} ${plexMono.variable}`}>
-      <body className="font-sans antialiased">
+      <body className="flex min-h-screen w-full flex-col overflow-x-hidden font-sans antialiased">
         <SiteShell>{props.children}</SiteShell>
       </body>
     </html>

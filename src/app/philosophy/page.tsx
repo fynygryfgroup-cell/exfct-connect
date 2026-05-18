@@ -1,6 +1,5 @@
-import { PageScaffold } from "@/components/PageScaffold";
-import { pages } from "@/lib/site-map";
+import { redirect } from "next/navigation";
 
-export default function PhilosophyPage(): JSX.Element {
-  return <PageScaffold page={pages.philosophy} />;
+export default function PhilosophyRedirectPage(): never {
+  redirect("/origin/philosophy");
 }

@@ -12,7 +12,7 @@ type IntakeResponse = {
 };
 
 type Props = {
-  layout?: "sidebar";
+  className?: string;
 };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -30,7 +30,7 @@ function splitEmails(raw: string): string[] {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const sidebarTriggerClass =
+const defaultTriggerClass =
   "w-full border border-bone px-3 py-2 text-center font-mono text-[10px] uppercase tracking-institutional text-bone transition-colors hover:border-accent-gold hover:text-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold";
 
 export function HeaderBriefingShare(props: Props): JSX.Element {
@@ -89,7 +89,7 @@ export function HeaderBriefingShare(props: Props): JSX.Element {
     <>
       <button
         type="button"
-        className={props.layout === "sidebar" ? sidebarTriggerClass : sidebarTriggerClass}
+        className={props.className ?? defaultTriggerClass}
         onClick={() => {
           setOpen(true);
           setStatus(null);

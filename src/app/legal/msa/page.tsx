@@ -15,7 +15,7 @@ export default function LegalMsaV26Page(): JSX.Element {
       pdfHref="/api/legal/pdf/msa"
       pdfFileName="CIVITAS-RTFCT-msa.pdf"
     >
-      <MsaDocument bare />
+      <MsaDocument bare pdfHref="/api/legal/pdf/msa" pdfFileName="CIVITAS-RTFCT-msa.pdf" />
     </PragueLegalShell>
   );
 }

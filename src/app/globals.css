@@ -5,8 +5,8 @@
 :root {
   color-scheme: dark;
   background: #0f1f2a;
-  --shell-header-h: 4.5rem;
-  --shell-footer-h: 5rem;
+  --shell-header-h: 108px;
+  --shell-footer-h: 120px;
 }
 
 * {
@@ -16,6 +16,8 @@
 html {
   scroll-behavior: smooth;
   overscroll-behavior: none;
+  border: 0;
+  box-shadow: none;
 }
 
 body {
@@ -24,6 +26,9 @@ body {
   background: #0f1f2a;
   color: #fdfbf7;
   overscroll-behavior: none;
+  border: 0;
+  box-shadow: none;
+  outline: none;
 }
 
 ::selection {

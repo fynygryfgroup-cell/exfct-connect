@@ -147,7 +147,7 @@ export default function CheckoutPaymentPage(): JSX.Element {
       <div className="border border-accent-slate bg-obsidian">
         <div className="border-b border-accent-slate bg-[#0b1a23] px-8 py-10 md:px-12 md:py-14">
           <p className="font-mono text-[0.65rem] uppercase tracking-institutional text-accent-gold">03 / Treasury &amp; provisioning</p>
-          <h1 className="mt-6 font-heading text-3xl font-semibold uppercase tracking-[0.2em] text-bone md:text-4xl">
+          <h1 className="mt-6 break-words hyphens-auto font-heading text-3xl md:text-5xl">
             Request substrate provisioning
           </h1>
           <p className="mt-8 max-w-2xl text-base leading-8 text-bone/80 md:text-lg md:leading-9">

@@ -1,6 +1,5 @@
-import { PageScaffold } from "@/components/PageScaffold";
-import { pages } from "@/lib/site-map";
+import { redirect } from "next/navigation";
 
-export default function Page(): JSX.Element {
-  return <PageScaffold page={pages.jurisdictionalComplexity} />;
+export default function JurisdictionalComplexityRedirectPage(): never {
+  redirect("/mandates/2026-avalanche");
 }

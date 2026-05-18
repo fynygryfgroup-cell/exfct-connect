@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { redirect } from 'next/navigation';
 
-export default function HomePage(): JSX.Element {
-  redirect("/paradigm/2026-avalanche");
+export default function RootPage() {
+  redirect('/safe-harbor');
 }

@@ -347,14 +347,14 @@ export default function CheckoutMsaPage(): JSX.Element {
           <aside className="flex w-full shrink-0 flex-[7] flex-col gap-10 px-6 py-8 md:px-10 lg:max-h-[min(calc(100dvh-14rem),56rem)] lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-accent-gold/15">
             <div className="space-y-5">
               <div>
-                <p className="font-legal-display text-[1.05rem] text-bone">Direct execution</p>
+                <p className="font-sans text-[1.05rem] text-bone">Direct execution</p>
                 <p className="mt-2 font-sans text-sm text-bone/65">Execute only where this browser session holds signatory authority.</p>
               </div>
               <label className="block">
                 <span className="font-legal-meta text-[0.62rem] uppercase tracking-[0.2em] text-accent-gold">Full legal name</span>
                 <input
                   required
-                  className="mt-2 w-full border-b border-accent-slate/70 bg-transparent py-2 font-sans text-sm text-bone outline-none transition-colors focus:border-accent-gold"
+                  className="mt-2 w-full border border-slate-700/60 bg-transparent p-3 font-sans text-sm text-bone outline-none transition-colors focus:border-accent-gold"
                   value={signerName}
                   onChange={(event) => setSignerName(event.target.value)}
                 />
@@ -395,7 +395,7 @@ export default function CheckoutMsaPage(): JSX.Element {
             <div className="border-t border-accent-slate/40 pt-8">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0">
-                  <p className="font-legal-display text-[1.05rem] text-bone">Delegated execution</p>
+                  <p className="font-sans text-[1.05rem] text-bone">Delegated execution</p>
                   <p className="mt-2 font-sans text-sm text-bone/65">
                     Route custody to counsel; email preserves routing context for this SKU.
                   </p>
@@ -412,7 +412,7 @@ export default function CheckoutMsaPage(): JSX.Element {
               <label className="mt-6 block">
                 <span className="font-legal-meta text-[0.62rem] uppercase tracking-[0.2em] text-accent-gold">Counsel inbox</span>
                 <input
-                  className="mt-2 w-full border-b border-accent-slate/70 bg-transparent py-2 font-sans text-sm text-bone outline-none focus:border-accent-gold"
+                  className="mt-2 w-full border border-slate-700/60 bg-transparent p-3 font-sans text-sm text-bone outline-none focus:border-accent-gold"
                   type="email"
                   value={signatoryEmail}
                   onChange={(event) => {

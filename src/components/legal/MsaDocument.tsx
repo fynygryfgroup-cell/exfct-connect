@@ -8,6 +8,8 @@ export type MsaDocumentProps = {
   omitOuterShell?: boolean;
   /** Strip outer instrument frame when already inside PragueLegalShell. */
   bare?: boolean;
+  pdfHref?: string;
+  pdfFileName?: string;
 };
 
 const SECTION_HEADERS = new Set([
@@ -81,6 +83,17 @@ export function MsaDocument(props: MsaDocumentProps): JSX.Element {
     <div className="border-y border-accent-gold/25 bg-obsidian py-12 md:border-x md:border-y-0">
       <div className="mx-auto max-w-[44rem] px-6 md:px-12">
         <CanonicalBody printSurface={false} />
+        {props.pdfHref && props.pdfFileName && (
+          <div className="mt-8 text-center">
+            <a
+              href={props.pdfHref}
+              download={props.pdfFileName}
+              className="font-mono text-sm uppercase tracking-widest text-accent-gold hover:underline"
+            >
+              DOWNLOAD PDF
+            </a>
+          </div>
+        )}
       </div>
     </div>
   );

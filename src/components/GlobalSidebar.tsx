@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SidebarChromeActions } from "@/components/SidebarChromeActions";
-import { SidebarScrollHint } from "@/components/SidebarScrollHint";
+import { LegalProvenanceDialog } from "@/components/LegalProvenanceDialog";
+import { SidebarActionButtons } from "@/components/SidebarActionButtons";
+import { SidebarScrollArrow } from "@/components/SidebarScrollArrows";
 import { navigationBuckets, pages } from "@/lib/site-map";
 import type { PageDefinition } from "@/lib/site-map";
 
+
+
 function getLinkClassName(isActive: boolean): string {
   const baseClassName =
-    "block border-l py-2.5 pl-4 font-heading text-sm uppercase leading-5 tracking-wider text-bone transition-colors hover:border-accent-gold focus-visible:border-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold";
+    "block border-l py-1 pl-3 font-heading text-sm uppercase leading-snug tracking-wider text-bone transition-colors hover:border-accent-gold focus-visible:border-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold";
 
   if (isActive) {
     return `${baseClassName} border-l-2 border-accent-gold`;
@@ -44,16 +47,16 @@ function NavigationList(): JSX.Element {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Primary navigation" className="space-y-7">
+    <nav aria-label="Primary navigation" className="space-y-8">
       {navigationBuckets.map((bucket) => (
-        <section key={bucket.code} aria-labelledby={`nav-bucket-${bucket.code}`} className="space-y-3">
+        <section key={bucket.code} aria-labelledby={`nav-bucket-${bucket.code}`} className="space-y-1">
           <h2
             id={`nav-bucket-${bucket.code}`}
             className="text-xs font-semibold uppercase tracking-widest text-[#e6ce7e]"
           >
             Module {bucket.code}: {bucket.title}
           </h2>
-          <ul className="space-y-1.5">
+          <ul className="space-y-0">
             {bucket.pageKeys.map((pageKey) => {
               const item = pages[pageKey];
 
@@ -70,39 +73,18 @@ function NavigationList(): JSX.Element {
   );
 }
 
-function MobileNavigationList(): JSX.Element {
-  const pathname = usePathname();
-
+function SidebarLegalButton(): JSX.Element {
   return (
-    <nav aria-label="Mobile primary navigation" className="grid gap-6 sm:grid-cols-2">
-      {navigationBuckets.map((bucket) => (
-        <section key={bucket.code} aria-labelledby={`mobile-nav-bucket-${bucket.code}`} className="space-y-3">
-          <h2
-            id={`mobile-nav-bucket-${bucket.code}`}
-            className="text-xs font-semibold uppercase tracking-widest text-[#e6ce7e]"
-          >
-            Module {bucket.code}: {bucket.title}
-          </h2>
-          <ul className="space-y-1.5">
-            {bucket.pageKeys.map((pageKey) => {
-              const item = pages[pageKey];
-
-              return (
-                <li key={item.href}>
-                  <NavigationLink item={item} isActive={pathname === item.href} />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </nav>
+    <LegalProvenanceDialog
+      trigger={<span>Legal & Provenance</span>}
+    />
   );
 }
 
 export function GlobalSidebar(): JSX.Element {
   const navScrollRef = useRef<HTMLDivElement>(null);
-  const [canScroll, setCanScroll] = useState(false);
+  const [canScrollUp, setCanScrollUp] = useState(false);
+  const [canScrollDown, setCanScrollDown] = useState(false);
 
   useEffect(() => {
     const el = navScrollRef.current;
@@ -110,51 +92,49 @@ export function GlobalSidebar(): JSX.Element {
 
     function measure(): void {
       if (!el) return;
-      setCanScroll(el.scrollHeight > el.clientHeight + 8);
+      const overflow = el.scrollHeight > el.clientHeight + 8;
+      setCanScrollUp(overflow && el.scrollTop > 4);
+      setCanScrollDown(overflow && el.scrollTop + el.clientHeight < el.scrollHeight - 4);
     }
 
     measure();
+    el.addEventListener("scroll", measure, { passive: true });
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      el.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
   }, []);
 
-  return (
-    <aside
-      className="fixed left-0 z-40 hidden w-80 flex-col bg-[#0f1f2a]/85 backdrop-blur-md md:flex"
-      style={{
-        top: "var(--shell-header-h)",
-        bottom: "var(--shell-footer-h)",
-      }}
-    >
-      <div ref={navScrollRef} className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 py-8">
-        <NavigationList />
-      </div>
-      {canScroll ? <SidebarScrollHint /> : null}
-      <div className="shrink-0 px-8 pb-8 pt-2">
-        <SidebarChromeActions />
-      </div>
-    </aside>
-  );
-}
+  function scrollNav(direction: "up" | "down"): void {
+    const el = navScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ top: direction === "up" ? -el.clientHeight * 0.6 : el.clientHeight * 0.6, behavior: "smooth" });
+  }
 
-export function MobileNavigation(): JSX.Element {
   return (
-    <details className="group md:hidden">
-      <summary className="cursor-pointer list-none border border-accent-slate px-3 py-2 font-mono text-[10px] uppercase tracking-institutional text-bone transition-colors hover:border-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold">
-        Menu
-      </summary>
-      <div className="scrollbar-none fixed left-0 right-0 z-[45] overflow-y-auto overscroll-contain border-y border-slate-700/60 bg-[#0f1f2a]/95 px-8 py-6 backdrop-blur-md"
-        style={{
-          top: "var(--shell-header-h)",
-          bottom: "var(--shell-footer-h)",
-        }}
-      >
-        <MobileNavigationList />
-        <div className="mt-8 border-t border-slate-700/40 pt-6">
-          <SidebarChromeActions />
-        </div>
+    <aside className="w-full relative flex shrink-0 flex-col border-b border-r-0 border-slate-500/80 bg-[#0f1f2a]/95 backdrop-blur-md md:w-64 md:fixed md:left-0 md:top-[75px] md:z-40 md:h-[calc(100vh-75px-83px)] md:border-b-0 md:border-r pb-16">
+      <div className="shrink-0">
+        <SidebarActionButtons />
       </div>
-    </details>
+
+      <div className="relative min-h-0 flex-1 md:min-h-0">
+        {canScrollUp ?
+          <SidebarScrollArrow direction="up" className="top-0" onClick={() => scrollNav("up")} />
+        : null}
+        <div
+          ref={navScrollRef}
+          className="scrollbar-none max-h-[50vh] overflow-y-auto overscroll-contain px-4 py-1 pr-8 pt-[18px] md:max-h-none md:h-full md:px-8 md:pr-10"
+        >
+          <NavigationList />
+        </div>
+        {canScrollDown ?
+          <SidebarScrollArrow direction="down" className="bottom-0" onClick={() => scrollNav("down")} />
+        : null}
+      </div>
+
+      <SidebarLegalButton />
+    </aside>
   );
 }

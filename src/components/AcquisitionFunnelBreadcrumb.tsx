@@ -20,7 +20,7 @@ export function AcquisitionFunnelBreadcrumb(): JSX.Element {
   return (
     <nav
       aria-label="Acquisition steps"
-      className="scrollbar-none shrink-0 overflow-x-auto overscroll-contain border-b border-slate-700/50 bg-obsidian py-3 pl-8 pr-8"
+      className="w-full shrink-0 overflow-x-auto whitespace-nowrap border-b border-slate-700/50 bg-obsidian py-3 pl-4 pr-4 scrollbar-none md:pl-8 md:pr-8"
     >
       <ul className="flex shrink-0 flex-nowrap items-center font-mono text-[0.6rem] uppercase tracking-institutional sm:text-[0.65rem] md:text-[0.7rem]">
         {CHECKOUT_FUNNEL_STEPS.map((step, index) => {

@@ -1,6 +1,5 @@
-import { PageScaffold } from "@/components/PageScaffold";
-import { pages } from "@/lib/site-map";
+import { redirect } from "next/navigation";
 
-export default function JurisdictionsPage(): JSX.Element {
-  return <PageScaffold page={pages.jurisdictions} />;
+export default function JurisdictionsRedirectPage(): never {
+  redirect("/mandates/statutory-enforcement");
 }

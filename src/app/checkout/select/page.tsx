@@ -92,7 +92,7 @@ export default function CheckoutSelectPage(): JSX.Element {
       <form className="px-8 py-12 md:px-12 lg:px-16" onSubmit={submit}>
         <header className="mb-24 max-w-5xl">
           <p className="font-mono text-xs uppercase tracking-institutional text-accent-gold">RTFCT Connect</p>
-          <h1 className="mt-6 font-heading text-4xl font-semibold uppercase tracking-wider text-bone md:text-6xl">
+          <h1 className="mt-6 break-words hyphens-auto font-heading text-3xl md:text-5xl">
             Acquisition Checkpoint
           </h1>
           <p className="mt-8 max-w-3xl text-lg leading-9 text-bone/75">

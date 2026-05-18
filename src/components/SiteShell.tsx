@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Footer } from "@/components/Footer";
-import { GlobalSidebar, MobileNavigation } from "@/components/GlobalSidebar";
+import { GlobalSidebar } from "@/components/GlobalSidebar";
 import { RtfctHeaderLockup } from "@/components/RtfctHeaderLockup";
 import { CHECKOUT_LAST_STEP_KEY } from "@/lib/checkout-state";
 
@@ -22,13 +22,13 @@ function isPrintRoute(pathname: string): boolean {
 
 function GlassHeader(props: { acquisition: boolean }): JSX.Element {
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 flex h-[var(--shell-header-h)] items-center border-b border-slate-700/60 bg-[#0f1f2a]/85 pl-8 backdrop-blur-md">
+    <header className="sticky top-0 z-50 flex w-full h-auto shrink-0 items-start border-b border-slate-500/80 bg-[#0f1f2a]/85 pl-4 backdrop-blur-md md:fixed md:h-[75px] md:pl-8">
       <Link
-        href={props.acquisition ? "/" : "/paradigm/2026-avalanche"}
-        className="block shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold"
+        href={props.acquisition ? "/" : "/safe-harbor"}
+        className="block shrink-0 self-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold"
         aria-label="RTFCT home"
       >
-        <RtfctHeaderLockup variant="onDark" />
+        <RtfctHeaderLockup className="h-auto w-32 object-contain md:h-14 md:w-auto" />
       </Link>
     </header>
   );
@@ -38,10 +38,10 @@ function GlassRightFrame(): JSX.Element {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed right-0 z-40 w-16 border-l border-slate-700/60 bg-[#0f1f2a]/85 backdrop-blur-md"
+      className="pointer-events-none fixed right-0 z-40 hidden w-[38px] border-l border-slate-500/80 bg-[#0f1f2a]/85 backdrop-blur-md md:block"
       style={{
-        top: "var(--shell-header-h)",
-        bottom: "var(--shell-footer-h)",
+        top: "75px",
+        bottom: "83px",
       }}
     />
   );
@@ -62,40 +62,32 @@ export function SiteShell(props: { children: ReactNode }): JSX.Element {
 
   if (sterile) {
     return (
-      <div className="min-h-screen bg-[#fcfcfc] text-neutral-950 antialiased">
-        <main className="mx-auto max-w-3xl px-6 py-14">{props.children}</main>
+      <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#fcfcfc] text-neutral-950 antialiased">
+        <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 px-6 py-14">{props.children}</main>
       </div>
     );
   }
 
   if (printRoute) {
     return (
-      <div className="min-h-screen bg-zinc-200 text-black antialiased print:bg-white">
-        <main className="mx-auto max-w-none px-4 py-8 print:p-0 print:m-0">{props.children}</main>
+      <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-zinc-200 text-black antialiased print:bg-white">
+        <main className="relative z-10 mx-auto w-full max-w-none flex-1 px-4 py-8 print:m-0 print:p-0">{props.children}</main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-obsidian text-bone">
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-obsidian text-bone">
       <GlassHeader acquisition={acquisition} />
       <GlassRightFrame />
-      {!acquisition ?
-        <>
-          <GlobalSidebar />
-          <div
-            className="fixed left-8 z-40 md:hidden"
-            style={{ bottom: "calc(var(--shell-footer-h) + 0.75rem)" }}
-          >
-            <MobileNavigation />
-          </div>
-        </>
-      : null}
-      <main
-        className={`scrollbar-none min-h-screen overflow-y-auto overscroll-contain bg-obsidian pt-[var(--shell-header-h)] pb-[var(--shell-footer-h)] pr-16 ${!acquisition ? "md:pl-80" : "pl-0"}`}
-      >
-        {props.children}
-      </main>
+      <div className="flex w-full flex-1 flex-col md:flex-row">
+        {!acquisition ? <GlobalSidebar /> : null}
+        <main
+          className={`relative z-10 w-full min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8 ${!acquisition ? "md:ml-64 md:pr-[38px]" : "md:pr-[38px]"} md:pt-[108px] md:pb-[120px]`}
+        >
+          {props.children}
+        </main>
+      </div>
       <Footer />
     </div>
   );

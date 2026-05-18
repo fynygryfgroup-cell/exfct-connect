@@ -83,12 +83,12 @@ export function PageScaffold(props: PageScaffoldProps): JSX.Element {
 
   return (
     <article>
-      <ContentModule id="hero" tone="obsidian">
+      <ContentModule id="hero" tone="obsidian" showTopRule={false}>
         <div className="max-w-3xl space-y-9">
-          <h1 className="break-words whitespace-pre-line font-heading text-3xl font-semibold uppercase tracking-wider text-bone sm:text-4xl xl:text-5xl">
+          <h1 className="hyphens-auto break-words whitespace-pre-line font-heading text-3xl font-semibold uppercase tracking-wider text-bone md:text-5xl lg:text-6xl">
             {props.page.h1}
           </h1>
-          <h2 className="font-mono text-2xl uppercase tracking-institutional text-accent-gold sm:text-3xl xl:text-4xl">
+          <h2 className="hyphens-auto break-words font-mono text-2xl uppercase tracking-institutional text-accent-gold md:text-3xl lg:text-4xl">
             {props.page.h2}
           </h2>
           <div className="max-w-4xl space-y-6 font-sans text-lg font-normal leading-9 text-bone/80">
