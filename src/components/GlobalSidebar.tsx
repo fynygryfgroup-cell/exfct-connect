@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { SidebarChromeActions } from "@/components/SidebarChromeActions";
+import { SidebarScrollHint } from "@/components/SidebarScrollHint";
 import { navigationBuckets, pages } from "@/lib/site-map";
 import type { PageDefinition } from "@/lib/site-map";
 
@@ -47,7 +49,7 @@ function NavigationList(): JSX.Element {
         <section key={bucket.code} aria-labelledby={`nav-bucket-${bucket.code}`} className="space-y-3">
           <h2
             id={`nav-bucket-${bucket.code}`}
-            className="font-mono text-[0.65rem] uppercase tracking-institutional text-accent-gold"
+            className="text-xs font-semibold uppercase tracking-widest text-[#e6ce7e]"
           >
             Module {bucket.code}: {bucket.title}
           </h2>
@@ -77,7 +79,7 @@ function MobileNavigationList(): JSX.Element {
         <section key={bucket.code} aria-labelledby={`mobile-nav-bucket-${bucket.code}`} className="space-y-3">
           <h2
             id={`mobile-nav-bucket-${bucket.code}`}
-            className="font-mono text-[0.65rem] uppercase tracking-institutional text-accent-gold"
+            className="text-xs font-semibold uppercase tracking-widest text-[#e6ce7e]"
           >
             Module {bucket.code}: {bucket.title}
           </h2>
@@ -99,9 +101,39 @@ function MobileNavigationList(): JSX.Element {
 }
 
 export function GlobalSidebar(): JSX.Element {
+  const navScrollRef = useRef<HTMLDivElement>(null);
+  const [canScroll, setCanScroll] = useState(false);
+
+  useEffect(() => {
+    const el = navScrollRef.current;
+    if (!el) return;
+
+    function measure(): void {
+      if (!el) return;
+      setCanScroll(el.scrollHeight > el.clientHeight + 8);
+    }
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <aside className="scrollbar-none hidden h-full w-80 shrink-0 overflow-y-auto overscroll-contain border-r border-accent-slate bg-obsidian px-8 py-10 text-bone md:block">
-      <NavigationList />
+    <aside
+      className="fixed left-0 z-40 hidden w-80 flex-col bg-[#0f1f2a]/85 backdrop-blur-md md:flex"
+      style={{
+        top: "var(--shell-header-h)",
+        bottom: "var(--shell-footer-h)",
+      }}
+    >
+      <div ref={navScrollRef} className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 py-8">
+        <NavigationList />
+      </div>
+      {canScroll ? <SidebarScrollHint /> : null}
+      <div className="shrink-0 px-8 pb-8 pt-2">
+        <SidebarChromeActions />
+      </div>
     </aside>
   );
 }
@@ -109,11 +141,19 @@ export function GlobalSidebar(): JSX.Element {
 export function MobileNavigation(): JSX.Element {
   return (
     <details className="group md:hidden">
-      <summary className="cursor-pointer list-none border border-accent-slate px-3 py-2 font-mono text-xs uppercase tracking-wider text-bone transition-colors hover:border-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold">
+      <summary className="cursor-pointer list-none border border-accent-slate px-3 py-2 font-mono text-[10px] uppercase tracking-institutional text-bone transition-colors hover:border-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold">
         Menu
       </summary>
-      <div className="scrollbar-none absolute left-0 top-[1.2in] max-h-[calc(100vh-2.45in)] w-full overflow-y-auto overscroll-contain border-y border-accent-slate bg-obsidian px-5 py-6">
+      <div className="scrollbar-none fixed left-0 right-0 z-[45] overflow-y-auto overscroll-contain border-y border-slate-700/60 bg-[#0f1f2a]/95 px-8 py-6 backdrop-blur-md"
+        style={{
+          top: "var(--shell-header-h)",
+          bottom: "var(--shell-footer-h)",
+        }}
+      >
         <MobileNavigationList />
+        <div className="mt-8 border-t border-slate-700/40 pt-6">
+          <SidebarChromeActions />
+        </div>
       </div>
     </details>
   );

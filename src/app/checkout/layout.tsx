@@ -13,10 +13,23 @@ function CheckoutPageSuspenseFallback(): JSX.Element {
   );
 }
 
+function FunnelBreadcrumbFallback(): JSX.Element {
+  return (
+    <nav
+      aria-hidden
+      className="shrink-0 border-b border-slate-700/50 bg-obsidian py-3 pl-8 pr-8 font-mono text-[0.65rem] uppercase tracking-institutional text-bone/30"
+    >
+      Acquisition steps
+    </nav>
+  );
+}
+
 export default function CheckoutLayout(props: { children: ReactNode }): JSX.Element {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <AcquisitionFunnelBreadcrumb />
+      <Suspense fallback={<FunnelBreadcrumbFallback />}>
+        <AcquisitionFunnelBreadcrumb />
+      </Suspense>
       <Suspense fallback={<CheckoutPageSuspenseFallback />}>{props.children}</Suspense>
     </div>
   );

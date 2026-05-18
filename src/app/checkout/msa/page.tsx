@@ -13,6 +13,7 @@ import {
   WHOLESALE_SUB_VAULT_PRICE_CENTS,
   type ConnectIntakeState,
 } from "@/lib/connect-intake";
+import { checkoutStepHref } from "@/lib/checkout-state";
 import { getRtfctConnectTier, parseAdmin, resolveTierIdFromSearchParam, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
 
 const LEGAL_KEY = "rtfct.connect.legal";
@@ -123,9 +124,7 @@ export default function CheckoutMsaPage(): JSX.Element {
       }),
     );
     const tierSlug = tierIdToUrlParam(intake.tierId);
-    router.push(
-      `/checkout/payment?checkout_id=${encodeURIComponent(body.checkout_id)}&tier=${encodeURIComponent(tierSlug)}`,
-    );
+    router.push(checkoutStepHref(3, { tier: tierSlug, checkoutId: body.checkout_id }));
   }
 
   function downloadReviewPdf(): void {

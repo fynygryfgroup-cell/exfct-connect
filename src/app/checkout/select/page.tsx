@@ -10,7 +10,7 @@ import {
   WHOLESALE_SUB_VAULT_PRICE_CENTS,
 } from "@/lib/connect-intake";
 import { FunnelPreviousLink } from "@/components/FunnelPreviousLink";
-import { CHECKOUT_LAST_STEP_KEY } from "@/lib/checkout-state";
+import { CHECKOUT_LAST_STEP_KEY, checkoutStepHref } from "@/lib/checkout-state";
 import {
   getRtfctConnectTier,
   RTFCT_CONNECT_TIERS,
@@ -67,7 +67,7 @@ export default function CheckoutSelectPage(): JSX.Element {
     });
     localStorage.setItem(CHECKOUT_LAST_STEP_KEY, "/checkout/msa");
     setWholesaleModalOpen(false);
-    router.push(`/checkout/msa?tier=${encodeURIComponent(tierIdToUrlParam(tierId))}`);
+    router.push(checkoutStepHref(2, { tier: tierIdToUrlParam(tierId) }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>): void {

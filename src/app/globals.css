@@ -5,6 +5,8 @@
 :root {
   color-scheme: dark;
   background: #0f1f2a;
+  --shell-header-h: 4.5rem;
+  --shell-footer-h: 5rem;
 }
 
 * {
@@ -64,5 +66,22 @@ button {
 
   .msa-agreement-scrollbar::-webkit-scrollbar-thumb:hover {
     background-color: #e6ce7e;
+  }
+
+  @keyframes shell-scroll-hint {
+    0%,
+    100% {
+      opacity: 0.35;
+      transform: translateY(0);
+    }
+
+    50% {
+      opacity: 1;
+      transform: translateY(4px);
+    }
+  }
+
+  .animate-shell-scroll-hint {
+    animation: shell-scroll-hint 2.2s ease-in-out infinite;
   }
 }

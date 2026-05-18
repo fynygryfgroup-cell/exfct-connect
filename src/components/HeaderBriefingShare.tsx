@@ -11,6 +11,10 @@ type IntakeResponse = {
   error?: string;
 };
 
+type Props = {
+  layout?: "sidebar";
+};
+
 async function readJson<T>(response: Response): Promise<T> {
   const text = await response.text();
   try {
@@ -26,7 +30,10 @@ function splitEmails(raw: string): string[] {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function HeaderBriefingShare() {
+const sidebarTriggerClass =
+  "w-full border border-bone px-3 py-2 text-center font-mono text-[10px] uppercase tracking-institutional text-bone transition-colors hover:border-accent-gold hover:text-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold";
+
+export function HeaderBriefingShare(props: Props): JSX.Element {
   const [open, setOpen] = useState(false);
   const [colleagueEmailsRaw, setColleagueEmailsRaw] = useState("");
   const [pending, setPending] = useState(false);
@@ -82,7 +89,7 @@ export function HeaderBriefingShare() {
     <>
       <button
         type="button"
-        className="border border-r-0 border-bone px-5 py-3.5 font-mono text-xs uppercase tracking-institutional text-bone transition-colors hover:border-accent-gold hover:text-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold"
+        className={props.layout === "sidebar" ? sidebarTriggerClass : sidebarTriggerClass}
         onClick={() => {
           setOpen(true);
           setStatus(null);
@@ -92,7 +99,7 @@ export function HeaderBriefingShare() {
         Share Briefing
       </button>
 
-      {open ? (
+      {open ?
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4">
           <div
             aria-modal="true"
@@ -148,7 +155,7 @@ export function HeaderBriefingShare() {
             {error ? <p className="mt-4 border border-red-400/40 bg-red-950/30 p-3 text-sm text-red-200">{error}</p> : null}
           </div>
         </div>
-      ) : null}
+      : null}
     </>
   );
 }

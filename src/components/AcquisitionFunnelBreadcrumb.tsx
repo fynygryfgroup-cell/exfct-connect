@@ -1,48 +1,55 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-
-const FUNNEL_PATH_PREFIXES = [
-  { id: "select", path: "/checkout/select", title: "01 CONFIGURATION" },
-  { id: "msa", path: "/checkout/msa", title: "02 LEGAL EXECUTION" },
-  { id: "payment", path: "/checkout/payment", title: "03 FINANCIAL ROUTING" },
-  { id: "init", path: "/checkout/init", title: "04 SUBSTRATE INITIALIZATION" },
-] as const;
-
-function activeStepIndex(pathname: string): number {
-  const idx = FUNNEL_PATH_PREFIXES.findIndex((step) => pathname === step.path || pathname.startsWith(`${step.path}/`));
-  return idx === -1 ? 0 : idx;
-}
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  CHECKOUT_FUNNEL_STEPS,
+  checkoutParamsFromSearch,
+  checkoutStepHref,
+  pathnameToCheckoutStep,
+} from "@/lib/checkout-state";
 
 export function AcquisitionFunnelBreadcrumb(): JSX.Element {
   const pathname = usePathname();
-  const activeIdx = activeStepIndex(pathname);
+  const searchParams = useSearchParams();
+  const funnelParams = checkoutParamsFromSearch(searchParams);
+  const activeStep = pathnameToCheckoutStep(pathname);
+  const activeIdx = CHECKOUT_FUNNEL_STEPS.findIndex((s) => s.step === activeStep);
   const sepClass = "mr-3 shrink-0 select-none text-accent-slate/30";
 
   return (
     <nav
       aria-label="Acquisition steps"
-      className="scrollbar-none shrink-0 overflow-x-auto overscroll-contain border-b border-accent-slate/40 bg-obsidian px-4 py-3 md:px-8"
+      className="scrollbar-none shrink-0 overflow-x-auto overscroll-contain border-b border-slate-700/50 bg-obsidian py-3 pl-8 pr-8"
     >
       <ul className="flex shrink-0 flex-nowrap items-center font-mono text-[0.6rem] uppercase tracking-institutional sm:text-[0.65rem] md:text-[0.7rem]">
-        {FUNNEL_PATH_PREFIXES.map((step, index) => {
-          const active = index === activeIdx;
+        {CHECKOUT_FUNNEL_STEPS.map((step, index) => {
+          const active = step.step === activeStep;
           const completed = index < activeIdx;
+          const href = checkoutStepHref(step.step, funnelParams);
+          const canNavigate = completed;
 
-          let spanClass =
+          let itemClass =
             "shrink-0 whitespace-nowrap text-accent-slate/40 transition-colors";
-          if (active) spanClass = "shrink-0 whitespace-nowrap font-medium text-accent-gold";
-          else if (completed) spanClass = "shrink-0 whitespace-nowrap text-[#f9f6f0]/70";
+          if (active) itemClass = "shrink-0 whitespace-nowrap font-medium text-accent-gold";
+          else if (completed) {
+            itemClass =
+              "shrink-0 whitespace-nowrap text-[#f9f6f0]/70 underline-offset-4 hover:text-accent-gold hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold";
+          }
 
           return (
-            <li key={step.id} className="flex shrink-0 items-center" aria-current={active ? "step" : undefined}>
+            <li key={step.step} className="flex shrink-0 items-center" aria-current={active ? "step" : undefined}>
               {index > 0 ?
                 <span className={sepClass} aria-hidden>
                   {" "}
                   ————{" "}
                 </span>
               : null}
-              <span className={spanClass}>{step.title}</span>
+              {canNavigate ?
+                <Link href={href} className={itemClass}>
+                  {step.title}
+                </Link>
+              : <span className={itemClass}>{step.title}</span>}
             </li>
           );
         })}
