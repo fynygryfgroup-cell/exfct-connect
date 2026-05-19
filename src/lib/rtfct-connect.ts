@@ -249,6 +249,25 @@ export async function recordFaultLineTrendEvent(input: {
   return eventId;
 }
 
+function connectPersistenceBaseUrl(): string {
+  const raw = process.env.CONNECT_BASE_URL?.trim();
+  return raw ? raw.replace(/\/$/, "") : "https://connect.rtfct.net";
+}
+
+function connectAdminBearerToken(): string {
+  const token = process.env.BEARER_TOKEN?.trim();
+  if (!token) throw new Error("BEARER_TOKEN is not configured for MSA execution persistence.");
+  return token;
+}
+
+type MsaExecutionPersistResponse = {
+  id?: string;
+  checkout_id?: string;
+  legal_executed_at?: string;
+  error?: string;
+  message?: string;
+};
+
 export async function recordMsaExecution(input: {
   tierId: RtfctConnectTierId;
   admin: RtfctConnectAdmin;
@@ -260,26 +279,50 @@ export async function recordMsaExecution(input: {
   connectTenantId: string | null;
   connectTenantApiKey: string | null;
 }): Promise<MsaExecutionRecord> {
-  await ensureConnectTables();
-  const id = crypto.randomUUID();
   const legalExecutedAt = new Date().toISOString();
   const signerName = input.signerName.trim();
-  await prisma.$executeRaw`
-    INSERT INTO connect_msa_executions (
-      id, tier_id, admin_json, signer_name, legal_executed_at, legal_ip, user_agent, entity,
-      wholesale_sub_vault_count, annual_commitment_cents, connect_tenant_id, connect_tenant_api_key
-    )
-    VALUES (
-      ${id}, ${input.tierId}, ${JSON.stringify(input.admin)}, ${signerName}, ${legalExecutedAt}, ${input.ip}, ${input.userAgent}, ${RTFCT_CONNECT_ENTITY},
-      ${input.wholesaleSubVaultCount}, ${input.annualCommitmentCents}, ${input.connectTenantId}, ${input.connectTenantApiKey}
-    )
-  `;
+  const execRes = await fetch(`${connectPersistenceBaseUrl()}/api/connect/msa-execution`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${connectAdminBearerToken()}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      signer_name: signerName,
+      legal_executed_at: legalExecutedAt,
+      legal_ip: input.ip,
+      user_agent: input.userAgent,
+      entity: RTFCT_CONNECT_ENTITY,
+      tier_id: input.tierId,
+      admin_json: JSON.stringify(input.admin),
+      wholesale_sub_vault_count: input.wholesaleSubVaultCount,
+      annual_commitment_cents: input.annualCommitmentCents,
+      connect_tenant_id: input.connectTenantId,
+      connect_tenant_api_key: input.connectTenantApiKey,
+    }),
+  });
+
+  let payload: MsaExecutionPersistResponse = {};
+  try {
+    payload = (await execRes.json()) as MsaExecutionPersistResponse;
+  } catch {
+    payload = {};
+  }
+
+  if (!execRes.ok) {
+    const detail = payload.message?.trim() || payload.error;
+    throw new Error(detail || "msa_execution_persistence_failed");
+  }
+
+  const id = payload.id?.trim() || payload.checkout_id?.trim();
+  if (!id) throw new Error("msa_execution_persistence_failed");
+
   return {
     id,
     tierId: input.tierId,
     admin: input.admin,
     signerName,
-    legalExecutedAt,
+    legalExecutedAt: payload.legal_executed_at?.trim() || legalExecutedAt,
     legalIp: input.ip,
     wholesaleSubVaultCount: input.wholesaleSubVaultCount,
     annualCommitmentCents: input.annualCommitmentCents,

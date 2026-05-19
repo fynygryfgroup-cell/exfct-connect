@@ -154,10 +154,17 @@ export async function POST(request: Request): Promise<Response> {
       entity: "CIVITAS_LLC",
     });
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error("RTFCT Connect MSA execution failed after successful Connect provisioning — reconcile orphan tenant.", {
       connectTenantId,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: message,
     });
-    return NextResponse.json({ error: "msa_execution_persistence_failed" }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: "msa_execution_persistence_failed",
+        message,
+      },
+      { status: 500 },
+    );
   }
 }
