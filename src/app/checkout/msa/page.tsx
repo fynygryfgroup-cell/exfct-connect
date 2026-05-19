@@ -16,6 +16,7 @@ import {
 import { checkoutStepHref } from "@/lib/checkout-state";
 import { getRtfctConnectTier, parseAdmin, resolveTierIdFromSearchParam, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
 
+const CONNECT_API = "https://connect.rtfct.net";
 const LEGAL_KEY = "rtfct.connect.legal";
 
 type IntakeState = ConnectIntakeState;
@@ -97,7 +98,7 @@ export default function CheckoutMsaPage(): JSX.Element {
     if (!intake || !parseAdmin(intake.admin) || !accepted || !scrolled || !signerName.trim()) return;
     setPending(true);
     setError(null);
-    const response = await fetch("/api/connect/msa", {
+    const response = await fetch(`${CONNECT_API}/api/connect/msa`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -166,7 +167,7 @@ export default function CheckoutMsaPage(): JSX.Element {
 
     setPending(true);
     setError(null);
-    const response = await fetch("/api/connect/signature-route", {
+    const response = await fetch(`${CONNECT_API}/api/connect/signature-route`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({

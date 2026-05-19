@@ -12,10 +12,10 @@ export default function LegalMsaV26Page(): JSX.Element {
     <PragueLegalShell
       title="Master Services Agreement"
       metaLine='MSA-ID CIV-V2.6-OCT2026 · CIVITAS LLC · Sovereign instrumentation · Exhibit: canonical excerpt §§1–3.2 only'
-      pdfHref="/api/legal/pdf/msa"
-      pdfFileName="CIVITAS-RTFCT-msa.pdf"
+      pdfHref="/assets/CIVITAS_MSA_v2.6_May2026.pdf"
+      pdfFileName="CIVITAS_MSA_v2.6_May2026.pdf"
     >
-      <MsaDocument bare pdfHref="/api/legal/pdf/msa" pdfFileName="CIVITAS-RTFCT-msa.pdf" />
+      <MsaDocument bare pdfHref="/assets/CIVITAS_MSA_v2.6_May2026.pdf" pdfFileName="CIVITAS_MSA_v2.6_May2026.pdf" />
     </PragueLegalShell>
   );
 }
