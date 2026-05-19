@@ -19,6 +19,15 @@ const config = {
       letterSpacing: {
         institutional: "0.14em",
       },
+      keyframes: {
+        "execute-pulse": {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.55" },
+        },
+      },
+      animation: {
+        "execute-pulse": "execute-pulse 1.4s ease-in-out infinite",
+      },
     },
   },
   plugins: [],

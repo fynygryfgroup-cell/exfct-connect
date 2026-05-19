@@ -18,6 +18,7 @@ import { getRtfctConnectTier, parseAdmin, resolveTierIdFromSearchParam, tierIdTo
 
 const CONNECT_API = "https://connect.rtfct.net";
 const LEGAL_KEY = "rtfct.connect.legal";
+const MSA_PDF_HREF = "/assets/CIVITAS_MSA_v2.6_May2026.pdf";
 
 type IntakeState = ConnectIntakeState;
 type MsaResponseBody = {
@@ -93,39 +94,63 @@ export default function CheckoutMsaPage(): JSX.Element {
     if (agreement && agreement.scrollHeight <= agreement.clientHeight + 24) setScrolled(true);
   }, [intake]);
 
-  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    if (!intake || !parseAdmin(intake.admin) || !accepted || !scrolled || !signerName.trim()) return;
-    setPending(true);
-    setError(null);
-    const response = await fetch(`${CONNECT_API}/api/connect/msa`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        tierId: intake.tierId,
-        admin: intake.admin,
-        accepted,
-        signerName,
-        wholesaleSubVaultCount: intake.tierId === "sovereign_vault" ? intake.wholesaleSubVaultCount ?? 0 : 0,
-      }),
-    });
-    const body = await readMsaResponse(response);
-    setPending(false);
-    if (!response.ok || !body.checkout_id) {
-      setError(formatMsaProvisionFailure(body));
+  function executionBlocker(): string | null {
+    if (!intake) return "Checkout context is not ready. Return to Configuration and open this step again.";
+    if (!parseAdmin(intake.admin)) return "Administrator contact details are incomplete.";
+    if (!scrolled) return "Scroll through the full agreement text before executing.";
+    if (!accepted) return "Confirm that you have read and accept the agreement.";
+    if (!signerName.trim()) return "Enter your full legal name to execute.";
+    return null;
+  }
+
+  async function executeInstrument(): Promise<void> {
+    const blocker = executionBlocker();
+    if (blocker || !intake) {
+      setError(blocker);
       return;
     }
-    localStorage.setItem(
-      LEGAL_KEY,
-      JSON.stringify({
-        checkoutId: body.checkout_id,
-        legalExecutedAt: body.legal_executed_at,
-        signerName,
-        tierId: intake.tierId,
-      }),
-    );
-    const tierSlug = tierIdToUrlParam(intake.tierId);
-    router.push(checkoutStepHref(3, { tier: tierSlug, checkoutId: body.checkout_id }));
+
+    setPending(true);
+    setError(null);
+    try {
+      const response = await fetch(`${CONNECT_API}/api/connect/msa`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          tierId: intake.tierId,
+          admin: intake.admin,
+          accepted: true,
+          signerName: signerName.trim(),
+          wholesaleSubVaultCount: intake.tierId === "sovereign_vault" ? intake.wholesaleSubVaultCount ?? 0 : 0,
+        }),
+      });
+      const body = await readMsaResponse(response);
+      if (!response.ok || !body.checkout_id) {
+        setError(formatMsaProvisionFailure(body));
+        return;
+      }
+      localStorage.setItem(
+        LEGAL_KEY,
+        JSON.stringify({
+          checkoutId: body.checkout_id,
+          legalExecutedAt: body.legal_executed_at,
+          signerName: signerName.trim(),
+          tierId: intake.tierId,
+        }),
+      );
+      const tierSlug = tierIdToUrlParam(intake.tierId);
+      router.push(checkoutStepHref(3, { tier: tierSlug, checkoutId: body.checkout_id }));
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Execution request failed.";
+      setError(message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    void executeInstrument();
   }
 
   function downloadReviewPdf(): void {
@@ -243,10 +268,12 @@ export default function CheckoutMsaPage(): JSX.Element {
       : "Single-tenant architecture";
   const wholesaleSubVaultCount = intake.tierId === "sovereign_vault" ? intake.wholesaleSubVaultCount ?? 0 : 0;
   const annualCommitmentCents = connectAnnualCommitmentCents(intake);
+  const canExecute = Boolean(!executionBlocker() && signerName.trim() && accepted && scrolled);
 
   return (
     <form
       className="mx-auto flex w-full max-w-[88rem] flex-col bg-obsidian px-4 py-6 text-bone md:px-8"
+      noValidate
       onSubmit={submit}
     >
       <section className="flex min-h-0 flex-col border border-accent-gold/30">
@@ -297,8 +324,9 @@ export default function CheckoutMsaPage(): JSX.Element {
               <span className="font-legal-meta text-[0.62rem] uppercase tracking-[0.2em] text-bone/50">Agreement text · v2.6</span>
               <div className="flex flex-wrap gap-6 font-legal-meta text-[0.62rem] uppercase tracking-[0.2em]">
                 <a
-                  href="/api/legal/pdf/msa"
-                  download="CIVITAS-RTFCT-msa.pdf"
+                  href={MSA_PDF_HREF}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-accent-gold underline-offset-8 hover:text-bone"
                 >
                   Download PDF
@@ -381,11 +409,11 @@ export default function CheckoutMsaPage(): JSX.Element {
               </label>
               {error ? <p className="whitespace-pre-wrap break-words font-legal-meta text-[0.7rem] text-red-400">{error}</p> : null}
               <button
-                disabled={pending || !accepted || !signerName.trim()}
+                disabled={pending || !canExecute}
                 type="submit"
-                className="w-full border border-accent-gold bg-transparent px-4 py-[0.95rem] font-legal-meta text-[0.68rem] uppercase tracking-[0.24em] text-accent-gold transition-colors hover:bg-accent-gold hover:text-obsidian disabled:border-bone/20 disabled:text-bone/35 disabled:hover:bg-transparent"
+                className={`w-full border border-accent-gold bg-transparent px-4 py-[0.95rem] font-legal-meta text-[0.68rem] uppercase tracking-[0.24em] text-accent-gold transition-colors hover:bg-accent-gold hover:text-obsidian disabled:border-bone/20 disabled:text-bone/35 disabled:hover:bg-transparent ${pending ? "animate-execute-pulse" : ""}`}
               >
-                {pending ? "Recording execution…" : "Execute instrument"}
+                {pending ? "EXECUTING INSTRUMENT..." : "EXECUTE INSTRUMENT"}
               </button>
               <FunnelPreviousLink
                 tierSlug={tierIdToUrlParam(intake.tierId)}
