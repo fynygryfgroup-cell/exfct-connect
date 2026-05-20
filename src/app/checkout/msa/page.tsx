@@ -14,9 +14,9 @@ import {
   type ConnectIntakeState,
 } from "@/lib/connect-intake";
 import { checkoutStepHref } from "@/lib/checkout-state";
+import { connectCheckoutApiUrl } from "@/lib/connect-client-api";
 import { getRtfctConnectTier, parseAdmin, resolveTierIdFromSearchParam, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
 
-const CONNECT_API = "https://connect.rtfct.net";
 const LEGAL_KEY = "rtfct.connect.legal";
 const MSA_PDF_HREF = "/assets/CIVITAS_MSA_v2.6_May2026.pdf";
 
@@ -25,7 +25,7 @@ type MsaResponseBody = {
   checkout_id?: string;
   legal_executed_at?: string;
   error?: string;
-  message?: string;
+  message?: string | string[];
   upstream_http_status?: number;
   upstream_detail?: string;
 };
@@ -43,7 +43,12 @@ async function readMsaResponse(response: Response): Promise<MsaResponseBody> {
 }
 
 function formatMsaProvisionFailure(body: MsaResponseBody): string {
-  let line = body.message?.trim() || body.error || "MSA execution failed";
+  const rawMessage = body.message;
+  const messageText =
+    Array.isArray(rawMessage) ? rawMessage.join("\n")
+    : typeof rawMessage === "string" ? rawMessage.trim()
+    : "";
+  let line = messageText || body.error || "MSA execution failed";
   if (typeof body.upstream_http_status === "number") line += ` (HTTP ${body.upstream_http_status})`;
   const raw = typeof body.upstream_detail === "string" ? body.upstream_detail.trim() : "";
   if (raw.length > 0) {
@@ -61,6 +66,7 @@ export default function CheckoutMsaPage(): JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const agreementRef = useRef<HTMLDivElement | null>(null);
+  const scrollSentinelRef = useRef<HTMLDivElement | null>(null);
   const [tierFromUrl, setTierFromUrl] = useState<ReturnType<typeof resolveTierIdFromSearchParam>>(null);
   const [intake, setIntake] = useState<IntakeState | null>(null);
   const [signerName, setSignerName] = useState("");
@@ -91,7 +97,19 @@ export default function CheckoutMsaPage(): JSX.Element {
 
   useEffect(() => {
     const agreement = agreementRef.current;
-    if (agreement && agreement.scrollHeight <= agreement.clientHeight + 24) setScrolled(true);
+    const sentinel = scrollSentinelRef.current;
+    if (!agreement) return;
+    if (agreement.scrollHeight <= agreement.clientHeight + 24) setScrolled(true);
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setScrolled(true);
+      },
+      { root: agreement, rootMargin: "0px 0px 24px 0px", threshold: 0 },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   }, [intake]);
 
   function executionBlocker(): string | null {
@@ -113,7 +131,7 @@ export default function CheckoutMsaPage(): JSX.Element {
     setPending(true);
     setError(null);
     try {
-      const response = await fetch(`${CONNECT_API}/api/connect/msa`, {
+      const response = await fetch(connectCheckoutApiUrl("/api/connect/msa"), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -192,7 +210,7 @@ export default function CheckoutMsaPage(): JSX.Element {
 
     setPending(true);
     setError(null);
-    const response = await fetch(`${CONNECT_API}/api/connect/signature-route`, {
+    const response = await fetch(connectCheckoutApiUrl("/api/connect/signature-route"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -268,8 +286,6 @@ export default function CheckoutMsaPage(): JSX.Element {
       : "Single-tenant architecture";
   const wholesaleSubVaultCount = intake.tierId === "sovereign_vault" ? intake.wholesaleSubVaultCount ?? 0 : 0;
   const annualCommitmentCents = connectAnnualCommitmentCents(intake);
-  const canExecute = Boolean(!executionBlocker() && signerName.trim() && accepted && scrolled);
-
   return (
     <form
       className="mx-auto flex w-full max-w-[88rem] flex-col bg-obsidian px-4 py-6 text-bone md:px-8"
@@ -370,6 +386,7 @@ export default function CheckoutMsaPage(): JSX.Element {
               }}
             >
               <MsaAgreementViewer bare selectedTierId={intake.tierId} />
+              <div ref={scrollSentinelRef} className="h-px w-full shrink-0" aria-hidden />
             </div>
           </div>
 
@@ -409,8 +426,9 @@ export default function CheckoutMsaPage(): JSX.Element {
               </label>
               {error ? <p className="whitespace-pre-wrap break-words font-legal-meta text-[0.7rem] text-red-400">{error}</p> : null}
               <button
-                disabled={pending || !canExecute}
-                type="submit"
+                disabled={pending}
+                type="button"
+                onClick={() => void executeInstrument()}
                 className={`w-full border border-accent-gold bg-transparent px-4 py-[0.95rem] font-legal-meta text-[0.68rem] uppercase tracking-[0.24em] text-accent-gold transition-colors hover:bg-accent-gold hover:text-obsidian disabled:border-bone/20 disabled:text-bone/35 disabled:hover:bg-transparent ${pending ? "animate-execute-pulse" : ""}`}
               >
                 {pending ? "EXECUTING INSTRUMENT..." : "EXECUTE INSTRUMENT"}
