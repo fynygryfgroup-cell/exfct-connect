@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };
-const databaseUrl = process.env.DATABASE_URL?.trim() || "file:../../shared/schema/dev.db";
+const databaseUrl = process.env.DATABASE_URL?.trim() || "file:./prisma/dev.db";
 
 export const prisma =
   globalForPrisma.prisma ??

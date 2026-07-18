@@ -1,0 +1,206 @@
+// Prisma schema — synchronized with shared/schema/gaas-schema.sql (canonical DDL).
+// Identifier vocabulary: RTFCT / VLT / GVRNC / PRVNC — no client-facing "shard" language.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// L1 (Personal) … L7 (Constitutional)
+enum SovereignTier {
+  L1_PERSONAL
+  L2_TEAM
+  L3_DEPARTMENT
+  L4_ORGANIZATION
+  L5_FEDERATION
+  L6_SOVEREIGN
+  L7_CONSTITUTIONAL
+}
+
+enum CommercialPlan {
+  STARTER
+  PRO
+  CITADEL
+}
+
+/// Citadel access windows + Sovereign Zero Trust (gaas-schema.sql `licenses`).
+model License {
+  id                      String         @id @default(cuid())
+  accessWindows           Json           @default("[]") @map("access_windows")
+  windowDurationSeconds   Int            @default(1800) @map("window_duration_seconds")
+  maxDailyAccessHours     Float          @default(2) @map("max_daily_access_hours")
+  allowedIps              Json           @default("[]") @map("allowed_ips")
+  mfaRequired             Boolean        @default(true) @map("mfa_required")
+  bearerToken             String         @unique @map("bearer_token")
+  sovereignTier           SovereignTier  @map("sovereign_tier")
+  commercialPlan          CommercialPlan @default(STARTER) @map("commercial_plan")
+  subject                 String
+  issuedAt                DateTime       @default(now()) @map("issued_at")
+
+  artifacts     Artifact[]
+  billingEvents BillingEvent[]
+  usageTracking UsageTracking[]
+  accessLogs    AccessLog[]
+
+  @@map("licenses")
+}
+
+/// Evidence unit — gaas-schema.sql `artifacts` (artifact_id PK; content_hash ≠ r2_key).
+model Artifact {
+  artifactId           String   @id @map("artifact_id")
+  clientId             String   @map("client_id")
+  license              License  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  contentHash          String   @map("content_hash")
+  r2Key                String   @map("r2_key")
+  retentionExpiresAt   Int      @map("retention_expires_at")
+  /// Unix seconds: retention_expires_at + governance buffer (purge worker eligibility).
+  purgeEligibleAt      Int?     @map("purge_eligible_at")
+  legalHold            Boolean  @default(false) @map("legal_hold")
+  holdReason           String?  @map("hold_reason")
+  lastIntegrityCheckAt Int?     @map("last_integrity_check_at")
+  integrityStatus      String   @default("VALID") @map("integrity_status")
+  createdAt            DateTime @default(now()) @map("created_at")
+  jurisdiction         String?
+  engineRef            String?  @map("engine_ref")
+
+  accessLogs AccessLog[]
+
+  @@map("artifacts")
+}
+
+/// Revenue / metering — UNIQUE(client_id, month) per gaas-schema.sql.
+model UsageTracking {
+  id       String @id @default(cuid())
+  clientId String @map("client_id")
+  month    String
+  units    Int    @default(0)
+
+  license License @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, month], map: "usage_tracking_client_month_uniq")
+  @@map("usage_tracking")
+}
+
+/// Financial events — INTEGER amount_cents only (gaas-schema.sql `billing_events`).
+model BillingEvent {
+  id          String   @id @default(cuid())
+  clientId    String   @map("client_id")
+  license     License  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  amountCents Int      @map("amount_cents")
+  currency    String   @default("usd")
+  kind        String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("billing_events")
+}
+
+model AccessLog {
+  id         String    @id @default(cuid())
+  clientId   String?   @map("client_id")
+  artifactId String?   @map("artifact_id")
+  action     String
+  detail     String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  license  License?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  artifact Artifact? @relation(fields: [artifactId], references: [artifactId], onDelete: SetNull)
+
+  @@map("access_logs")
+}
+
+model ConnectMsaExecution {
+  id                     String   @id
+  tierId                 String   @map("tier_id")
+  adminJson              Json     @map("admin_json")
+  signerName             String   @map("signer_name")
+  legalExecutedAt        DateTime @map("legal_executed_at")
+  legalIp                String   @map("legal_ip")
+  userAgent              String?  @map("user_agent")
+  entity                 String
+  createdAt              DateTime @default(now()) @map("created_at")
+  wholesaleSubVaultCount Int      @default(0) @map("wholesale_sub_vault_count")
+  annualCommitmentCents  Int      @default(0) @map("annual_commitment_cents")
+  connectTenantId        String?  @map("connect_tenant_id")
+  connectTenantApiKey    String?  @map("connect_tenant_api_key")
+  signatoryEmail         String?  @map("signatory_email")
+  projectLeadEmail       String?  @map("project_lead_email")
+  cisoEmail              String?  @map("ciso_email")
+  apEmail                String?  @map("ap_email")
+  routeInstantAlerts     Boolean  @default(true) @map("route_instant_alerts")
+  routeMonthlySummaries  Boolean  @default(true) @map("route_monthly_summaries")
+  routeBilling           Boolean  @default(true) @map("route_billing")
+
+  eventsMetadata EventsMetadata[]
+
+  @@map("connect_msa_executions")
+}
+
+model EventsMetadata {
+  eventId         String   @id @map("event_id")
+  checkoutId      String   @map("checkout_id")
+  departmentTag   String?  @map("department_tag")
+  ruleId          String?  @map("rule_id")
+  actionPrevented Boolean @default(false) @map("action_prevented")
+  recordedAt      DateTime @default(now()) @map("recorded_at")
+
+  connectMsa ConnectMsaExecution @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
+
+  @@index([checkoutId, recordedAt], map: "idx_events_metadata_checkout_recorded")
+  @@map("events_metadata")
+}
+
+model ConnectCheckoutEvent {
+  id         String   @id
+  checkoutId String   @map("checkout_id")
+  kind       String
+  detailJson Json     @map("detail_json")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([checkoutId], map: "idx_connect_checkout_events_checkout_id")
+  @@map("connect_checkout_events")
+}
+
+model ConnectProvisionRequest {
+  id            String   @id
+  checkoutId    String   @map("checkout_id")
+  payloadJson   Json     @map("payload_json")
+  atlasStatus   Int?     @map("atlas_status")
+  atlasResponse String?  @map("atlas_response")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([checkoutId], map: "idx_connect_provision_requests_checkout_id")
+  @@map("connect_provision_requests")
+}
+
+model BriefingLead {
+  id             String   @id
+  requesterEmail String   @map("requester_email")
+  colleagueEmail String?  @map("colleague_email")
+  message        String?
+  sourcePath     String?  @map("source_path")
+  kind           String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([requesterEmail], map: "idx_briefing_leads_requester_email")
+  @@index([colleagueEmail], map: "idx_briefing_leads_colleague_email")
+  @@map("briefing_leads")
+}
+
+model ProCrmTarget {
+  id                 String    @id
+  sandboxUrlHash     String    @unique @map("sandbox_url_hash")
+  status             String    @default("PROVISIONED")
+  expirationDate     DateTime  @map("expiration_date")
+  gcEmail            String    @map("gc_email")
+  gapAnalysisPayload String?   @map("gap_analysis_payload")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([expirationDate], map: "idx_pro_crm_targets_expiration")
+  @@index([status], map: "idx_pro_crm_targets_status")
+  @@map("pro_crm_targets")
+}

@@ -1,15 +1,16 @@
 {
-  "name": "@rtfct/web-client",
+  "name": "rtfct-connect",
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "generate:schema": "pnpm -w run generate:schema",
+    "generate:schema": "prisma generate",
     "dev": "next dev -p \"${WEB_CLIENT_PORT:-3050}\"",
     "build": "pnpm run generate:schema && next build",
     "build:cloudflare": "pnpm run build && next-on-pages",
     "start": "next start -p \"${WEB_CLIENT_PORT:-3050}\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev:all": "pnpm -w run dev:all"
+    "db:push": "prisma db push",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1045.0",
@@ -27,6 +28,7 @@
     "@types/react-dom": "^18.3.5",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.2",
+    "prisma": "^6.3.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3"
   }
