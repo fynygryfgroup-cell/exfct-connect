@@ -1,0 +1,17 @@
+{
+  "name": "rtfct-provisioner",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sovereign RTFCT tenant provisioner (ATLAS1) for the CIVITAS LLC account.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "typescript": "5.9.3",
+    "vitest": "2.1.9",
+    "wrangler": "4.40.3"
+  }
+}
