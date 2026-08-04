@@ -1,0 +1,15 @@
+# Cloudflare Pages config for rtfct-connect (connect.rtfct.net).
+# next-on-pages emits the worker into .vercel/output/static; `wrangler pages deploy`
+# reads this file for the deployment's bindings and compatibility settings.
+name = "rtfct-connect"
+pages_build_output_dir = ".vercel/output/static"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# Control-plane database. Reached per request via getRequestContext().env.DB
+# (see src/lib/prisma.ts). Migrations live in prisma/d1/migrations.
+[[d1_databases]]
+binding = "DB"
+database_name = "rtfct-connect-db"
+database_id = "cb09365c-2791-4681-9b06-7bb256fb0e0c"
+migrations_dir = "prisma/d1/migrations"
