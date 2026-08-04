@@ -39,10 +39,18 @@ Connect runs from one codebase in two Cloudflare accounts, each with its own
 - **CIVITAS LLC** (`a68c761a…`) — sovereign primary. Config: `wrangler.civitas-llc.toml`.
   Provisioning is wired to the in-account `rtfct-provisioner` worker (see
   `workers/provisioner`) via `ATLAS1_PROVISION_WEBHOOK_URL/SECRET`.
-- **FYNYGRYF** (`5ede…`) — current `connect.rtfct.net` origin, kept intact until cutover. Config: `wrangler.toml`.
+- **FYNYGRYF** (`5ede…`) — intact warm fallback (its Pages project + D1 are untouched); `connect.rtfct.net` traffic is routed past it to LLC by `workers/router`. Config: `wrangler.toml`.
 
 `wrangler pages deploy` does not accept `-c`, so to deploy the LLC copy, deploy
 with `wrangler.civitas-llc.toml` in the default config slot (see that file's header).
+
+### connect.rtfct.net cutover
+The `rtfct.net` zone is in FYNYGRYF, so the public hostname can't attach directly
+to an LLC Pages project. `workers/router` is a small reverse-proxy worker deployed
+in FYNYGRYF on the route `connect.rtfct.net/*` that forwards to the LLC Pages
+deployment (`ORIGIN`). This overrides the FYNYGRYF Pages custom domain without
+touching it — delete the route to fall back. Deploy:
+`wrangler deploy -c workers/router/wrangler.toml` (FYNYGRYF token).
 
 ## What changed vs. the monorepo copy
 - `generate:schema` now runs a local `prisma generate` (was `pnpm -w run generate:schema`).
