@@ -1,0 +1,20 @@
+# Cloudflare Pages config for rtfct-connect deployed to the CIVITAS LLC account
+# (a68c761a76c1510d93e855b68a989f9f) — the sovereign primary home for Connect.
+#
+# The FYNYGRYF deployment keeps using ./wrangler.toml (its own rtfct-connect-db)
+# until connect.rtfct.net is cut over. Deploy against this account with:
+#   CLOUDFLARE_API_TOKEN=$CIVITAS_LLC_CLOUDFLARE_API_TOKEN \
+#   CLOUDFLARE_ACCOUNT_ID=a68c761a76c1510d93e855b68a989f9f \
+#   wrangler pages deploy .vercel/output/static --project-name rtfct-connect -c wrangler.civitas-llc.toml
+name = "rtfct-connect"
+pages_build_output_dir = ".vercel/output/static"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# Control-plane database in the CIVITAS LLC account. Same schema/migrations as
+# the FYNYGRYF copy (prisma/d1/migrations); a separate physical D1.
+[[d1_databases]]
+binding = "DB"
+database_name = "rtfct-connect-db"
+database_id = "01f116fd-a920-42c1-add9-88874d0bfe52"
+migrations_dir = "prisma/d1/migrations"
