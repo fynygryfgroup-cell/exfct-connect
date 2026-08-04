@@ -32,6 +32,26 @@ pnpm run dev            # http://localhost:3050
 ## Environment
 See `.env.example` for the full list (Stripe, `DATABASE_URL`, Connect bearer, R2 staging, n8n webhooks, Resend). All values there are placeholders — supply real secrets via `.env` / deployment env, never commit them.
 
+## Deployments (Cloudflare Pages, two accounts)
+Connect runs from one codebase in two Cloudflare accounts, each with its own
+`rtfct-connect-db` D1 (same `prisma/d1/migrations`):
+
+- **CIVITAS LLC** (`a68c761a…`) — sovereign primary. Config: `wrangler.civitas-llc.toml`.
+  Provisioning is wired to the in-account `rtfct-provisioner` worker (see
+  `workers/provisioner`) via `ATLAS1_PROVISION_WEBHOOK_URL/SECRET`.
+- **FYNYGRYF** (`5ede…`) — intact warm fallback (its Pages project + D1 are untouched); `connect.rtfct.net` traffic is routed past it to LLC by `workers/router`. Config: `wrangler.toml`.
+
+`wrangler pages deploy` does not accept `-c`, so to deploy the LLC copy, deploy
+with `wrangler.civitas-llc.toml` in the default config slot (see that file's header).
+
+### connect.rtfct.net cutover
+The `rtfct.net` zone is in FYNYGRYF, so the public hostname can't attach directly
+to an LLC Pages project. `workers/router` is a small reverse-proxy worker deployed
+in FYNYGRYF on the route `connect.rtfct.net/*` that forwards to the LLC Pages
+deployment (`ORIGIN`). This overrides the FYNYGRYF Pages custom domain without
+touching it — delete the route to fall back. Deploy:
+`wrangler deploy -c workers/router/wrangler.toml` (FYNYGRYF token).
+
 ## What changed vs. the monorepo copy
 - `generate:schema` now runs a local `prisma generate` (was `pnpm -w run generate:schema`).
 - `src/lib/prisma.ts` `DATABASE_URL` default → `file:./prisma/dev.db` (was `file:../../shared/schema/dev.db`).

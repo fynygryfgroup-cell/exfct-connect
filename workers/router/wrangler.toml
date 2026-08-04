@@ -1,0 +1,14 @@
+# connect.rtfct.net router — deployed in the FYNYGRYF account (where the
+# rtfct.net zone lives) to reverse-proxy connect.rtfct.net to the CIVITAS LLC
+# Pages deployment. Reversible: delete the route to fall back to FYNYGRYF Pages.
+name = "rtfct-connect-router"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+account_id = "5ede6d2fb248e098afde84c115e26bb8"
+
+[vars]
+ORIGIN = "https://rtfct-connect-72k.pages.dev"
+
+[[routes]]
+pattern = "connect.rtfct.net/*"
+zone_name = "rtfct.net"
