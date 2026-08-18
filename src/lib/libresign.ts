@@ -22,7 +22,13 @@ export interface CreateSignatureRequestInput {
 
 export interface LibreSignRequestRef {
   fileId: number;
+  /** Identifies the document. Used to poll status and to build the PDF link. */
   uuid: string;
+  /**
+   * Identifies the signer's own request. This — not the document uuid — is what
+   * the public signing page is keyed on, and it is what LibreSign emails out.
+   */
+  signRequestUuid: string | null;
   statusText: string;
 }
 
@@ -34,6 +40,11 @@ export interface LibreSignStatus {
   signed: boolean;
   signedAt: string | null;
 }
+
+type SignerRow = {
+  signed?: string | null;
+  sign_request_uuid?: string;
+};
 
 /** Resolve config from env, or null when signing is not configured. */
 export function libreSignConfig(): LibreSignConfig | null {
@@ -82,29 +93,62 @@ export async function createSignatureRequest(
     uuid?: string;
     statusText?: string;
     message?: string;
+    signers?: SignerRow[];
   }>;
   const data = json.ocs?.data;
   if (!res.ok || json.ocs?.meta?.statuscode !== 200 || !data?.id || !data?.uuid) {
     throw new Error(`libresign_create_failed:${data?.message ?? res.status}`);
   }
-  return { fileId: data.id, uuid: data.uuid, statusText: data.statusText ?? "" };
+  const signRequestUuid =
+    data.signers?.[0]?.sign_request_uuid ?? (await fetchSignRequestUuid(cfg, data.uuid));
+  return {
+    fileId: data.id,
+    uuid: data.uuid,
+    signRequestUuid,
+    statusText: data.statusText ?? "",
+  };
 }
 
+/**
+ * The create response does not always carry the signer's uuid, so read it back
+ * from the document. A missing uuid costs us the signing link we can show in the
+ * status page; LibreSign has already emailed its own copy, so this is not fatal.
+ */
+async function fetchSignRequestUuid(cfg: LibreSignConfig, uuid: string): Promise<string | null> {
+  try {
+    const doc = await fetchDocument(cfg, uuid);
+    return doc?.signers?.[0]?.sign_request_uuid ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchDocument(
+  cfg: LibreSignConfig,
+  uuid: string,
+): Promise<{ status?: number; statusText?: string; signers?: SignerRow[] } | null> {
+  const res = await fetch(`${apiBase(cfg)}/file/validate/uuid/${uuid}`, {
+    headers: authHeaders(cfg),
+  });
+  const json = (await res.json()) as OcsEnvelope<{
+    status?: number;
+    statusText?: string;
+    signers?: SignerRow[];
+  }>;
+  if (!res.ok || json.ocs?.meta?.statuscode !== 200) return null;
+  return json.ocs?.data ?? null;
+}
+
+/**
+ * Polls one document. Uses `file/validate/uuid` rather than `file/list`, because
+ * the list endpoint omits the `signers` array entirely — against it, per-signer
+ * completion is invisible and only the document status is usable.
+ */
 export async function getSignatureStatus(
   cfg: LibreSignConfig,
-  fileId: number,
+  uuid: string,
 ): Promise<LibreSignStatus> {
-  const res = await fetch(`${apiBase(cfg)}/file/list`, { headers: authHeaders(cfg) });
-  const json = (await res.json()) as OcsEnvelope<{
-    data?: Array<{
-      id?: number;
-      status?: number;
-      statusText?: string;
-      signers?: Array<{ signed?: string | null }>;
-    }>;
-  }>;
-  const rows = json.ocs?.data?.data ?? [];
-  const row = rows.find((r) => r.id === fileId);
+  const row = await fetchDocument(cfg, uuid);
   if (!row) return { found: false, status: -1, statusText: "not_found", signed: false, signedAt: null };
   const signers = row.signers ?? [];
   const allSigned = signers.length > 0 && signers.every((s) => Boolean(s.signed));
@@ -126,7 +170,10 @@ export async function cancelSignatureRequest(cfg: LibreSignConfig, fileId: numbe
   return res.ok;
 }
 
-/** Public page a signer visits (LibreSign emails this link on request creation). */
+/**
+ * Public page a signer visits. Keyed on the signer's own uuid
+ * (`sign_request_uuid`), not the document uuid — the document uuid 404s here.
+ */
 export function signerUrl(cfg: LibreSignConfig, uuid: string): string {
   return `${cfg.baseUrl}/apps/libresign/p/sign/${uuid}`;
 }

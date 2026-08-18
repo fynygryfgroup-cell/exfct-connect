@@ -3,6 +3,7 @@ import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { buildContractPdfBase64 } from "@/lib/onboarding-contract";
 import { createSignatureRequest, libreSignConfig } from "@/lib/libresign";
 import { insertDeal, markSignaturePending, setDealError } from "@/lib/onboarding-store";
+import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
 export const runtime = "edge";
 
@@ -49,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
   const contactName = str(body.contactName);
   const contactEmail = str(body.contactEmail).toLowerCase();
   const planName = str(body.planName) || plan?.planCode || "";
-  const amountCents = Number(body.amountCents);
+  const amountCents = typeof body.amountCents === "number" ? body.amountCents : NaN;
 
   if (
     !plan ||
@@ -60,6 +61,12 @@ export async function POST(request: Request): Promise<Response> {
     amountCents <= 0
   ) {
     return NextResponse.json({ error: "validation_failed" }, { status: 400 });
+  }
+
+  // Refused here rather than after signature: a deal whose email cannot become a
+  // tenant identity would otherwise be signed and invoiced, then stall forever.
+  if (!tenantDomainFromEmail(contactEmail)) {
+    return NextResponse.json({ error: "corporate_email_required" }, { status: 400 });
   }
 
   const cfg = libreSignConfig();
@@ -104,11 +111,11 @@ export async function POST(request: Request): Promise<Response> {
       signerEmail: contactEmail,
       signerName: contactName,
     });
-    await markSignaturePending(dealId, ref.fileId, ref.uuid);
+    await markSignaturePending(dealId, ref.fileId, ref.uuid, ref.signRequestUuid);
     return NextResponse.json({ ok: true, dealId, state: "signature_pending" });
   } catch (err) {
     const message = err instanceof Error ? err.message : "signing_failed";
-    await setDealError(dealId, message);
+    await setDealError(dealId, message, "lead_received");
     return NextResponse.json({ error: "signing_request_failed", dealId }, { status: 502 });
   }
 }

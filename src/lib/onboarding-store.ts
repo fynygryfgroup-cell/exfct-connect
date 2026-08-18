@@ -36,6 +36,7 @@ export interface OnboardingDeal {
   state: OnboardingState;
   libresignFileId: number | null;
   libresignUuid: string | null;
+  libresignSignRequestUuid: string | null;
   lagoCustomerId: string | null;
   lagoSubscriptionId: string | null;
   provisionStatus: number | null;
@@ -45,10 +46,7 @@ export interface OnboardingDeal {
   updatedAt: string;
 }
 
-let tableReady = false;
-
 export async function ensureOnboardingTable(): Promise<void> {
-  if (tableReady) return;
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS onboarding_deals (
       id TEXT NOT NULL PRIMARY KEY,
@@ -65,6 +63,7 @@ export async function ensureOnboardingTable(): Promise<void> {
       state TEXT NOT NULL DEFAULT 'lead_received',
       libresign_file_id INTEGER,
       libresign_uuid TEXT,
+      libresign_sign_request_uuid TEXT,
       lago_customer_id TEXT,
       lago_subscription_id TEXT,
       provision_status INTEGER,
@@ -77,7 +76,15 @@ export async function ensureOnboardingTable(): Promise<void> {
   await prisma.$executeRawUnsafe(
     `CREATE INDEX IF NOT EXISTS idx_onboarding_deals_state ON onboarding_deals (state)`,
   );
-  tableReady = true;
+  // Deployments created before the signer uuid was tracked already have the
+  // table, so CREATE TABLE IF NOT EXISTS above is a no-op for them.
+  try {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE onboarding_deals ADD COLUMN libresign_sign_request_uuid TEXT`,
+    );
+  } catch {
+    /* column already present */
+  }
 }
 
 export interface InsertDealInput {
@@ -123,6 +130,7 @@ type DealRow = {
   state: string;
   libresign_file_id: number | null;
   libresign_uuid: string | null;
+  libresign_sign_request_uuid: string | null;
   lago_customer_id: string | null;
   lago_subscription_id: string | null;
   provision_status: number | null;
@@ -154,6 +162,7 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
     state: row.state as OnboardingState,
     libresignFileId: row.libresign_file_id === null ? null : Number(row.libresign_file_id),
     libresignUuid: row.libresign_uuid,
+    libresignSignRequestUuid: row.libresign_sign_request_uuid ?? null,
     lagoCustomerId: row.lago_customer_id,
     lagoSubscriptionId: row.lago_subscription_id,
     provisionStatus: row.provision_status === null ? null : Number(row.provision_status),
@@ -168,10 +177,12 @@ export async function markSignaturePending(
   id: string,
   fileId: number,
   uuid: string,
+  signRequestUuid: string | null,
 ): Promise<void> {
   await prisma.$executeRaw`
     UPDATE onboarding_deals
     SET state = 'signature_pending', libresign_file_id = ${fileId}, libresign_uuid = ${uuid},
+        libresign_sign_request_uuid = ${signRequestUuid},
         error = NULL, updated_at = datetime('now')
     WHERE id = ${id}
   `;
@@ -211,10 +222,20 @@ export async function markProvisioned(
   `;
 }
 
-export async function setDealError(id: string, error: string): Promise<void> {
+/**
+ * Records why a stage could not complete. Guarded on the state that was being
+ * advanced: concurrent pollers race on the same deal, and a loser must not stamp
+ * an error onto a deal that another poller already carried forward.
+ */
+export async function setDealError(
+  id: string,
+  error: string,
+  expectedState: OnboardingState,
+  alsoExpected: OnboardingState = expectedState,
+): Promise<void> {
   await prisma.$executeRaw`
     UPDATE onboarding_deals
     SET error = ${error.slice(0, 1000)}, updated_at = datetime('now')
-    WHERE id = ${id}
+    WHERE id = ${id} AND state IN (${expectedState}, ${alsoExpected})
   `;
 }
