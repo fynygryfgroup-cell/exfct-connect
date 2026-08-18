@@ -74,6 +74,20 @@ describe("parseProvisionPayload", () => {
     }
   });
 
+  it("carries the Lago customer id so the vault is tied to what is billed", () => {
+    const withBilling = parseProvisionPayload(
+      payload({ commercial: { lago_customer_id: "deal-123" } }),
+      OPTS,
+    );
+    expect(withBilling.ok && withBilling.value.lagoCustomerId).toBe("deal-123");
+
+    const blank = parseProvisionPayload(payload({ commercial: { lago_customer_id: "  " } }), OPTS);
+    expect(blank.ok && blank.value.lagoCustomerId).toBe(null);
+
+    const absent = parseProvisionPayload(payload(), OPTS);
+    expect(absent.ok && absent.value.lagoCustomerId).toBe(null);
+  });
+
   it("rejects a foreign entity", () => {
     const r = parseProvisionPayload(payload({ entity: "SOMEONE_ELSE" }), OPTS);
     expect(r).toEqual({ ok: false, error: "entity_mismatch" });

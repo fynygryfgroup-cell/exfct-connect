@@ -30,6 +30,40 @@ function lagoConfig(): { url: string; key: string } | null {
   return { url, key };
 }
 
+export type LagoPlanCheck =
+  | { configured: false }
+  | { configured: true; ok: true }
+  | { configured: true; ok: false; error: "plan_not_billable" | "plan_price_mismatch" | "lago_unreachable" };
+
+/**
+ * Asserts the plan is actually billable *before* a contract goes out: a plan
+ * missing from Lago, or priced differently there than on rtfct.net, would
+ * otherwise only surface after the customer had signed — leaving a signed deal
+ * that can never be invoiced, or one invoiced at a price nobody agreed to.
+ */
+export async function verifyLagoPlan(
+  planCode: string,
+  amountCents: number,
+): Promise<LagoPlanCheck> {
+  const cfg = lagoConfig();
+  if (!cfg) return { configured: false };
+
+  try {
+    const res = await fetch(`${cfg.url}/api/v1/plans/${encodeURIComponent(planCode)}`, {
+      headers: { Authorization: `Bearer ${cfg.key}` },
+    });
+    if (res.status === 404) return { configured: true, ok: false, error: "plan_not_billable" };
+    if (!res.ok) return { configured: true, ok: false, error: "lago_unreachable" };
+    const body = (await res.json()) as { plan?: { amount_cents?: number } };
+    if (body.plan?.amount_cents !== amountCents) {
+      return { configured: true, ok: false, error: "plan_price_mismatch" };
+    }
+    return { configured: true, ok: true };
+  } catch {
+    return { configured: true, ok: false, error: "lago_unreachable" };
+  }
+}
+
 async function lagoPost(
   cfg: { url: string; key: string },
   path: string,
