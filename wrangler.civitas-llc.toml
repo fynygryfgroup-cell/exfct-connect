@@ -2,14 +2,25 @@
 # (a68c761a76c1510d93e855b68a989f9f) — the sovereign primary home for Connect.
 #
 # The FYNYGRYF deployment keeps using ./wrangler.toml (its own rtfct-connect-db)
-# until connect.rtfct.net is cut over. Deploy against this account with:
+# until connect.rtfct.net is cut over. Pages does not accept -c, so deploy by
+# temporarily copying this file over ./wrangler.toml:
+#   cp wrangler.civitas-llc.toml wrangler.toml
 #   CLOUDFLARE_API_TOKEN=$CIVITAS_LLC_CLOUDFLARE_API_TOKEN \
 #   CLOUDFLARE_ACCOUNT_ID=a68c761a76c1510d93e855b68a989f9f \
-#   wrangler pages deploy .vercel/output/static --project-name rtfct-connect -c wrangler.civitas-llc.toml
+#   wrangler pages deploy .vercel/output/static --project-name rtfct-connect
+#
+# A Pages deploy made with a Wrangler config REPLACES the project's plain-text
+# environment variables with [vars] below (dashboard secrets survive). Every
+# non-secret variable the runtime needs must therefore live here, or it silently
+# disappears on the next deploy.
 name = "rtfct-connect"
 pages_build_output_dir = ".vercel/output/static"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NEXTCLOUD_BASE_URL = "https://nextcloud.fynygryfgroup.com"
+LAGO_API_URL = "https://lago.fynygryfgroup.com"
 
 # Control-plane database in the CIVITAS LLC account. Same schema/migrations as
 # the FYNYGRYF copy (prisma/d1/migrations); a separate physical D1.

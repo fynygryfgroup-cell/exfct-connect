@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hmacSha256Hex } from "@/lib/edge-crypto";
-import { getSignatureStatus, libreSignConfig } from "@/lib/libresign";
+import { getSignatureStatus, libreSignConfig, signerUrl } from "@/lib/libresign";
 import { createLagoSubscription } from "@/lib/lago";
 import {
   getDeal,
@@ -9,8 +9,10 @@ import {
   markSignatureComplete,
   setDealError,
   type OnboardingDeal,
+  type OnboardingState,
 } from "@/lib/onboarding-store";
 import { getRtfctConnectTier, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect-tiers";
+import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
 export const runtime = "edge";
 
@@ -25,16 +27,6 @@ function bearerOk(request: Request): boolean {
   return diff === 0;
 }
 
-/**
- * The provisioner keys a tenant off a domain; the funnel never asks the customer
- * for one, so the corporate email's domain is the tenant identity.
- */
-function tenantDomainFromEmail(email: string): string | null {
-  const domain = email.split("@")[1]?.trim().toLowerCase() ?? "";
-  const valid = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(domain);
-  return valid ? domain : null;
-}
-
 /** Signature is the gate: Lago is only ever called from this transition. */
 async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
   const lago = await createLagoSubscription(deal.planCode, {
@@ -43,15 +35,20 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     email: deal.contactEmail,
   });
   if (!lago.configured) {
-    await setDealError(deal.id, "lago_not_configured");
+    await setDealError(deal.id, "lago_not_configured", "signature_complete");
     return;
   }
   if (!lago.ok || !lago.customerId || !lago.subscriptionId) {
-    await setDealError(deal.id, `lago:${lago.error ?? "unknown"}`);
+    await setDealError(deal.id, `lago:${lago.error ?? "unknown"}`, "signature_complete");
     return;
   }
   await markInvoiceCreated(deal.id, lago.customerId, lago.subscriptionId);
 }
+
+const PROVISION_STATES: [OnboardingState, OnboardingState] = [
+  "invoice_created",
+  "provisioning_pending",
+];
 
 /** Provisioning runs only after billing exists. Retries are safe: the */
 /** provisioner derives deterministic tenant ids from the same payload. */
@@ -59,17 +56,17 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
   const webhookUrl = process.env.ATLAS1_PROVISION_WEBHOOK_URL?.trim();
   const secret = process.env.ATLAS1_PROVISION_WEBHOOK_SECRET?.trim();
   if (!webhookUrl) {
-    await setDealError(deal.id, "provisioner_not_configured");
+    await setDealError(deal.id, "provisioner_not_configured", ...PROVISION_STATES);
     return;
   }
   const domain = tenantDomainFromEmail(deal.contactEmail);
   if (!domain) {
-    await setDealError(deal.id, "unresolvable_tenant_domain");
+    await setDealError(deal.id, "unresolvable_tenant_domain", ...PROVISION_STATES);
     return;
   }
   const tier = getRtfctConnectTier(deal.connectTierId);
   if (!tier) {
-    await setDealError(deal.id, "invalid_tier");
+    await setDealError(deal.id, "invalid_tier", ...PROVISION_STATES);
     return;
   }
 
@@ -106,12 +103,16 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     status = response.status;
     responseText = (await response.text()).slice(0, 4000);
   } catch (err) {
-    await setDealError(deal.id, `provisioner:${err instanceof Error ? err.message : "network"}`);
+    await setDealError(
+      deal.id,
+      `provisioner:${err instanceof Error ? err.message : "network"}`,
+      ...PROVISION_STATES,
+    );
     return;
   }
 
   if (status < 200 || status >= 300) {
-    await setDealError(deal.id, `provisioner:${status}`);
+    await setDealError(deal.id, `provisioner:${status}`, ...PROVISION_STATES);
     return;
   }
   await markProvisioned(deal.id, status, responseText);
@@ -125,8 +126,8 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
 async function advance(deal: OnboardingDeal): Promise<void> {
   if (deal.state === "signature_pending") {
     const cfg = libreSignConfig();
-    if (!cfg || deal.libresignFileId === null) return;
-    const status = await getSignatureStatus(cfg, deal.libresignFileId);
+    if (!cfg || !deal.libresignUuid) return;
+    const status = await getSignatureStatus(cfg, deal.libresignUuid);
     if (status.signed) await markSignatureComplete(deal.id);
     return;
   }
@@ -150,11 +151,16 @@ export async function GET(request: Request): Promise<Response> {
 
   await advance(deal);
   const current = (await getDeal(dealId)) ?? deal;
+  const cfg = libreSignConfig();
 
   return NextResponse.json({
     ok: true,
     dealId: current.id,
     state: current.state,
+    signUrl:
+      cfg && current.libresignSignRequestUuid && current.state === "signature_pending"
+        ? signerUrl(cfg, current.libresignSignRequestUuid)
+        : null,
     planCode: current.planCode,
     planName: current.planName,
     company: current.company,
