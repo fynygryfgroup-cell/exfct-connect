@@ -1,0 +1,51 @@
+/**
+ * Mapping from the public rtfct.net plan catalogue onto Connect's four
+ * commercial tiers (which the sovereign provisioner classifies into core
+ * posture + retention). rtfct.net owns pricing; Connect only needs to know
+ * which tier a plan code provisions as, and whether it is white-label.
+ */
+import type { RtfctConnectTierId } from "@/lib/rtfct-connect-tiers";
+
+export type OnboardingInterval = "monthly" | "yearly";
+
+export interface ResolvedOnboardingPlan {
+  planCode: string;
+  base: string;
+  interval: OnboardingInterval;
+  connectTierId: RtfctConnectTierId;
+  whiteLabel: boolean;
+}
+
+/** rtfct.net plan base -> Connect commercial tier. */
+const BASE_TO_TIER: Readonly<Record<string, RtfctConnectTierId>> = {
+  community_s: "foundation",
+  community_m: "foundation",
+  community_l: "foundation",
+  forensic: "advanced",
+  fortress: "advanced",
+  dedicated: "dedicated_substrate",
+  sovereign_vault: "sovereign_vault",
+  sovereign_white_label: "sovereign_vault",
+};
+
+/** Bases that may only be sold on a yearly commitment. */
+const YEARLY_ONLY = new Set<string>(["sovereign_white_label"]);
+
+export function resolveOnboardingPlan(planCode: unknown): ResolvedOnboardingPlan | null {
+  if (typeof planCode !== "string") return null;
+  const code = planCode.trim();
+  const match = /^(.*)_(monthly|yearly)$/.exec(code);
+  const base = match?.[1];
+  const interval = match?.[2] as OnboardingInterval | undefined;
+  if (!base || !interval) return null;
+  const connectTierId = BASE_TO_TIER[base];
+  if (!connectTierId) return null;
+  if (YEARLY_ONLY.has(base) && interval !== "yearly") return null;
+  return {
+    planCode: code,
+    base,
+    interval,
+    connectTierId,
+    whiteLabel: base === "sovereign_white_label",
+  };
+}
