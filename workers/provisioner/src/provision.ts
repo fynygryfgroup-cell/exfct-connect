@@ -67,6 +67,7 @@ export interface ConnectProvisionPayload {
   entity: string;
   checkout_id: string;
   tier: { id: string; name?: string; price_label?: string; interval?: string };
+  commercial?: { lago_customer_id?: string | null } | null;
   admin?: { name?: string; email?: string; company?: string } | null;
   legal?: { signer_name?: string } | null;
   connect: {
@@ -87,6 +88,8 @@ export interface ParsedProvision {
   customerId: string;
   vaultBucket: string;
   jurisdiction: string;
+  /** Ties the vault to the account being billed for it; null before billing. */
+  lagoCustomerId: string | null;
 }
 
 /** Lowercase, hyphen-collapsed label safe for R2 bucket names and slugs. */
@@ -156,6 +159,12 @@ export function parseProvisionPayload(
   const slug = slugFromDomain(domain);
   if (!slug) return { ok: false, error: "unresolvable_slug" };
 
+  const commercial = body.commercial as Record<string, unknown> | undefined;
+  const lagoCustomerId =
+    typeof commercial?.lago_customer_id === "string" && commercial.lago_customer_id.trim()
+      ? commercial.lago_customer_id.trim()
+      : null;
+
   const admin = body.admin as Record<string, unknown> | undefined;
   const orgName =
     (typeof admin?.company === "string" && admin.company.trim()) ||
@@ -175,6 +184,7 @@ export function parseProvisionPayload(
       customerId: customerId(slug),
       vaultBucket: vaultBucketName(opts.vaultParent, slug),
       jurisdiction: opts.defaultJurisdiction || "US",
+      lagoCustomerId,
     },
   };
 }

@@ -98,17 +98,19 @@ async function handleProvision(request: Request, env: Env): Promise<Response> {
       `INSERT INTO customers
          (customer_id, org_name, org_slug, tier, lago_customer_id, retention_class,
           jurisdiction, active_policy_id, created_at, vault_anchor_seed, vault_bucket)
-       VALUES (?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
        ON CONFLICT(customer_id) DO UPDATE SET
          org_name = excluded.org_name,
          tier = excluded.tier,
          retention_class = excluded.retention_class,
-         vault_bucket = excluded.vault_bucket`,
+         vault_bucket = excluded.vault_bucket,
+         lago_customer_id = COALESCE(excluded.lago_customer_id, customers.lago_customer_id)`,
     ).bind(
       t.customerId,
       t.orgName,
       t.orgSlug,
       t.coreTier,
+      t.lagoCustomerId,
       t.retentionClass,
       t.jurisdiction,
       now,

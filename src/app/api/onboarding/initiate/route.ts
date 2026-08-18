@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { buildContractPdfBase64 } from "@/lib/onboarding-contract";
 import { createSignatureRequest, libreSignConfig } from "@/lib/libresign";
+import { verifyLagoPlan } from "@/lib/lago";
 import { insertDeal, markSignaturePending, setDealError } from "@/lib/onboarding-store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
@@ -67,6 +68,12 @@ export async function POST(request: Request): Promise<Response> {
   // tenant identity would otherwise be signed and invoiced, then stall forever.
   if (!tenantDomainFromEmail(contactEmail)) {
     return NextResponse.json({ error: "corporate_email_required" }, { status: 400 });
+  }
+
+  // Billing is checked before the contract goes out, not after it is signed.
+  const billable = await verifyLagoPlan(plan.planCode, amountCents);
+  if (billable.configured && !billable.ok) {
+    return NextResponse.json({ error: billable.error }, { status: 409 });
   }
 
   const cfg = libreSignConfig();
