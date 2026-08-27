@@ -128,10 +128,10 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     });
     status = response.status;
     responseText = (await response.text()).slice(0, 4000);
-  } catch {
+  } catch (err) {
     await recordStageError(
       deal,
-      "provisioner:network",
+      `provisioner:${err instanceof Error ? err.message : "network"}`,
       ...PROVISION_STATES,
     );
     return;
