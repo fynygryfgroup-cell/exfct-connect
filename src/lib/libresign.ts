@@ -1,7 +1,7 @@
 /**
  * LibreSign (Nextcloud) v14 client — create a signature request, poll its
  * status, and cancel it. External signers are identified by email with the
- * "Click to sign" method, so LibreSign emails them the signing link directly.
+ * "Click to sign" method; their notification is sent separately after creation.
  *
  * All calls are server-side only. Credentials come from env and are sent via
  * HTTP Basic auth with the required OCS-APIRequest header; nothing is logged.
@@ -112,7 +112,7 @@ export async function createSignatureRequest(
 /**
  * The create response does not always carry the signer's uuid, so read it back
  * from the document. A missing uuid costs us the signing link we can show in the
- * status page; LibreSign has already emailed its own copy, so this is not fatal.
+ * status page; notification delivery is handled separately, so this is not fatal.
  */
 async function fetchSignRequestUuid(cfg: LibreSignConfig, uuid: string): Promise<string | null> {
   try {
@@ -120,6 +120,27 @@ async function fetchSignRequestUuid(cfg: LibreSignConfig, uuid: string): Promise
     return doc?.signers?.[0]?.sign_request_uuid ?? null;
   } catch {
     return null;
+  }
+}
+
+export async function notifySigners(
+  cfg: LibreSignConfig,
+  fileId: number,
+  signerEmail: string,
+): Promise<boolean> {
+  try {
+    const res = await fetch(`${apiBase(cfg)}/notify/signers`, {
+      method: "POST",
+      headers: { ...authHeaders(cfg), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fileId,
+        signers: [{ email: signerEmail }],
+      }),
+    });
+    const json = (await res.json()) as OcsEnvelope<unknown>;
+    return res.ok && json.ocs?.meta?.statuscode === 200;
+  } catch {
+    return false;
   }
 }
 

@@ -3,7 +3,7 @@ import { bearerOk } from "@/lib/auth";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { buildContractPdfBase64 } from "@/lib/onboarding-contract";
-import { createSignatureRequest, libreSignConfig } from "@/lib/libresign";
+import { createSignatureRequest, libreSignConfig, notifySigners } from "@/lib/libresign";
 import { verifyLagoPlan } from "@/lib/lago";
 import { insertDeal, markSignaturePending, setDealError } from "@/lib/onboarding-store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
@@ -160,6 +160,15 @@ export async function POST(request: Request): Promise<Response> {
     await recordFunnelEvent({
       dealId,
       kind: "signature_pending",
+      planCode: plan.planCode,
+      company,
+      contactEmail,
+      amountCents,
+    });
+    const notified = await notifySigners(cfg, ref.fileId, contactEmail);
+    await recordFunnelEvent({
+      dealId,
+      kind: notified ? "signature_notify_sent" : "signature_notify_failed",
       planCode: plan.planCode,
       company,
       contactEmail,
