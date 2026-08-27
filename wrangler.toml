@@ -11,5 +11,5 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "rtfct-connect-db"
-database_id = "cb09365c-2791-4681-9b06-7bb256fb0e0c"
+database_id = "01f116fd-a920-42c1-add9-88874d0bfe52"
 migrations_dir = "prisma/d1/migrations"
