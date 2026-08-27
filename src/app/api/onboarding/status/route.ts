@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { bearerOk } from "@/lib/auth";
 import { hmacSha256Hex } from "@/lib/edge-crypto";
+import { recordFunnelEvent } from "@/lib/funnel";
 import { getSignatureStatus, libreSignConfig, signerUrl } from "@/lib/libresign";
 import { createLagoSubscription } from "@/lib/lago";
+import { notifyInvoiceCreated } from "@/lib/notify";
 import {
   getDeal,
   markInvoiceCreated,
@@ -16,15 +19,22 @@ import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
 export const runtime = "edge";
 
-function bearerOk(request: Request): boolean {
-  const expected = process.env.BEARER_TOKEN?.trim();
-  if (!expected) return false;
-  const header = request.headers.get("authorization") ?? "";
-  const provided = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (provided.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0;
+async function recordStageError(
+  deal: OnboardingDeal,
+  reason: string,
+  expectedState: OnboardingState,
+  alsoExpected?: OnboardingState,
+): Promise<void> {
+  await setDealError(deal.id, reason, expectedState, alsoExpected);
+  await recordFunnelEvent({
+    dealId: deal.id,
+    kind: "stage_error",
+    planCode: deal.planCode,
+    company: deal.company,
+    contactEmail: deal.contactEmail,
+    amountCents: deal.amountCents,
+    detail: { reason },
+  });
 }
 
 /** Signature is the gate: Lago is only ever called from this transition. */
@@ -35,14 +45,30 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     email: deal.contactEmail,
   });
   if (!lago.configured) {
-    await setDealError(deal.id, "lago_not_configured", "signature_complete");
+    await recordStageError(deal, "lago_not_configured", "signature_complete");
     return;
   }
   if (!lago.ok || !lago.customerId || !lago.subscriptionId) {
-    await setDealError(deal.id, `lago:${lago.error ?? "unknown"}`, "signature_complete");
+    await recordStageError(deal, `lago:${lago.error ?? "unknown"}`, "signature_complete");
     return;
   }
   await markInvoiceCreated(deal.id, lago.customerId, lago.subscriptionId);
+  await notifyInvoiceCreated({
+    dealId: deal.id,
+    company: deal.company,
+    planCode: deal.planCode,
+    planName: deal.planName,
+    amountCents: deal.amountCents,
+    contactEmail: deal.contactEmail,
+  });
+  await recordFunnelEvent({
+    dealId: deal.id,
+    kind: "invoice_created",
+    planCode: deal.planCode,
+    company: deal.company,
+    contactEmail: deal.contactEmail,
+    amountCents: deal.amountCents,
+  });
 }
 
 const PROVISION_STATES: [OnboardingState, OnboardingState] = [
@@ -56,17 +82,17 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
   const webhookUrl = process.env.ATLAS1_PROVISION_WEBHOOK_URL?.trim();
   const secret = process.env.ATLAS1_PROVISION_WEBHOOK_SECRET?.trim();
   if (!webhookUrl) {
-    await setDealError(deal.id, "provisioner_not_configured", ...PROVISION_STATES);
+    await recordStageError(deal, "provisioner_not_configured", ...PROVISION_STATES);
     return;
   }
   const domain = tenantDomainFromEmail(deal.contactEmail);
   if (!domain) {
-    await setDealError(deal.id, "unresolvable_tenant_domain", ...PROVISION_STATES);
+    await recordStageError(deal, "unresolvable_tenant_domain", ...PROVISION_STATES);
     return;
   }
   const tier = getRtfctConnectTier(deal.connectTierId);
   if (!tier) {
-    await setDealError(deal.id, "invalid_tier", ...PROVISION_STATES);
+    await recordStageError(deal, "invalid_tier", ...PROVISION_STATES);
     return;
   }
 
@@ -102,20 +128,29 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     });
     status = response.status;
     responseText = (await response.text()).slice(0, 4000);
-  } catch (err) {
-    await setDealError(
-      deal.id,
-      `provisioner:${err instanceof Error ? err.message : "network"}`,
+  } catch {
+    await recordStageError(
+      deal,
+      "provisioner:network",
       ...PROVISION_STATES,
     );
     return;
   }
 
   if (status < 200 || status >= 300) {
-    await setDealError(deal.id, `provisioner:${status}`, ...PROVISION_STATES);
+    await recordStageError(deal, `provisioner:${status}`, ...PROVISION_STATES);
     return;
   }
   await markProvisioned(deal.id, status, responseText);
+  await recordFunnelEvent({
+    dealId: deal.id,
+    kind: "provisioned",
+    planCode: deal.planCode,
+    company: deal.company,
+    contactEmail: deal.contactEmail,
+    amountCents: deal.amountCents,
+    detail: { status },
+  });
 }
 
 /**
@@ -128,7 +163,17 @@ async function advance(deal: OnboardingDeal): Promise<void> {
     const cfg = libreSignConfig();
     if (!cfg || !deal.libresignUuid) return;
     const status = await getSignatureStatus(cfg, deal.libresignUuid);
-    if (status.signed) await markSignatureComplete(deal.id);
+    if (status.signed) {
+      await markSignatureComplete(deal.id);
+      await recordFunnelEvent({
+        dealId: deal.id,
+        kind: "signature_complete",
+        planCode: deal.planCode,
+        company: deal.company,
+        contactEmail: deal.contactEmail,
+        amountCents: deal.amountCents,
+      });
+    }
     return;
   }
   if (deal.state === "signature_complete") {
