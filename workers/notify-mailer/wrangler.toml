@@ -1,0 +1,13 @@
+# RTFCT Connect invoice notification mailer — deployed to the CIVITAS LLC account.
+# Deploy from this directory:
+#   CLOUDFLARE_API_TOKEN="$CIVITAS_LLC_CLOUDFLARE_API_TOKEN" npx wrangler deploy
+# Secrets (set via `wrangler secret put`, never committed):
+#   NOTIFY_WEBHOOK_SECRET — shared secret used by Connect's notify module
+#   RESEND_API_KEY — Resend API key for the verified rtfct.net sending domain
+name = "rtfct-notify-mailer"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+account_id = "a68c761a76c1510d93e855b68a989f9f"
+
+[vars]
+NOTIFY_RECIPIENTS = "anthony@fynygryfgroup.com,sales@rtfct.net"
