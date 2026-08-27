@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { bearerOk } from "@/lib/auth";
+import { recordFunnelEvent } from "@/lib/funnel";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { buildContractPdfBase64 } from "@/lib/onboarding-contract";
 import { createSignatureRequest, libreSignConfig } from "@/lib/libresign";
@@ -7,17 +9,6 @@ import { insertDeal, markSignaturePending, setDealError } from "@/lib/onboarding
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
 export const runtime = "edge";
-
-function bearerOk(request: Request): boolean {
-  const expected = process.env.BEARER_TOKEN?.trim();
-  if (!expected) return false;
-  const header = request.headers.get("authorization") ?? "";
-  const provided = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (provided.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0;
-}
 
 type InitiateBody = {
   planCode?: unknown;
@@ -46,6 +37,13 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
 
+  await recordFunnelEvent({
+    kind: "initiate_received",
+    planCode: typeof body.planCode === "string" ? body.planCode.trim() : null,
+    company: typeof body.company === "string" ? body.company.trim() : null,
+    contactEmail: typeof body.contactEmail === "string" ? body.contactEmail.trim().toLowerCase() : null,
+  });
+
   const plan = resolveOnboardingPlan(body.planCode);
   const company = str(body.company);
   const contactName = str(body.contactName);
@@ -61,23 +59,55 @@ export async function POST(request: Request): Promise<Response> {
     !Number.isInteger(amountCents) ||
     amountCents <= 0
   ) {
+    await recordFunnelEvent({
+      kind: "initiate_rejected",
+      planCode: typeof body.planCode === "string" ? body.planCode.trim() : null,
+      company: company || null,
+      contactEmail: contactEmail || null,
+      detail: { reason: "validation_failed" },
+    });
     return NextResponse.json({ error: "validation_failed" }, { status: 400 });
   }
 
   // Refused here rather than after signature: a deal whose email cannot become a
   // tenant identity would otherwise be signed and invoiced, then stall forever.
   if (!tenantDomainFromEmail(contactEmail)) {
+    await recordFunnelEvent({
+      kind: "initiate_rejected",
+      planCode: plan?.planCode ?? null,
+      company,
+      contactEmail,
+      detail: { reason: "corporate_email_required" },
+    });
     return NextResponse.json({ error: "corporate_email_required" }, { status: 400 });
   }
 
   // Billing is checked before the contract goes out, not after it is signed.
   const billable = await verifyLagoPlan(plan.planCode, amountCents);
   if (billable.configured && !billable.ok) {
+    await recordFunnelEvent({
+      kind: "initiate_rejected",
+      planCode: plan.planCode,
+      company,
+      contactEmail,
+      amountCents,
+      detail: { reason: billable.error },
+    });
     return NextResponse.json({ error: billable.error }, { status: 409 });
   }
 
   const cfg = libreSignConfig();
-  if (!cfg) return NextResponse.json({ error: "signing_not_configured" }, { status: 501 });
+  if (!cfg) {
+    await recordFunnelEvent({
+      kind: "initiate_rejected",
+      planCode: plan.planCode,
+      company,
+      contactEmail,
+      amountCents,
+      detail: { reason: "signing_not_configured" },
+    });
+    return NextResponse.json({ error: "signing_not_configured" }, { status: 501 });
+  }
 
   const dealId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
@@ -97,6 +127,14 @@ export async function POST(request: Request): Promise<Response> {
     contactName,
     contactEmail,
     leadJson,
+  });
+  await recordFunnelEvent({
+    dealId,
+    kind: "deal_created",
+    planCode: plan.planCode,
+    company,
+    contactEmail,
+    amountCents,
   });
 
   try {
@@ -119,10 +157,27 @@ export async function POST(request: Request): Promise<Response> {
       signerName: contactName,
     });
     await markSignaturePending(dealId, ref.fileId, ref.uuid, ref.signRequestUuid);
+    await recordFunnelEvent({
+      dealId,
+      kind: "signature_pending",
+      planCode: plan.planCode,
+      company,
+      contactEmail,
+      amountCents,
+    });
     return NextResponse.json({ ok: true, dealId, state: "signature_pending" });
   } catch (err) {
     const message = err instanceof Error ? err.message : "signing_failed";
     await setDealError(dealId, message, "lead_received");
+    await recordFunnelEvent({
+      dealId,
+      kind: "signature_request_failed",
+      planCode: plan.planCode,
+      company,
+      contactEmail,
+      amountCents,
+      detail: { reason: "signing_request_failed" },
+    });
     return NextResponse.json({ error: "signing_request_failed", dealId }, { status: 502 });
   }
 }
