@@ -1,7 +1,7 @@
 // After LibreSign finishes a signature it routes the signer to the public
 // validation page. Send that signer on to Connect instead.
 (function () {
-	var SIGNED_URL = 'https://rtfct-connect-72k.pages.dev/signed';
+	var SIGNED_URL = 'https://rtfct-connect-72k.pages.dev/checkout/signed';
 	var KEY = 'rtfct-signing';
 	var signMatch = location.pathname.match(/\/apps\/libresign\/p\/sign\/([0-9a-f-]{36})/);
 	if (signMatch) {
