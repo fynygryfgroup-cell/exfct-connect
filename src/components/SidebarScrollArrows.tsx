@@ -31,7 +31,7 @@ export function SidebarScrollArrow(props: Props): JSX.Element {
     <button
       type="button"
       aria-label={props.direction === "up" ? "Scroll navigation up" : "Scroll navigation down"}
-      className={`absolute right-1 z-10 text-[#e6ce7e] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold ${props.className ?? ""}`}
+      className={`absolute right-1 z-10 text-[#C9A227] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold ${props.className ?? ""}`}
       onClick={props.onClick}
     >
       <ChevronIcon direction={props.direction} />

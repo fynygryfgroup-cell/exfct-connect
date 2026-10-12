@@ -24,25 +24,25 @@ export function LegalProvenanceDialog(props: Props): JSX.Element {
           >
             <nav className="mt-6 flex flex-wrap gap-3 font-mono text-xs uppercase tracking-institutional">
               <a
-                className="border border-[#e6ce7e] px-3 py-2 text-slate-200 transition-colors"
+                className="border border-[#C9A227] px-3 py-2 text-slate-200 transition-colors"
                 href="/legal/msa"
               >
                 Master Services Agreement
               </a>
               <a
-                className="border border-[#e6ce7e] px-3 py-2 text-slate-200 transition-colors"
+                className="border border-[#C9A227] px-3 py-2 text-slate-200 transition-colors"
                 href="/legal/terms"
               >
                 Terms of Service
               </a>
               <a
-                className="border border-[#e6ce7e] px-3 py-2 text-slate-200 transition-colors"
+                className="border border-[#C9A227] px-3 py-2 text-slate-200 transition-colors"
                 href="/legal/privacy"
               >
                 Privacy Policy
               </a>
               <a
-                className="border border-[#e6ce7e] px-3 py-2 text-slate-200 transition-colors"
+                className="border border-[#C9A227] px-3 py-2 text-slate-200 transition-colors"
                 href="/legal/cancellation"
               >
                 Cancellation Policy

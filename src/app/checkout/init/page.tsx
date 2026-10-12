@@ -391,7 +391,7 @@ export default function CheckoutInitPage(): JSX.Element {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-6 border border-accent-slate bg-[#0b1a23] px-8 py-8">
+        <div className="flex flex-col gap-6 border border-accent-slate bg-[#0a0a0a] px-8 py-8">
           <button
             disabled={pending}
             type="submit"

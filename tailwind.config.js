@@ -1,20 +1,25 @@
+const { neutral } = require("tailwindcss/colors");
+
+const montserrat = ["var(--font-montserrat)", "Montserrat", "sans-serif"];
+
 /** @type {import('tailwindcss').Config} */
 const config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        obsidian: "#0F1F2A",
-        bone: "#fdfbf7",
-        "accent-slate": "#355663",
-        "accent-gold": "#e6ce7e",
+        obsidian: "#050505",
+        bone: "#FFFFFF",
+        "accent-slate": "#8C8C8C",
+        "accent-gold": "#C9A227",
+        slate: neutral,
       },
       fontFamily: {
-        sans: ["var(--font-montserrat)", "Montserrat", "sans-serif"],
-        heading: ["var(--font-inter)", "Inter", "Helvetica Neue", "sans-serif"],
-        mono: ["var(--font-plex-mono)", "IBM Plex Mono", "Courier", "monospace"],
-        "legal-display": ['"Times New Roman"', "Times", "serif"],
-        "legal-meta": ['"Courier New"', "Courier", "monospace"],
+        sans: montserrat,
+        heading: montserrat,
+        mono: montserrat,
+        "legal-display": montserrat,
+        "legal-meta": montserrat,
       },
       letterSpacing: {
         institutional: "0.14em",
