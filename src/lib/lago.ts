@@ -98,6 +98,7 @@ export async function createLagoSubscription(
         external_customer_id: customer.externalId,
         plan_code: planCode,
         external_id: subExternalId,
+        billing_time: "anniversary",
       },
     });
     if (!subRes.ok) {
