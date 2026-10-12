@@ -15,6 +15,7 @@ export function AcquisitionFunnelBreadcrumb(): JSX.Element {
   const funnelParams = checkoutParamsFromSearch(searchParams);
   const activeStep = pathnameToCheckoutStep(pathname);
   const activeIdx = CHECKOUT_FUNNEL_STEPS.findIndex((s) => s.step === activeStep);
+  if (pathname.startsWith("/checkout/signed")) return null;
   const sepClass = "mr-3 shrink-0 select-none text-accent-slate/30";
 
   return (
