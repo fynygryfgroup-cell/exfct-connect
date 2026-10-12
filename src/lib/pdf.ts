@@ -22,7 +22,7 @@ function escapePdfText(value: string): string {
 
 /** Drop non-ASCII so the base 14 WinAnsi Helvetica encoding stays valid. */
 function toAscii(value: string): string {
-  return value.replace(/[^\x20-\x7E]/g, (ch) => {
+  return value.replace(/[^\x20-\x7E\n\r\t]/g, (ch) => {
     if (ch === "\u2018" || ch === "\u2019") return "'";
     if (ch === "\u201C" || ch === "\u201D") return '"';
     if (ch === "\u2013" || ch === "\u2014") return "-";
@@ -94,7 +94,57 @@ function contentStream(lines: string[]): string {
  * offsets are tracked as bytes are appended so the table is always correct.
  */
 export function renderTextPdfBase64(text: string): string {
-  const pages = paginate(layoutLines(text));
+  return renderPagesBase64(paginate(layoutLines(text)));
+}
+
+/** Where the signer's box sits, in PDF points measured from the page's top-left. */
+export interface SignatureBox {
+  /** 1-based page number. */
+  page: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const SIGNATURE_BOX_LINES = 6;
+const SIGNATURE_BOX_WIDTH = 240;
+
+/**
+ * Render `text` followed by a client signature block, and return where that block
+ * sits so the e-signature request can place a signature field on it. The block is
+ * never split across pages.
+ */
+export function renderSignablePdf(
+  text: string,
+  label = "CLIENT SIGNATURE",
+): { pdfBase64: string; signatureBox: SignatureBox } {
+  const lines = layoutLines(text);
+  const blockLines = SIGNATURE_BOX_LINES + 3;
+  const used = lines.length % LINES_PER_PAGE;
+  if (used !== 0 && LINES_PER_PAGE - used < blockLines) {
+    while (lines.length % LINES_PER_PAGE !== 0) lines.push("");
+  }
+  lines.push("", label);
+  const boxStart = lines.length;
+  for (let i = 0; i < SIGNATURE_BOX_LINES; i++) lines.push("");
+  lines.push("Signed electronically via LibreSign.");
+
+  const pageIndex = Math.floor(boxStart / LINES_PER_PAGE);
+  const lineOnPage = boxStart % LINES_PER_PAGE;
+  return {
+    pdfBase64: renderPagesBase64(paginate(lines)),
+    signatureBox: {
+      page: pageIndex + 1,
+      left: MARGIN,
+      top: MARGIN + lineOnPage * LEADING - LEADING + 4,
+      width: SIGNATURE_BOX_WIDTH,
+      height: SIGNATURE_BOX_LINES * LEADING,
+    },
+  };
+}
+
+function renderPagesBase64(pages: string[][]): string {
 
   // Object numbering: 1 = Catalog, 2 = Pages, 3 = Font, then per page a Page
   // object and its Contents object.

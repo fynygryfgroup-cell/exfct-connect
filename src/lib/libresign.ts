@@ -7,6 +7,8 @@
  * HTTP Basic auth with the required OCS-APIRequest header; nothing is logged.
  */
 
+import type { SignatureBox } from "@/lib/pdf";
+
 export interface LibreSignConfig {
   baseUrl: string;
   username: string;
@@ -16,6 +18,8 @@ export interface LibreSignConfig {
 export interface CreateSignatureRequestInput {
   name: string;
   pdfBase64: string;
+  /** Where the signer's signature field goes. Without one there is nowhere to sign. */
+  signatureBox?: SignatureBox;
   signerEmail: string;
   signerName: string;
 }
@@ -44,6 +48,7 @@ export interface LibreSignStatus {
 type SignerRow = {
   signed?: string | null;
   sign_request_uuid?: string;
+  signRequestId?: number;
 };
 
 /** Resolve config from env, or null when signing is not configured. */
@@ -101,12 +106,61 @@ export async function createSignatureRequest(
   }
   const signRequestUuid =
     data.signers?.[0]?.sign_request_uuid ?? (await fetchSignRequestUuid(cfg, data.uuid));
+  if (input.signatureBox) {
+    const signRequestId =
+      data.signers?.[0]?.signRequestId ?? (await fetchDocument(cfg, data.uuid))?.signers?.[0]?.signRequestId;
+    if (!signRequestId) throw new Error("libresign_signer_missing");
+    await placeSignatureField(cfg, input, data.uuid, data.id, signRequestId, input.signatureBox);
+  }
   return {
     fileId: data.id,
     uuid: data.uuid,
     signRequestUuid,
     statusText: data.statusText ?? "",
   };
+}
+
+/** Put the signer's signature field on the document so the signing page has a place to sign. */
+async function placeSignatureField(
+  cfg: LibreSignConfig,
+  input: CreateSignatureRequestInput,
+  uuid: string,
+  fileId: number,
+  signRequestId: number,
+  box: SignatureBox,
+): Promise<void> {
+  const res = await fetch(`${apiBase(cfg)}/request-signature`, {
+    method: "PATCH",
+    headers: { ...authHeaders(cfg), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      uuid,
+      signers: [
+        {
+          identifyMethods: [{ method: "email", value: input.signerEmail }],
+          displayName: input.signerName,
+        },
+      ],
+      visibleElements: [
+        {
+          elementId: 0,
+          signRequestId,
+          fileId,
+          type: "signature",
+          coordinates: {
+            page: box.page,
+            left: box.left,
+            top: box.top,
+            width: box.width,
+            height: box.height,
+          },
+        },
+      ],
+    }),
+  });
+  const json = (await res.json().catch(() => null)) as OcsEnvelope<{ message?: string }> | null;
+  if (!res.ok || json?.ocs?.meta?.statuscode !== 200) {
+    throw new Error(`libresign_field_failed:${json?.ocs?.data?.message ?? res.status}`);
+  }
 }
 
 /**

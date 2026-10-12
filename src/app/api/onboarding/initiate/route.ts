@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { bearerOk } from "@/lib/auth";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
-import { buildContractPdfBase64 } from "@/lib/onboarding-contract";
+import { buildSignableContractPdf } from "@/lib/onboarding-contract";
 import { createSignatureRequest, libreSignConfig, notifySigners } from "@/lib/libresign";
 import { verifyLagoPlan } from "@/lib/lago";
 import { insertDeal, markSignaturePending, setDealError } from "@/lib/onboarding-store";
@@ -138,7 +138,7 @@ export async function POST(request: Request): Promise<Response> {
   });
 
   try {
-    const pdfBase64 = buildContractPdfBase64({
+    const { pdfBase64, signatureBox } = buildSignableContractPdf({
       dealId,
       company,
       contactName,
@@ -153,6 +153,7 @@ export async function POST(request: Request): Promise<Response> {
     const ref = await createSignatureRequest(cfg, {
       name: `RTFCT Agreement — ${company} (${plan.planCode})`,
       pdfBase64,
+      signatureBox,
       signerEmail: contactEmail,
       signerName: contactName,
     });
