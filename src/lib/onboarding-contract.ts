@@ -5,7 +5,7 @@
  * here (see msa-v26-master.ts); only the Order Form is generated per deal.
  */
 import { MSA_V26_MASTER_TEXT_EXCERPT } from "@/lib/legal/msa-v26-master";
-import { renderTextPdfBase64 } from "@/lib/pdf";
+import { renderSignablePdf, renderTextPdfBase64, type SignatureBox } from "@/lib/pdf";
 
 export interface OrderFormInput {
   dealId: string;
@@ -71,4 +71,13 @@ export function buildOrderFormText(input: OrderFormInput): string {
 export function buildContractPdfBase64(input: OrderFormInput): string {
   const text = `${buildOrderFormText(input)}\n${MSA_V26_MASTER_TEXT_EXCERPT}`;
   return renderTextPdfBase64(text);
+}
+
+/** Signing package with a client signature block and the box the signer signs in. */
+export function buildSignableContractPdf(input: OrderFormInput): {
+  pdfBase64: string;
+  signatureBox: SignatureBox;
+} {
+  const text = `${buildOrderFormText(input)}\n${MSA_V26_MASTER_TEXT_EXCERPT}`;
+  return renderSignablePdf(text, `CLIENT SIGNATURE - ${input.contactName}, ${input.company}`);
 }
