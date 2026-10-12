@@ -9,7 +9,7 @@ import {
   pathnameToCheckoutStep,
 } from "@/lib/checkout-state";
 
-export function AcquisitionFunnelBreadcrumb(): JSX.Element {
+export function AcquisitionFunnelBreadcrumb(): JSX.Element | null {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const funnelParams = checkoutParamsFromSearch(searchParams);
