@@ -9,12 +9,13 @@ import {
   pathnameToCheckoutStep,
 } from "@/lib/checkout-state";
 
-export function AcquisitionFunnelBreadcrumb(): JSX.Element {
+export function AcquisitionFunnelBreadcrumb(): JSX.Element | null {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const funnelParams = checkoutParamsFromSearch(searchParams);
   const activeStep = pathnameToCheckoutStep(pathname);
   const activeIdx = CHECKOUT_FUNNEL_STEPS.findIndex((s) => s.step === activeStep);
+  if (pathname.startsWith("/checkout/signed")) return null;
   const sepClass = "mr-3 shrink-0 select-none text-accent-slate/30";
 
   return (

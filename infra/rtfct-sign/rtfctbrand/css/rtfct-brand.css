@@ -1,0 +1,44 @@
+@font-face { font-family: 'Montserrat'; font-weight: 400; src: url('/rtfct-start/Montserrat-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Montserrat'; font-weight: 500 700; src: url('/rtfct-start/Montserrat-Medium.ttf') format('truetype'); }
+
+:root, body {
+	--font-face: 'Montserrat', sans-serif !important;
+	font-family: 'Montserrat', sans-serif !important;
+}
+body *:not([class*="icon"]):not(svg):not(svg *) {
+	font-family: 'Montserrat', sans-serif !important;
+}
+h1, h2, h3, .modal-header, .app-navigation-entry__name {
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+/* No Nextcloud chrome for clients. */
+#body-public footer,
+#body-login footer,
+#body-public .footer,
+.guest-box .info,
+#body-public #header .header-end,
+#body-public .header-appname,
+a[href*="nextcloud.com"] {
+	display: none !important;
+}
+
+/* RTFCT gold, used as-is rather than Nextcloud's contrast-adjusted shade. */
+:root, body, [data-theme-light], [data-theme-dark], [data-themes] {
+	--color-primary: #C9A227 !important;
+	--color-primary-text: #050505 !important;
+	--color-primary-element: #C9A227 !important;
+	--color-primary-element-hover: #B08D1F !important;
+	--color-primary-element-text: #050505 !important;
+	--color-primary-element-light: #F4ECD2 !important;
+	--color-primary-element-light-text: #050505 !important;
+}
+
+/* RTFCT lockup in place of the LibreSign logo. */
+img[src*="libresign"][src*="logo"],
+img[src*="libresign"][src*="Logo"] {
+	content: url('/custom_apps/rtfctbrand/img/rtfct-logo.svg');
+	max-height: 96px;
+	width: auto;
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+  <id>rtfctbrand</id>
+  <name>RTFCT Brand</name>
+  <summary>RTFCT look for the signing host and hand-off to Connect after signing.</summary>
+  <description>Montserrat type, RTFCT colours, no Nextcloud chrome on public signing pages, and a redirect to Connect once a document is signed.</description>
+  <version>1.0.2</version>
+  <licence>agpl</licence>
+  <author>CIVITAS GROUP LLC</author>
+  <namespace>RtfctBrand</namespace>
+  <category>customization</category>
+  <dependencies>
+    <nextcloud min-version="30" max-version="35"/>
+  </dependencies>
+</info>

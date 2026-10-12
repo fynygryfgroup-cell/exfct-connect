@@ -1,0 +1,40 @@
+import Link from "next/link";
+
+export const runtime = "edge";
+
+export const metadata = { title: "Agreement signed — RTFCT Connect" };
+
+const NEXT_STEPS = [
+  "Your invoice arrives by email within a few minutes from CIVITAS GROUP LLC. Terms are Net 30, by wire or ACH.",
+  "Your RTFCT environment is provisioned automatically. No action is needed from you.",
+  "Your access details follow by email once provisioning completes.",
+];
+
+export default function SignedPage(): JSX.Element {
+  return (
+    <main className="flex min-h-[70vh] w-full items-center justify-center bg-obsidian px-6 py-16 text-bone">
+      <div className="w-full max-w-xl">
+        <p className="text-xs uppercase tracking-institutional text-bone/50">RTFCT Connect</p>
+        <h1 className="mt-3 text-3xl font-medium uppercase tracking-institutional">Agreement signed</h1>
+        <p className="mt-4 text-sm leading-relaxed text-bone/80">
+          Thank you. Your signed agreement is on file and a copy has been emailed to you.
+        </p>
+        <h2 className="mt-10 text-xs font-medium uppercase tracking-institutional text-bone/60">What happens next</h2>
+        <ol className="mt-4 space-y-4">
+          {NEXT_STEPS.map((step, i) => (
+            <li key={step} className="flex gap-4 text-sm leading-relaxed text-bone/80">
+              <span className="font-medium text-bone">{String(i + 1).padStart(2, "0")}</span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        <Link
+          href="https://rtfct.net"
+          className="mt-12 inline-block border border-bone/30 px-6 py-3 text-xs uppercase tracking-institutional hover:border-bone"
+        >
+          Return to rtfct.net
+        </Link>
+      </div>
+    </main>
+  );
+}

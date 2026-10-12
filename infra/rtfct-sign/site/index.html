@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTFCT SIGNATURE</title>
+<style>
+@font-face { font-family: Montserrat; src: url(Montserrat-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Montserrat; src: url(Montserrat-Medium.ttf); font-weight: 500; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0b0d; color: #f2f2f4; font-family: Montserrat, sans-serif; }
+main { width: min(640px, 94vw); }
+h1 { font-weight: 500; font-size: 20px; letter-spacing: .12em; margin: 0 0 6px; }
+p { font-size: 14px; line-height: 1.5; color: #b9b9c0; margin: 0 0 18px; }
+.pad { position: relative; background: #fdfdfe; border-radius: 6px; height: 220px; touch-action: none; }
+canvas { width: 100%; height: 100%; display: block; border-radius: 6px; cursor: crosshair; }
+.line { position: absolute; left: 24px; right: 24px; bottom: 48px; border-bottom: 1px solid #c9a46a; pointer-events: none; }
+.saved { display: none; background: #fdfdfe; border-radius: 6px; height: 220px; align-items: center; justify-content: center; }
+.saved img { max-height: 180px; max-width: 90%; }
+.row { display: flex; gap: 12px; margin-top: 16px; }
+button { font: 500 13px Montserrat, sans-serif; letter-spacing: .1em; padding: 12px 18px; border-radius: 4px; border: 1px solid #c9a46a; cursor: pointer; }
+.primary { background: #c9a46a; color: #0b0b0d; flex: 1; }
+.ghost { background: transparent; color: #f2f2f4; }
+button:disabled { opacity: .45; cursor: default; }
+.err { color: #ff8a80; font-size: 13px; margin-top: 12px; min-height: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">DRAW YOUR SIGNATURE</h1>
+  <p id="lead">This is the signature that will be placed on your agreement. Draw it once here; on the next screen you review the document and confirm.</p>
+  <div class="pad" id="pad"><canvas id="c"></canvas><div class="line"></div></div>
+  <div class="saved" id="saved"><img id="savedImg" alt="Your saved signature"></div>
+  <div class="row">
+    <button class="ghost" id="clear" type="button">CLEAR</button>
+    <button class="primary" id="use" type="button" disabled>USE THIS SIGNATURE</button>
+  </div>
+  <div class="err" id="err"></div>
+</main>
+<script>
+(() => {
+  const uuid = new URLSearchParams(location.search).get('uuid') || '';
+  const err = document.getElementById('err');
+  if (!/^[0-9a-f-]{36}$/.test(uuid)) { err.textContent = 'This signing link is incomplete. Please use the link from your email.'; return; }
+  const signUrl = '/apps/libresign/p/sign/' + uuid;
+  const api = '/ocs/v2.php/apps/libresign/api/v1/signature/elements';
+  const headers = { 'OCS-APIRequest': 'true', 'Accept': 'application/json', 'libresign-sign-request-uuid': uuid };
+  const proceed = () => {
+    document.cookie = 'rtfct-sig-ready=1; path=' + signUrl + '; max-age=86400; samesite=lax; secure';
+    location.replace(signUrl);
+  };
+
+  const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+  const use = document.getElementById('use'), clear = document.getElementById('clear');
+  let drawing = false, inked = false, savedId = 0, mode = 'draw';
+  const fit = () => {
+    const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    canvas.width = r.width * d; canvas.height = r.height * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+    inked = false; use.disabled = mode === 'draw';
+  };
+  const pt = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  canvas.addEventListener('pointerdown', (e) => { drawing = true; canvas.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pt(e)); });
+  canvas.addEventListener('pointermove', (e) => { if (!drawing) return; ctx.lineTo(...pt(e)); ctx.stroke(); inked = true; use.disabled = false; });
+  canvas.addEventListener('pointerup', () => { drawing = false; });
+
+  const showDraw = () => {
+    mode = 'draw';
+    document.getElementById('saved').style.display = 'none';
+    document.getElementById('pad').style.display = 'block';
+    document.getElementById('title').textContent = 'DRAW YOUR SIGNATURE';
+    use.textContent = 'USE THIS SIGNATURE'; clear.textContent = 'CLEAR';
+    fit();
+  };
+  const showSaved = (src) => {
+    mode = 'saved';
+    document.getElementById('pad').style.display = 'none';
+    document.getElementById('saved').style.display = 'flex';
+    document.getElementById('savedImg').src = src;
+    document.getElementById('title').textContent = 'YOUR SIGNATURE';
+    document.getElementById('lead').textContent = 'This signature will be placed on your agreement. Continue to review the document and confirm, or draw a new one.';
+    use.textContent = 'CONTINUE TO DOCUMENT'; clear.textContent = 'DRAW AGAIN'; use.disabled = false;
+  };
+
+  clear.addEventListener('click', () => { if (mode === 'saved') showDraw(); else fit(); });
+
+  const trimmed = () => {
+    const { width: w, height: h } = canvas, px = ctx.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const m = 8, out = document.createElement('canvas');
+    out.width = x1 - x0 + 2 * m; out.height = y1 - y0 + 2 * m;
+    out.getContext('2d').drawImage(canvas, x0 - m, y0 - m, out.width, out.height, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+  };
+
+  use.addEventListener('click', async () => {
+    if (mode === 'saved') return proceed();
+    if (!inked) return;
+    use.disabled = true; err.textContent = '';
+    const base64 = trimmed();
+    const req = savedId
+      ? { method: 'PATCH', url: api + '/' + savedId, body: { type: 'signature', file: { base64 } } }
+      : { method: 'POST', url: api, body: { elements: [{ type: 'signature', file: { base64 } }] } };
+    try {
+      const r = await fetch(req.url, { method: req.method, credentials: 'same-origin', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(req.body) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.ocs?.data?.message || 'HTTP ' + r.status);
+      proceed();
+    } catch (e) {
+      err.textContent = 'Could not save the signature: ' + e.message; use.disabled = false;
+    }
+  });
+
+  fetch(api, { credentials: 'same-origin', headers })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      const sig = j?.ocs?.data?.elements?.find((el) => el.type === 'signature');
+      if (!sig?.file?.nodeId) return showDraw();
+      savedId = sig.file.nodeId;
+      return fetch(api + '/preview/' + savedId, { credentials: 'same-origin', headers })
+        .then((r) => (r.ok ? r.blob() : Promise.reject()))
+        .then((b) => showSaved(URL.createObjectURL(b)));
+    })
+    .catch(showDraw);
+  window.addEventListener('resize', () => { if (mode === 'draw' && !inked) fit(); });
+})();
+</script>
+</body>
+</html>

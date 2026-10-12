@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { bearerOk } from "@/lib/auth";
 import { recordFunnelEvent } from "@/lib/funnel";
-import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
+import { planDisplayName, resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { buildSignableContractPdf } from "@/lib/onboarding-contract";
 import { createSignatureRequest, libreSignConfig, notifySigners } from "@/lib/libresign";
 import { verifyLagoPlan } from "@/lib/lago";
@@ -151,7 +151,7 @@ export async function POST(request: Request): Promise<Response> {
       createdAt,
     });
     const ref = await createSignatureRequest(cfg, {
-      name: `RTFCT Agreement — ${company} (${plan.planCode})`,
+      name: `RTFCT Agreement — ${company} (${planDisplayName(plan)})`,
       pdfBase64,
       signatureBox,
       signerEmail: contactEmail,

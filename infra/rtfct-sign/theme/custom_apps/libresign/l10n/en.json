@@ -1,0 +1,11 @@
+{
+  "translations": {
+    "LibreSign: Changes into a file for you to sign": "RTFCT: Changes to an agreement for you to sign",
+    "LibreSign: There is a file for you to sign": "RTFCT: Your agreement is ready to sign",
+    "LibreSign: A file has been signed": "RTFCT: Your agreement has been signed",
+    "LibreSign: A signature request has been canceled": "RTFCT: A signature request has been canceled",
+    "LibreSign: Code to sign file": "RTFCT: Your signing code",
+    "Digitally signed by LibreSign.": "Signed electronically through RTFCT."
+  },
+  "pluralForm": "nplurals=2; plural=(n != 1);"
+}
