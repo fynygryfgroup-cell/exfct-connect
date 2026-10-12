@@ -49,3 +49,12 @@ export function resolveOnboardingPlan(planCode: unknown): ResolvedOnboardingPlan
     whiteLabel: base === "sovereign_white_label",
   };
 }
+
+/** Human label for a plan code, e.g. "community_s_monthly" -> "Community S — Monthly". */
+export function planDisplayName(plan: ResolvedOnboardingPlan): string {
+  const base = plan.base
+    .split("_")
+    .map((w) => (w.length <= 1 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
+  return `${base} — ${plan.interval === "yearly" ? "Yearly" : "Monthly"}`;
+}
