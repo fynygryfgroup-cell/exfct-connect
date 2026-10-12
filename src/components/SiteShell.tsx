@@ -63,7 +63,7 @@ export function SiteShell(props: { children: ReactNode }): JSX.Element {
       <div className="flex w-full flex-1 flex-col pt-[132px] md:flex-row">
         {!acquisition ? <GlobalSidebar /> : null}
         <main
-          className={`relative z-10 w-full min-w-0 flex-1 px-4 pb-[96px] pt-6 md:px-8 md:pt-8 lg:pb-[152px] ${!acquisition ? "md:ml-64 lg:ml-[calc(16rem+54px)] lg:pr-[86px]" : "lg:px-[86px]"}`}
+          className={`relative z-10 w-full min-w-0 flex-1 px-4 pb-[132px] pt-6 md:px-8 md:pt-8 lg:pb-[188px] ${!acquisition ? "md:ml-64 lg:ml-[calc(16rem+54px)] lg:pr-[86px]" : "lg:px-[86px]"}`}
         >
           {props.children}
         </main>

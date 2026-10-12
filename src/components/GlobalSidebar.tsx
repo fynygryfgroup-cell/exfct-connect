@@ -114,7 +114,7 @@ export function GlobalSidebar(): JSX.Element {
   }
 
   return (
-    <aside className="w-full relative flex shrink-0 flex-col border-b border-r-0 border-white/15 bg-[#050505] md:w-64 md:fixed md:left-0 md:top-[132px] md:z-40 md:h-[calc(100vh-132px-64px)] lg:left-[54px] lg:h-[calc(100vh-132px-120px)] md:border-b-0 md:border-r pb-16">
+    <aside className="w-full relative flex shrink-0 flex-col border-b border-r-0 border-white/15 bg-[#050505] md:w-64 md:fixed md:left-0 md:top-[132px] md:z-40 md:h-[calc(100vh-132px-100px)] lg:left-[54px] lg:h-[calc(100vh-132px-156px)] md:border-b-0 md:border-r pb-16">
       <div className="shrink-0">
         <SidebarActionButtons />
       </div>
