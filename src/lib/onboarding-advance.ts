@@ -36,7 +36,7 @@ async function recordStageError(
 async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
   const lago = await createLagoSubscription(deal.planCode, {
     externalId: deal.id,
-    name: `${deal.company} (${deal.contactName})`,
+    name: deal.company,
     email: deal.contactEmail,
   });
   if (!lago.configured) {
