@@ -115,7 +115,11 @@ button:disabled { opacity: .45; cursor: default; }
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
       const sig = j?.ocs?.data?.elements?.find((el) => el.type === 'signature');
-      if (sig?.file?.url) { savedId = sig.file.nodeId || 0; showSaved(sig.file.url); } else showDraw();
+      if (!sig?.file?.nodeId) return showDraw();
+      savedId = sig.file.nodeId;
+      return fetch(api + '/preview/' + savedId, { credentials: 'same-origin', headers })
+        .then((r) => (r.ok ? r.blob() : Promise.reject()))
+        .then((b) => showSaved(URL.createObjectURL(b)));
     })
     .catch(showDraw);
   window.addEventListener('resize', () => { if (mode === 'draw' && !inked) fit(); });
