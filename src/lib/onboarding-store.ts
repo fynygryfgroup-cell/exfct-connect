@@ -173,6 +173,19 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
   };
 }
 
+/** Recent deals that still have a stage to run, oldest-updated first. */
+export async function listAdvanceableDealIds(limit = 50): Promise<string[]> {
+  await ensureOnboardingTable();
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM onboarding_deals
+    WHERE state IN ('signature_pending', 'signature_complete', 'invoice_created', 'provisioning_pending')
+      AND created_at >= datetime('now', '-30 days')
+    ORDER BY updated_at ASC
+    LIMIT ${limit}
+  `;
+  return rows.map((row) => row.id);
+}
+
 export async function markSignaturePending(
   id: string,
   fileId: number,
