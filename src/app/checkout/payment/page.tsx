@@ -119,7 +119,7 @@ export default function CheckoutPaymentPage(): JSX.Element {
   if (success) {
     return (
       <section className="mx-auto max-w-2xl px-6 py-16">
-        <div className="border border-accent-gold/40 bg-[#0b1a23] px-8 py-10">
+        <div className="border border-accent-gold/40 bg-[#0a0a0a] px-8 py-10">
           <p className="font-mono text-[0.65rem] uppercase tracking-institutional text-accent-gold">Treasury queue</p>
           <h1 className="mt-4 font-heading text-2xl uppercase tracking-wider text-bone md:text-3xl">
             Provisioning request received.
@@ -145,7 +145,7 @@ export default function CheckoutPaymentPage(): JSX.Element {
   return (
     <section className="mx-auto max-w-4xl px-6 py-12">
       <div className="border border-accent-slate bg-obsidian">
-        <div className="border-b border-accent-slate bg-[#0b1a23] px-8 py-10 md:px-12 md:py-14">
+        <div className="border-b border-accent-slate bg-[#0a0a0a] px-8 py-10 md:px-12 md:py-14">
           <p className="font-mono text-[0.65rem] uppercase tracking-institutional text-accent-gold">03 / Treasury &amp; provisioning</p>
           <h1 className="mt-6 break-words hyphens-auto font-heading text-3xl md:text-5xl">
             Request substrate provisioning
@@ -186,7 +186,7 @@ export default function CheckoutPaymentPage(): JSX.Element {
               required
               type="email"
               autoComplete="email"
-              className="mt-2 w-full border border-accent-slate bg-[#0b1a23] px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
+              className="mt-2 w-full border border-accent-slate bg-[#0a0a0a] px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
               value={corporateEmail}
               onChange={(event) => setCorporateEmail(event.target.value)}
             />
@@ -197,7 +197,7 @@ export default function CheckoutPaymentPage(): JSX.Element {
             <input
               required
               type="text"
-              className="mt-2 w-full border border-accent-slate bg-[#0b1a23] px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
+              className="mt-2 w-full border border-accent-slate bg-[#0a0a0a] px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
               value={entityName}
               onChange={(event) => setEntityName(event.target.value)}
             />

@@ -52,7 +52,7 @@ function NavigationList(): JSX.Element {
         <section key={bucket.code} aria-labelledby={`nav-bucket-${bucket.code}`} className="space-y-1">
           <h2
             id={`nav-bucket-${bucket.code}`}
-            className="text-xs font-semibold uppercase tracking-widest text-[#e6ce7e]"
+            className="text-xs font-semibold uppercase tracking-widest text-[#C9A227]"
           >
             Module {bucket.code}: {bucket.title}
           </h2>
@@ -114,7 +114,7 @@ export function GlobalSidebar(): JSX.Element {
   }
 
   return (
-    <aside className="w-full relative flex shrink-0 flex-col border-b border-r-0 border-slate-500/80 bg-[#0f1f2a]/95 backdrop-blur-md md:w-64 md:fixed md:left-0 md:top-[75px] md:z-40 md:h-[calc(100vh-75px-83px)] md:border-b-0 md:border-r pb-16">
+    <aside className="w-full relative flex shrink-0 flex-col border-b border-r-0 border-white/15 bg-[#050505] md:w-64 md:fixed md:left-0 md:top-[132px] md:z-40 md:h-[calc(100vh-132px-64px)] lg:left-[54px] lg:h-[calc(100vh-132px-120px)] md:border-b-0 md:border-r pb-16">
       <div className="shrink-0">
         <SidebarActionButtons />
       </div>

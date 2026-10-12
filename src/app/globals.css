@@ -4,8 +4,8 @@
 
 :root {
   color-scheme: dark;
-  background: #0f1f2a;
-  --shell-header-h: 108px;
+  background: #050505;
+  --shell-header-h: 132px;
   --shell-footer-h: 120px;
 }
 
@@ -23,8 +23,8 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: #0f1f2a;
-  color: #fdfbf7;
+  background: #050505;
+  color: #FFFFFF;
   overscroll-behavior: none;
   border: 0;
   box-shadow: none;
@@ -32,13 +32,21 @@ body {
 }
 
 ::selection {
-  background: #e6ce7e;
-  color: #0f1f2a;
+  background: #C9A227;
+  color: #050505;
 }
 
 a,
 button {
   outline-offset: 4px;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-transform: uppercase;
+  }
 }
 
 @layer utilities {
@@ -53,7 +61,7 @@ button {
   /** Prague MSA viewer: thin thumb aligned to accent-slate */
   .msa-agreement-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: #355663 #0b1a23;
+    scrollbar-color: #4a4a4a #0a0a0a;
   }
 
   .msa-agreement-scrollbar::-webkit-scrollbar {
@@ -61,16 +69,16 @@ button {
   }
 
   .msa-agreement-scrollbar::-webkit-scrollbar-track {
-    background: #0b1a23;
+    background: #0a0a0a;
   }
 
   .msa-agreement-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #355663;
+    background-color: #4a4a4a;
     border-radius: 4px;
   }
 
   .msa-agreement-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #e6ce7e;
+    background-color: #C9A227;
   }
 
   @keyframes shell-scroll-hint {

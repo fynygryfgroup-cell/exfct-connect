@@ -13,7 +13,7 @@ export function SidebarActionButtons(): JSX.Element {
   return (
     <button
       onClick={handleInitSubstrateClick}
-      className="w-full border-b border-slate-500/80 text-[#e6ce7e] text-xs tracking-widest uppercase py-2 hover:bg-[#e6ce7e]/10 text-center transition-colors"
+      className="w-full border-b border-slate-500/80 text-[#C9A227] text-xs tracking-widest uppercase py-2 hover:bg-[#C9A227]/10 text-center transition-colors"
     >
       Initialize Substrate
     </button>
