@@ -1,0 +1,103 @@
+[
+  {
+    "id": "rtfctConnectAccessEmail",
+    "name": "RTFCT-CONNECT-ACCESS-EMAIL",
+    "active": true,
+    "settings": {
+      "executionOrder": "v1",
+      "errorWorkflow": "rtfctErrorAlert",
+      "saveDataSuccessExecution": "none"
+    },
+    "connections": {
+      "Connect webhook": {
+        "main": [
+          [
+            {
+              "node": "Build email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build email": {
+        "main": [
+          [
+            {
+              "node": "Email client",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodes": [
+      {
+        "id": "a1",
+        "name": "Connect webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          0
+        ],
+        "webhookId": "5f0c2b7e-9a41-4d7c-b1e3-7c2f8a6d4e10",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "rtfctConnectBearer",
+            "name": "RTFCT Connect bearer"
+          }
+        },
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "rtfct-connect-access",
+          "authentication": "headerAuth",
+          "responseMode": "onReceived",
+          "options": {}
+        }
+      },
+      {
+        "id": "a2",
+        "name": "Build email",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          300,
+          0
+        ],
+        "parameters": {
+          "jsCode": "const b = $input.first().json.body || {};\nif (b.event !== 'access_ready' || !/^https:\\/\\//.test(b.access_url || '') || !/@/.test(b.contact_email || '')) return [];\nconst expires = String(b.expires_at || '').slice(0, 10);\nconst text = [\n  `Hello ${b.contact_name || ''},`.trim(),\n  '',\n  `Your RTFCT Interceptor environment for ${b.company} is ready. It runs in watch-only (AUDIT) mode: every request is checked and sealed as evidence, and nothing is blocked.`,\n  '',\n  'Open this link to collect your API key. It works once, and the key is shown only on that page:',\n  b.access_url,\n  '',\n  `The link expires on ${expires}. If it has expired or was used by someone else, reply to this email.`,\n  '',\n  'CIVITAS GROUP LLC (RTFCT)',\n].join('\\n');\nreturn [{ json: { email: b.contact_email, company: b.company, text } }];"
+        }
+      },
+      {
+        "id": "a3",
+        "name": "Email client",
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          600,
+          0
+        ],
+        "credentials": {
+          "smtp": {
+            "id": "rtfctStalwartOps",
+            "name": "Stalwart SMTP - ops@fynygryfgroup.com"
+          }
+        },
+        "parameters": {
+          "fromEmail": "RTFCT Connect <ops@fynygryfgroup.com>",
+          "toEmail": "={{ $json.email }}",
+          "subject": "=Your RTFCT Interceptor key is ready ({{ $json.company }})",
+          "emailFormat": "text",
+          "text": "={{ $json.text }}",
+          "options": {
+            "appendAttribution": false,
+            "replyTo": "ops@fynygryfgroup.com",
+            "allowUnauthorizedCerts": true
+          }
+        }
+      }
+    ]
+  }
+]
