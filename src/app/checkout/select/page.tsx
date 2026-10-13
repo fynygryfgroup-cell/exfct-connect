@@ -37,8 +37,22 @@ export default function CheckoutSelectPage(): JSX.Element {
       setAdmin(persisted.admin);
       setWholesaleCount(persisted.wholesaleSubVaultCount ?? 0);
     }
-    setFormHydrated(true);
-  }, []);
+    let cancelled = false;
+    void fetch("/api/account/me", { credentials: "same-origin" }).then(async (res) => {
+      if (cancelled) return;
+      if (res.status === 401) {
+        const here = window.location.pathname + window.location.search;
+        router.replace(`/account/signup?next=${encodeURIComponent(here)}`);
+        return;
+      }
+      const me = (await res.json().catch(() => null)) as { user?: { name: string; email: string }; org?: { name: string } | null } | null;
+      if (me?.user) setAdmin({ name: me.user.name, email: me.user.email, company: me.org?.name ?? "" });
+      setFormHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   useEffect(() => {
     const q = resolveTierIdFromSearchParam(searchParams.get("tier"));
@@ -154,6 +168,7 @@ export default function CheckoutSelectPage(): JSX.Element {
                 <input
                   required
                   type={type}
+                  readOnly={key !== "name"}
                   className="mt-3 w-full border border-accent-slate/40 bg-obsidian px-4 py-3 text-bone outline-none transition-colors focus:border-accent-gold"
                   value={admin[key]}
                   onChange={(event) => setAdmin((current) => ({ ...current, [key]: event.target.value }))}
