@@ -6,8 +6,8 @@ export const metadata = { title: "Agreement signed — RTFCT Connect" };
 
 const NEXT_STEPS = [
   "Your invoice arrives by email within a few minutes from CIVITAS GROUP LLC. Terms are Net 30, by wire or ACH.",
-  "Your RTFCT environment is provisioned automatically. No action is needed from you.",
-  "Your access details follow by email once provisioning completes.",
+  "Your RTFCT environment is provisioned automatically, in watch-only (AUDIT) mode.",
+  "A one-time link to collect your Interceptor API key arrives by email once provisioning completes. It works once and expires after 14 days.",
 ];
 
 export default function SignedPage(): JSX.Element {

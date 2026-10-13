@@ -2,11 +2,19 @@ import { hmacSha256Hex } from "@/lib/edge-crypto";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { getSignatureStatus, libreSignConfig } from "@/lib/libresign";
 import { createLagoSubscription } from "@/lib/lago";
-import { notifyInvoiceCreated } from "@/lib/notify";
+import {
+  claimTokenHash,
+  ensureTenant,
+  newClaimToken,
+  tenantIdForDeal,
+} from "@/lib/interceptor-tenant";
+import { notifyAccessReady, notifyInvoiceCreated } from "@/lib/notify";
 import {
   markInvoiceCreated,
   markProvisioned,
   markSignatureComplete,
+  setAccessClaim,
+  setInterceptorTenant,
   setDealError,
   type OnboardingDeal,
   type OnboardingState,
@@ -91,6 +99,14 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
 
+  // Idempotent, so it runs before the vault call and is safe to repeat on every retry.
+  const tenant = await ensureTenant(await tenantIdForDeal(deal.id, deal.company), deal.company);
+  if (!tenant.ok) {
+    await recordStageError(deal, tenant.error, ...PROVISION_STATES);
+    return;
+  }
+  if (deal.interceptorTenantId !== tenant.tenantId) await setInterceptorTenant(deal.id, tenant.tenantId);
+
   const payload = {
     entity: RTFCT_CONNECT_ENTITY,
     checkout_id: deal.id,
@@ -137,6 +153,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
   await markProvisioned(deal.id, status, responseText);
+  await sendAccessLink(deal, tenant.tenantId);
   await recordFunnelEvent({
     dealId: deal.id,
     kind: "provisioned",
@@ -145,6 +162,27 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     contactEmail: deal.contactEmail,
     amountCents: deal.amountCents,
     detail: { status },
+  });
+}
+
+const ACCESS_LINK_DAYS = 14;
+
+/** Emails a one-time link; only its hash is stored, and the key itself is issued when the link is opened. */
+export async function sendAccessLink(deal: OnboardingDeal, tenantId: string): Promise<boolean> {
+  const base = process.env.CONNECT_BASE_URL?.trim().replace(/\/+$/, "") || "https://connect.rtfct.net";
+  const token = newClaimToken();
+  const expiresAt = new Date(Date.now() + ACCESS_LINK_DAYS * 86400000).toISOString();
+  await setAccessClaim(deal.id, await claimTokenHash(token), expiresAt);
+  return notifyAccessReady({
+    dealId: deal.id,
+    company: deal.company,
+    contactName: deal.contactName,
+    contactEmail: deal.contactEmail,
+    planCode: deal.planCode,
+    amountCents: deal.amountCents,
+    tenantId,
+    accessUrl: `${base}/access#t=${token}`,
+    expiresAt,
   });
 }
 

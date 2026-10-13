@@ -41,6 +41,8 @@ export interface OnboardingDeal {
   lagoSubscriptionId: string | null;
   provisionStatus: number | null;
   provisionResponse: string | null;
+  interceptorTenantId: string | null;
+  accessClaimedAt: string | null;
   error: string | null;
   createdAt: string;
   updatedAt: string;
@@ -84,6 +86,18 @@ export async function ensureOnboardingTable(): Promise<void> {
     );
   } catch {
     /* column already present */
+  }
+  for (const column of [
+    "interceptor_tenant_id TEXT",
+    "access_claim_hash TEXT",
+    "access_claim_expires TEXT",
+    "access_claimed_at TEXT",
+  ]) {
+    try {
+      await prisma.$executeRawUnsafe(`ALTER TABLE onboarding_deals ADD COLUMN ${column}`);
+    } catch {
+      /* column already present */
+    }
   }
 }
 
@@ -135,6 +149,8 @@ type DealRow = {
   lago_subscription_id: string | null;
   provision_status: number | null;
   provision_response: string | null;
+  interceptor_tenant_id?: string | null;
+  access_claimed_at?: string | null;
   error: string | null;
   created_at: string;
   updated_at: string;
@@ -167,6 +183,8 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
     lagoSubscriptionId: row.lago_subscription_id,
     provisionStatus: row.provision_status === null ? null : Number(row.provision_status),
     provisionResponse: row.provision_response,
+    interceptorTenantId: row.interceptor_tenant_id ?? null,
+    accessClaimedAt: row.access_claimed_at ?? null,
     error: row.error,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -250,5 +268,46 @@ export async function setDealError(
     UPDATE onboarding_deals
     SET error = ${error.slice(0, 1000)}, updated_at = datetime('now')
     WHERE id = ${id} AND state IN (${expectedState}, ${alsoExpected})
+  `;
+}
+
+export async function setInterceptorTenant(id: string, tenantId: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals SET interceptor_tenant_id = ${tenantId}, updated_at = datetime('now')
+    WHERE id = ${id}
+  `;
+}
+
+/** Stores only the hash of a one-time access link; a new link replaces any unclaimed one. */
+export async function setAccessClaim(id: string, claimHash: string, expiresAt: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals
+    SET access_claim_hash = ${claimHash}, access_claim_expires = ${expiresAt}, access_claimed_at = NULL,
+        updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'provisioned'
+  `;
+}
+
+/** Atomically spends a valid, unexpired link and returns the tenant it unlocks. */
+export async function spendAccessClaim(claimHash: string): Promise<{ dealId: string; tenantId: string } | null> {
+  await ensureOnboardingTable();
+  const changed = await prisma.$executeRaw`
+    UPDATE onboarding_deals SET access_claimed_at = datetime('now'), updated_at = datetime('now')
+    WHERE access_claim_hash = ${claimHash} AND access_claimed_at IS NULL
+      AND access_claim_expires > ${new Date().toISOString()} AND state = 'provisioned'
+      AND interceptor_tenant_id IS NOT NULL
+  `;
+  if (!changed) return null;
+  const rows = await prisma.$queryRaw<{ id: string; interceptor_tenant_id: string }[]>`
+    SELECT id, interceptor_tenant_id FROM onboarding_deals WHERE access_claim_hash = ${claimHash} LIMIT 1
+  `;
+  const row = rows[0];
+  return row ? { dealId: row.id, tenantId: row.interceptor_tenant_id } : null;
+}
+
+/** Re-opens a spent link when key issuance failed, so the client can retry. */
+export async function reopenAccessClaim(claimHash: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals SET access_claimed_at = NULL WHERE access_claim_hash = ${claimHash}
   `;
 }
