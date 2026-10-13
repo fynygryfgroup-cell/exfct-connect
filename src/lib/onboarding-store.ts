@@ -92,6 +92,7 @@ export async function ensureOnboardingTable(): Promise<void> {
     "access_claim_hash TEXT",
     "access_claim_expires TEXT",
     "access_claimed_at TEXT",
+    "account_org_id TEXT",
   ]) {
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE onboarding_deals ADD COLUMN ${column}`);

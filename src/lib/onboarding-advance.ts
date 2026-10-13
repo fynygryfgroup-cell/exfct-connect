@@ -20,6 +20,7 @@ import {
   type OnboardingState,
 } from "@/lib/onboarding-store";
 import { getRtfctConnectTier, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect-tiers";
+import { orgByDomain, setOrgTenant } from "@/lib/accounts/store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
 async function recordStageError(
@@ -106,6 +107,8 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
   if (deal.interceptorTenantId !== tenant.tenantId) await setInterceptorTenant(deal.id, tenant.tenantId);
+  const org = await orgByDomain(domain);
+  if (org && !org.interceptorTenantId) await setOrgTenant(org.id, tenant.tenantId);
 
   const payload = {
     entity: RTFCT_CONNECT_ENTITY,
