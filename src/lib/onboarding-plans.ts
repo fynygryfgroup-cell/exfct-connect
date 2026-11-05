@@ -14,10 +14,24 @@ export interface ResolvedOnboardingPlan {
   interval: OnboardingInterval;
   connectTierId: RtfctConnectTierId;
   whiteLabel: boolean;
+  /** Record + Interceptor ("+") tier. */
+  interceptor: boolean;
 }
 
 /** rtfct.net plan base -> Connect commercial tier. */
 const BASE_TO_TIER: Readonly<Record<string, RtfctConnectTierId>> = {
+  emergent: "foundation",
+  practice: "foundation",
+  firm: "advanced",
+  enterprise: "dedicated_substrate",
+  sovereign: "sovereign_vault",
+  "emergent-plus": "foundation",
+  "practice-plus": "foundation",
+  "firm-plus": "advanced",
+  "enterprise-plus": "dedicated_substrate",
+  "sovereign-plus": "sovereign_vault",
+  "sovereign-white-label": "sovereign_vault",
+  // Legacy catalogue, kept so deals opened before the 2026 pricing still resolve.
   community_s: "foundation",
   community_m: "foundation",
   community_l: "foundation",
@@ -29,12 +43,13 @@ const BASE_TO_TIER: Readonly<Record<string, RtfctConnectTierId>> = {
 };
 
 /** Bases that may only be sold on a yearly commitment. */
-const YEARLY_ONLY = new Set<string>(["sovereign_white_label"]);
+const YEARLY_ONLY = new Set<string>(["sovereign_white_label", "sovereign-white-label"]);
+const WHITE_LABEL = YEARLY_ONLY;
 
 export function resolveOnboardingPlan(planCode: unknown): ResolvedOnboardingPlan | null {
   if (typeof planCode !== "string") return null;
   const code = planCode.trim();
-  const match = /^(.*)_(monthly|yearly)$/.exec(code);
+  const match = /^(.*)[-_](monthly|yearly)$/.exec(code);
   const base = match?.[1];
   const interval = match?.[2] as OnboardingInterval | undefined;
   if (!base || !interval) return null;
@@ -46,14 +61,16 @@ export function resolveOnboardingPlan(planCode: unknown): ResolvedOnboardingPlan
     base,
     interval,
     connectTierId,
-    whiteLabel: base === "sovereign_white_label",
+    whiteLabel: WHITE_LABEL.has(base),
+    interceptor: base.endsWith("-plus"),
   };
 }
 
-/** Human label for a plan code, e.g. "community_s_monthly" -> "Community S — Monthly". */
+/** Human label for a plan code, e.g. "practice-plus-yearly" -> "Practice+ — Yearly". */
 export function planDisplayName(plan: ResolvedOnboardingPlan): string {
   const base = plan.base
-    .split("_")
+    .replace(/-plus$/, "+")
+    .split(/[-_]/)
     .map((w) => (w.length <= 1 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ");
   return `${base} — ${plan.interval === "yearly" ? "Yearly" : "Monthly"}`;
