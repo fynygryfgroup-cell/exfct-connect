@@ -35,9 +35,6 @@ importers:
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
-      stripe:
-        specifier: ^22.1.1
-        version: 22.3.2(@types/node@22.20.1)
     devDependencies:
       '@cloudflare/next-on-pages':
         specifier: 1.13.16
@@ -1830,15 +1827,6 @@ packages:
     resolution: {integrity: sha512-Mcc5wHehp9aXz1ax6bZUyY5afg9u2rv5cqQI3mRrYkGC8rW2hM02jWuwjtL++LS5qinSyhj2QfLyNsuc+VsExg==}
     engines: {node: '>=10.0.0'}
 
-  stripe@22.3.2:
-    resolution: {integrity: sha512-O13QOvgEIQvDlTy6Ubb5kB980wpbhmoZNsgCXKILjCMZS67f+bW+6w99k3gnSi/N1lkryoj1WYdpGT5Wc5edjg==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      '@types/node': '>=18'
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-
   styled-jsx@5.1.1:
     resolution: {integrity: sha512-pW7uC1l4mBZ8ugbiZrcIsiIvVx1UmTfw7UkC3Um2tmfUq9Bhk8IiyEIPl6F8agHgjzku6j0xQEZbfA5uSgSaCw==}
     engines: {node: '>= 12.0.0'}
@@ -3622,10 +3610,6 @@ snapshots:
   stoppable@1.1.0: {}
 
   streamsearch@1.1.0: {}
-
-  stripe@22.3.2(@types/node@22.20.1):
-    optionalDependencies:
-      '@types/node': 22.20.1
 
   styled-jsx@5.1.1(react@18.3.1):
     dependencies:
