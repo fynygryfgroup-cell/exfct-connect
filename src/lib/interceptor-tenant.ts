@@ -1,5 +1,5 @@
 /**
- * Server-side client for the RTFCT Interceptor tenant-admin API. The admin key
+ * Server-side client for the RTFCT Clearance tenant-admin API. The admin key
  * never leaves the server; tenant keys are only ever issued by `issueTenantKey`
  * at claim time and are not stored by Connect.
  */

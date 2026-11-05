@@ -16,7 +16,7 @@ SERVICES & SOVEREIGN DOCTRINE
 
 NEUTRAL STORAGE & ZERO-TELEMETRY
 
-2.1. Deterministic Infrastructure. CIVITAS will provide the technical substrate for the Services, consisting of The FORGE (Interceptor) and The VLT (1,095-day Vault).
+2.1. Deterministic Infrastructure. CIVITAS will provide the technical substrate for the Services, consisting of The FORGE (Clearance) and The VLT (1,095-day Vault).
 
 2.2. Non-Review Clause. CIVITAS serves as a technical steward and does not review, assess, or interpret the specific data payloads ("Content") transmitted through the FORGE.
 
