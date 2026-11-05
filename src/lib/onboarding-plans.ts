@@ -14,7 +14,7 @@ export interface ResolvedOnboardingPlan {
   interval: OnboardingInterval;
   connectTierId: RtfctConnectTierId;
   whiteLabel: boolean;
-  /** Record + Interceptor ("+") tier. */
+  /** Record + Clearance ("+") tier. */
   interceptor: boolean;
 }
 
