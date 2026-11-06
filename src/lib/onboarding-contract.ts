@@ -1,6 +1,6 @@
 /**
  * Assembles the customer-specific signing package: a per-deal Order Form
- * followed by the canonical CIVITAS LLC MSA v2.6 text, rendered to a single
+ * followed by the canonical CIVITAS GROUP LLC MSA v2.6 text, rendered to a single
  * PDF for LibreSign. The MSA text is authoritative and must not be edited
  * here (see msa-v26-master.ts); only the Order Form is generated per deal.
  */
@@ -28,9 +28,9 @@ function formatUsd(cents: number): string {
 export function buildOrderFormText(input: OrderFormInput): string {
   const cadence = input.interval === "yearly" ? "per year (annual)" : "per month";
   const lines = [
-    "CIVITAS LLC — RTFCT ORDER FORM",
+    "CIVITAS GROUP LLC — RTFCT ORDER FORM",
     "",
-    "This Order Form is issued under and governed by the CIVITAS LLC Master",
+    "This Order Form is issued under and governed by the CIVITAS GROUP LLC Master",
     "Services Agreement v2.6 (the \"Agreement\") reproduced in full below. By",
     "signing, the Client agrees to both this Order Form and the Agreement.",
     "",
@@ -38,7 +38,7 @@ export function buildOrderFormText(input: OrderFormInput): string {
     `Issued (UTC): ${input.createdAt}`,
     "",
     "PARTIES",
-    "  Provider: CIVITAS LLC, 1501 Tulane Street, Houston, TX 77008",
+    "  Provider: CIVITAS GROUP LLC, 1501 Tulane Street, Houston, TX 77008",
     `  Client:   ${input.company}`,
     `  Signatory: ${input.contactName} <${input.contactEmail}>`,
     "",
@@ -50,7 +50,7 @@ export function buildOrderFormText(input: OrderFormInput): string {
     `  White-label distribution: ${input.whiteLabel ? "Yes" : "No"}`,
     "",
     "BILLING",
-    "  Invoicing is performed by CIVITAS LLC via Lago. Fees are invoiced in",
+    "  Invoicing is performed by CIVITAS GROUP LLC via Lago. Fees are invoiced in",
     "  advance per §4.2 of the Agreement; invoices are due net thirty (30) days.",
     "  No card processor is used; payment is by wire or ACH against the invoice.",
     "",

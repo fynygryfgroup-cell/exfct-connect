@@ -55,7 +55,7 @@ export function RiskIntelligenceTrapClient(props: {
     >
       <header className="border-b border-neutral-400 pb-8">
         <p className="text-[11px] uppercase tracking-[0.28em] text-neutral-600" style={{ fontFamily: mono }}>
-          Civitas LLC · RTFCT Vanguard disposition (internal telemetry — no third-party analytics)
+          Civitas Group LLC · RTFCT Vanguard disposition (internal telemetry — no third-party analytics)
         </p>
         <h1 className="mt-6 text-2xl font-normal tracking-wide text-neutral-950 md:text-[1.65rem]">
           Evidentiary gap analysis

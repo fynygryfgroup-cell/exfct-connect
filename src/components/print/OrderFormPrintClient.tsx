@@ -53,7 +53,7 @@ export function OrderFormPrintClient(): JSX.Element {
 
   return (
     <PrintLegalArticle
-      footerMeta="© CIVITAS LLC · RTFCT substrate procurement · Order Form v2.6 · Manual PDF generation template"
+      footerMeta="© CIVITAS GROUP LLC · RTFCT substrate procurement · Order Form v2.6 · Manual PDF generation template"
       metaLine="RTFCT substrate order form · version 2.6 · october 2026"
     >
       <h1 className="font-mono text-[13pt] font-semibold uppercase tracking-[0.06em] text-black">
@@ -63,14 +63,14 @@ export function OrderFormPrintClient(): JSX.Element {
       <p className="mt-4">
         This Order Form (&quot;Order Form&quot;) is entered into as of{" "}
         <input type="text" className={`${fieldClass} inline-block w-40 max-w-none print:w-40`} placeholder="[EFFECTIVE DATE]" /> (the
-        &quot;Effective Date&quot;) by and between CIVITAS LLC, a Delaware limited liability company (&quot;CIVITAS&quot;), and{" "}
+        &quot;Effective Date&quot;) by and between CIVITAS GROUP LLC, a Delaware limited liability company (&quot;CIVITAS&quot;), and{" "}
         <input type="text" className={`${fieldClass} mx-1 inline-block w-56 max-w-none`} placeholder="[CLIENT NAME]" /> , a{" "}
         <input type="text" className={`${fieldClass} mx-1 inline-block w-20 max-w-none`} placeholder="[STATE]" />{" "}
         <input type="text" className={`${fieldClass} mx-1 inline-block w-40 max-w-none`} placeholder="[ENTITY TYPE]" /> (
         &quot;Client&quot;).
       </p>
       <DocPBlock>
-        This Order Form is governed by the terms of the CIVITAS LLC Master Services Agreement (version 2.6 or later) executed
+        This Order Form is governed by the terms of the CIVITAS GROUP LLC Master Services Agreement (version 2.6 or later) executed
         between the parties (the &quot;MSA&quot;). Capitalized terms used but not defined herein shall have the meanings ascribed to
         them in the MSA.
       </DocPBlock>
@@ -121,7 +121,7 @@ export function OrderFormPrintClient(): JSX.Element {
       </DocPBlock>
 
       <div className="mt-6 border border-black p-3 font-mono text-[9pt] uppercase tracking-wide text-black">
-        <p className="font-semibold text-black">CIVITAS LLC</p>
+        <p className="font-semibold text-black">CIVITAS GROUP LLC</p>
         <p>Signature: ___________________</p>
         <p>Name: ______________________</p>
         <p>Title: _______________________</p>

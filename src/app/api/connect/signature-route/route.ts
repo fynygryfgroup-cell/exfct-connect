@@ -53,7 +53,7 @@ async function sendSignatureRouteEmail(input: {
         <p><strong>Company:</strong> ${escapeHtml(input.company)}</p>
         <p><strong>Tier:</strong> ${escapeHtml(input.tierName)}</p>
         <p><a href="${input.executionUrl}">Open secure MSA execution link</a></p>
-        <p style="color:#64748b;font-size:12px;">Requested by ${escapeHtml(input.requesterEmail)}. CIVITAS LLC is the contracting service entity.</p>
+        <p style="color:#64748b;font-size:12px;">Requested by ${escapeHtml(input.requesterEmail)}. CIVITAS GROUP LLC is the contracting service entity.</p>
       `,
       text: [
         `${input.requesterName} requested your legal review and execution of the RTFCT Connect MSA.`,

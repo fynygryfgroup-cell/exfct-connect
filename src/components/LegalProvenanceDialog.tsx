@@ -55,7 +55,7 @@ export function LegalProvenanceDialog(props: Props): JSX.Element {
                   Legal & Provenance
                 </p>
                 <div className="mt-5 space-y-2 font-mono text-[10px] uppercase tracking-institutional text-slate-400">
-                  <p>© 2026 CIVITAS LLC. All Rights Reserved.</p>
+                  <p>© 2026 CIVITAS GROUP LLC. All Rights Reserved.</p>
                   <p>A FYNYGRYF GROUP ECOSYSTEM Entity.</p>
                   <p>RTFCT is an evidentiary compliance substrate. Not a provider of legal counsel.</p>
                 </div>
