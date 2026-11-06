@@ -4,7 +4,7 @@ export function PrintLockupHeader(): JSX.Element {
       <div>
         <p className="font-mono text-[22pt] font-bold uppercase tracking-[0.08em] text-black">RTFCT</p>
         <p className="mt-1 font-mono text-[8pt] uppercase tracking-[0.14em] text-black">
-          Cryptographic Records | CIVITAS LLC
+          Cryptographic Records | CIVITAS GROUP LLC
         </p>
       </div>
       <div className="text-right font-mono text-[8pt] uppercase leading-snug tracking-wide text-black">

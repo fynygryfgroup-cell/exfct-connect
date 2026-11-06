@@ -13,7 +13,7 @@ export function OrderForm(props: OrderFormProps): JSX.Element {
     <div className="mx-auto max-w-4xl rounded-none border border-black bg-white p-12 text-black [&_a]:text-black [&_a]:underline">
       <header className="border-b border-black pb-6 font-mono">
         <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-black">
-          Cryptographic Records <span className="text-neutral-400">|</span> CIVITAS LLC
+          Cryptographic Records <span className="text-neutral-400">|</span> CIVITAS GROUP LLC
         </p>
         <h1 className="mt-8 text-lg font-semibold uppercase tracking-[0.12em] md:text-xl">RTFCT Substrate Order Form</h1>
       </header>
@@ -22,11 +22,11 @@ export function OrderForm(props: OrderFormProps): JSX.Element {
         <div className={`${serifBody} space-y-4`}>
           <p>
             This Order Form (&quot;Order Form&quot;) is entered into as of [EFFECTIVE DATE] (the &quot;Effective Date&quot;) by
-            and between CIVITAS LLC, a Delaware limited liability company (&quot;CIVITAS&quot;), and [CLIENT NAME], a [STATE]
+            and between CIVITAS GROUP LLC, a Delaware limited liability company (&quot;CIVITAS&quot;), and [CLIENT NAME], a [STATE]
             [ENTITY TYPE] (&quot;Client&quot;).
           </p>
           <p>
-            This Order Form is governed by the terms of the CIVITAS LLC Master Services Agreement (version 2.6 or later)
+            This Order Form is governed by the terms of the CIVITAS GROUP LLC Master Services Agreement (version 2.6 or later)
             executed between the parties (the &quot;MSA&quot;). Capitalized terms used but not defined herein shall have the
             meanings ascribed to them in the MSA.
           </p>
@@ -77,7 +77,7 @@ export function OrderForm(props: OrderFormProps): JSX.Element {
         </div>
 
         <section className="space-y-4 rounded-none border border-black bg-white p-6 font-mono">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-black">CIVITAS LLC</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-black">CIVITAS GROUP LLC</p>
           <div className="text-sm leading-relaxed text-black">
             <p>Signature: ___________________</p>
             <p>Name: ______________________</p>
@@ -115,7 +115,7 @@ routing_notes       Wet-ink counterpart signatures remain enforceable where elec
       </div>
 
       <footer className="mt-12 border-t border-black pt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-600">
-        © CIVITAS LLC · RTFCT substrate procurement reference · Order Form v2.6
+        © CIVITAS GROUP LLC · RTFCT substrate procurement reference · Order Form v2.6
       </footer>
     </div>
   );

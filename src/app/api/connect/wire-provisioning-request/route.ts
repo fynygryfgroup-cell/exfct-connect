@@ -35,7 +35,7 @@ async function sendWireIntakeConfirmation(input: {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return "dev_not_configured";
 
-  const subject = `CIVITAS LLC — Provisioning request ${input.requestId.slice(0, 8)}… (awaiting treasury)`;
+  const subject = `CIVITAS GROUP LLC — Provisioning request ${input.requestId.slice(0, 8)}… (awaiting treasury)`;
   const text = [
     "Provisioning request received. Treasury will follow with formal invoice and wire instructions.",
     "",
@@ -43,7 +43,7 @@ async function sendWireIntakeConfirmation(input: {
     `Entity: ${input.entityName}`,
     `Tier: ${input.tierName}`,
     "",
-    "This message confirms intake only. Do not remit funds until you receive CIVITAS LLC wire instructions on company letterhead.",
+    "This message confirms intake only. Do not remit funds until you receive CIVITAS GROUP LLC wire instructions on company letterhead.",
   ].join("\n");
 
   const html = `
@@ -56,7 +56,7 @@ async function sendWireIntakeConfirmation(input: {
       Tier: ${escapeHtml(input.tierName)}
     </p>
     <p style="font-family:IBM Plex Mono,monospace;font-size:11px;color:#355663;">
-      Wire instructions and invoice are issued separately by CIVITAS LLC treasury. Do not transfer funds until you receive those documents.
+      Wire instructions and invoice are issued separately by CIVITAS GROUP LLC treasury. Do not transfer funds until you receive those documents.
     </p>
     <p style="font-size:10px;color:#64748b;">${RTFCT_CONNECT_ENTITY}</p>
   `;
