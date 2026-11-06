@@ -1,5 +1,4 @@
 import { headers } from "next/headers";
-import Stripe from "stripe";
 import { connectAnnualCommitmentCents } from "@/lib/connect-intake";
 import { prisma } from "@/lib/prisma";
 import { getRtfctConnectTier, RTFCT_CONNECT_ENTITY, type RtfctConnectAdmin, type RtfctConnectTierId } from "@/lib/rtfct-connect-tiers";
@@ -416,12 +415,6 @@ export function getRequestIp(): string {
   const h = headers();
   const forwardedFor = h.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwardedFor || h.get("x-real-ip")?.trim() || "unknown";
-}
-
-export function getStripeClient(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!key) return null;
-  return new Stripe(key);
 }
 
 export function getWebClientBaseUrl(request: Request): string {
