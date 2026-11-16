@@ -16,7 +16,13 @@ export interface ResolvedOnboardingPlan {
   whiteLabel: boolean;
   /** Record + Clearance ("+") tier. */
   interceptor: boolean;
+  /** TRIBUNAL comes with the plan (Sovereign) rather than as an add-on. */
+  tribunalIncluded: boolean;
 }
+
+/** Bases the TRIBUNAL add-on can be bought on, and bases that include it. */
+const TRIBUNAL_ELIGIBLE = new Set<string>(["firm", "firm-plus", "enterprise", "enterprise-plus"]);
+const TRIBUNAL_INCLUDED = new Set<string>(["sovereign", "sovereign-plus", "sovereign-white-label"]);
 
 /** rtfct.net plan base -> Connect commercial tier. */
 const BASE_TO_TIER: Readonly<Record<string, RtfctConnectTierId>> = {
@@ -63,6 +69,7 @@ export function resolveOnboardingPlan(planCode: unknown): ResolvedOnboardingPlan
     connectTierId,
     whiteLabel: WHITE_LABEL.has(base),
     interceptor: base.endsWith("-plus"),
+    tribunalIncluded: TRIBUNAL_INCLUDED.has(base),
   };
 }
 
@@ -76,7 +83,7 @@ export function planDisplayName(plan: ResolvedOnboardingPlan): string {
   return `${base} — ${plan.interval === "yearly" ? "Yearly" : "Monthly"}`;
 }
 
-/** The TRIBUNAL add-on is sold on the same interval as its base plan. */
-export function resolveTribunalAddOn(code: unknown, interval: OnboardingInterval): string | null {
-  return code === `tribunal-${interval}` ? code : null;
+/** The TRIBUNAL add-on is sold on Firm and Enterprise plans, on the base plan's interval. */
+export function resolveTribunalAddOn(code: unknown, plan: Pick<ResolvedOnboardingPlan, "base" | "interval">): string | null {
+  return TRIBUNAL_ELIGIBLE.has(plan.base) && code === `tribunal-${plan.interval}` ? code : null;
 }

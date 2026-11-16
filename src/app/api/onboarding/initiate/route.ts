@@ -53,7 +53,7 @@ export async function POST(request: Request): Promise<Response> {
   const planName = str(body.planName) || plan?.planCode || "";
   const amountCents = typeof body.amountCents === "number" ? body.amountCents : NaN;
   const addons = Array.isArray(body.addons) ? (body.addons as { code?: unknown; amountCents?: unknown }[]) : [];
-  const tribunal = plan && addons[0] ? resolveTribunalAddOn(addons[0].code, plan.interval) : null;
+  const tribunal = plan && addons[0] ? resolveTribunalAddOn(addons[0].code, plan) : null;
   const tribunalCents = typeof addons[0]?.amountCents === "number" ? addons[0].amountCents : NaN;
   const addonsValid =
     addons.length === 0 || (addons.length === 1 && tribunal !== null && Number.isInteger(tribunalCents) && tribunalCents > 0);
