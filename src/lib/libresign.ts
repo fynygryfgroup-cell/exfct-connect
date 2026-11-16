@@ -110,7 +110,7 @@ export async function createSignatureRequest(
     const signRequestId =
       data.signers?.[0]?.signRequestId ?? (await fetchDocument(cfg, data.uuid))?.signers?.[0]?.signRequestId;
     if (!signRequestId) throw new Error("libresign_signer_missing");
-    await placeSignatureField(cfg, input, data.uuid, data.id, signRequestId, input.signatureBox);
+    await placeSignatureField(cfg, data.uuid, data.id, signRequestId, input.signatureBox);
   }
   return {
     fileId: data.id,
@@ -123,7 +123,6 @@ export async function createSignatureRequest(
 /** Put the signer's signature field on the document so the signing page has a place to sign. */
 async function placeSignatureField(
   cfg: LibreSignConfig,
-  input: CreateSignatureRequestInput,
   uuid: string,
   fileId: number,
   signRequestId: number,
@@ -132,14 +131,10 @@ async function placeSignatureField(
   const res = await fetch(`${apiBase(cfg)}/request-signature`, {
     method: "PATCH",
     headers: { ...authHeaders(cfg), "Content-Type": "application/json" },
+    // No `signers` here: resending the existing signer makes LibreSign email a
+    // "changes to a file" notice on top of the create email.
     body: JSON.stringify({
       uuid,
-      signers: [
-        {
-          identifyMethods: [{ method: "email", value: input.signerEmail }],
-          displayName: input.signerName,
-        },
-      ],
       visibleElements: [
         {
           elementId: 0,

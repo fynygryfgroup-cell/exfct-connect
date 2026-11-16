@@ -23,6 +23,7 @@ export async function POST(request: Request): Promise<Response> {
   const issued = await issueTenantKey(claim.tenantId);
   if (!issued.ok) {
     await reopenAccessClaim(hash);
+    await recordFunnelEvent({ dealId: claim.dealId, kind: "access_claim_failed", detail: { error: issued.error } });
     return NextResponse.json({ error: "issue_failed_retry" }, { status: 502, headers: NO_STORE });
   }
   await recordFunnelEvent({ dealId: claim.dealId, kind: "access_claimed", detail: { tenantId: claim.tenantId } });

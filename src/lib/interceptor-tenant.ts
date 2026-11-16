@@ -80,17 +80,26 @@ export async function ensureTenant(
 export async function issueTenantKey(tenantId: string): Promise<{ ok: true; key: string } | { ok: false; error: string }> {
   const cfg = config();
   if (!cfg) return { ok: false, error: "interceptor_not_configured" };
-  try {
-    const res = await fetch(`${cfg.url}/v1/rtfct/admin/tenants/${encodeURIComponent(tenantId)}/rotate`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${cfg.adminKey}` },
-    });
-    if (!res.ok) return { ok: false, error: `interceptor:${res.status}` };
-    const body = (await res.json()) as { key?: string };
-    return body.key ? { ok: true, key: body.key } : { ok: false, error: "interceptor:no_key" };
-  } catch (err) {
-    return { ok: false, error: `interceptor:${err instanceof Error ? err.message : "network"}` };
+  // One retry: a transient Worker or D1 failure should not cost the customer a click.
+  let last = "interceptor:network";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 750));
+    try {
+      const res = await fetch(`${cfg.url}/v1/rtfct/admin/tenants/${encodeURIComponent(tenantId)}/rotate`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${cfg.adminKey}` },
+      });
+      if (res.ok) {
+        const body = (await res.json()) as { key?: string };
+        return body.key ? { ok: true, key: body.key } : { ok: false, error: "interceptor:no_key" };
+      }
+      last = `interceptor:${res.status}`;
+      if (res.status < 500) break;
+    } catch (err) {
+      last = `interceptor:${err instanceof Error ? err.message : "network"}`;
+    }
   }
+  return { ok: false, error: last };
 }
 
 export function newClaimToken(): string {
