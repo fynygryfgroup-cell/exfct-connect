@@ -106,7 +106,7 @@ export default async function CheckoutSelectPage(props: {
         <p key={addon.base} className="mx-auto mt-16 max-w-xl text-center text-sm leading-7 text-bone/75">
           <span className="uppercase tracking-institutional text-bone">Add {addon.name}</span>{" "}
           {formatUsd(addon[interval].amount)}/{interval === "yearly" ? "yr" : "mo"}, billed separately. {addon.fit} Add it to
-          any plan at checkout.
+          any Firm or Enterprise plan at checkout. Included with Sovereign.
         </p>
       ))}
       <p className="mx-auto mt-16 max-w-xl text-center text-sm leading-7 text-bone/60">

@@ -17,10 +17,20 @@ describe("onboarding plans", () => {
     expect(resolveOnboardingPlan("unknown-yearly")).toBeNull();
   });
 
-  it("sells TRIBUNAL only as an add-on on the base plan's interval", () => {
-    expect(resolveTribunalAddOn("tribunal-yearly", "yearly")).toBe("tribunal-yearly");
-    expect(resolveTribunalAddOn("tribunal-monthly", "yearly")).toBeNull();
-    expect(resolveTribunalAddOn("practice-yearly", "yearly")).toBeNull();
+  it("sells TRIBUNAL as an add-on on Firm and Enterprise plans, on the base plan's interval", () => {
+    const firm = resolveOnboardingPlan("firm-plus-yearly")!;
+    expect(resolveTribunalAddOn("tribunal-yearly", firm)).toBe("tribunal-yearly");
+    expect(resolveTribunalAddOn("tribunal-monthly", firm)).toBeNull();
+    expect(resolveTribunalAddOn("practice-yearly", firm)).toBeNull();
+    expect(resolveTribunalAddOn("tribunal-monthly", resolveOnboardingPlan("enterprise-monthly")!)).toBe("tribunal-monthly");
+    expect(resolveTribunalAddOn("tribunal-yearly", resolveOnboardingPlan("practice-plus-yearly")!)).toBeNull();
+    expect(resolveTribunalAddOn("tribunal-yearly", resolveOnboardingPlan("sovereign-yearly")!)).toBeNull();
     expect(resolveOnboardingPlan("tribunal-yearly")).toBeNull();
+  });
+
+  it("includes TRIBUNAL with Sovereign plans only", () => {
+    expect(resolveOnboardingPlan("sovereign-monthly")?.tribunalIncluded).toBe(true);
+    expect(resolveOnboardingPlan("sovereign-plus-yearly")?.tribunalIncluded).toBe(true);
+    expect(resolveOnboardingPlan("firm-plus-monthly")?.tribunalIncluded).toBe(false);
   });
 });

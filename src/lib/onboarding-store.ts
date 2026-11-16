@@ -1,3 +1,4 @@
+import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 /**
  * Durable onboarding/deal state for the signature-gated funnel, persisted in
  * the same Cloudflare D1 as the rest of Connect. The state machine advances
@@ -318,11 +319,13 @@ export async function spendAccessClaim(
       AND interceptor_tenant_id IS NOT NULL
   `;
   if (!changed) return null;
-  const rows = await prisma.$queryRaw<{ id: string; interceptor_tenant_id: string; tribunal: string | null }[]>`
-    SELECT id, interceptor_tenant_id, tribunal FROM onboarding_deals WHERE access_claim_hash = ${claimHash} LIMIT 1
+  const rows = await prisma.$queryRaw<{ id: string; interceptor_tenant_id: string; tribunal: string | null; plan_code: string }[]>`
+    SELECT id, interceptor_tenant_id, tribunal, plan_code FROM onboarding_deals WHERE access_claim_hash = ${claimHash} LIMIT 1
   `;
   const row = rows[0];
-  return row ? { dealId: row.id, tenantId: row.interceptor_tenant_id, tribunal: Boolean(row.tribunal) } : null;
+  if (!row) return null;
+  const tribunal = Boolean(row.tribunal) || Boolean(resolveOnboardingPlan(row.plan_code)?.tribunalIncluded);
+  return { dealId: row.id, tenantId: row.interceptor_tenant_id, tribunal };
 }
 
 /** Re-opens a spent link when key issuance failed, so the client can retry. */

@@ -113,15 +113,17 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
 
-  // Only Clearance plans and the TRIBUNAL add-on get an Interceptor tenant. Idempotent,
+  // Only Clearance plans and TRIBUNAL (add-on or included) get an Interceptor tenant. Idempotent,
   // so it runs before the vault call and is safe to repeat on every retry.
   let tenantId: string | null = null;
-  if (resolveOnboardingPlan(deal.planCode)?.interceptor || deal.tribunal) {
+  const plan = resolveOnboardingPlan(deal.planCode);
+  const tribunal = Boolean(deal.tribunal) || Boolean(plan?.tribunalIncluded);
+  if (plan?.interceptor || tribunal) {
     const tenant = await ensureTenant(
       await tenantIdForDeal(deal.id, deal.company),
       deal.company,
       undefined,
-      Boolean(deal.tribunal),
+      tribunal,
     );
     if (!tenant.ok) {
       await recordStageError(deal, tenant.error, ...PROVISION_STATES);
