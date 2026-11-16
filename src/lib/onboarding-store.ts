@@ -42,6 +42,9 @@ export interface OnboardingDeal {
   provisionStatus: number | null;
   provisionResponse: string | null;
   interceptorTenantId: string | null;
+  /** TRIBUNAL add-on Lago plan code (tribunal-monthly / tribunal-yearly), or null. */
+  tribunal: string | null;
+  tribunalCents: number;
   accessClaimedAt: string | null;
   error: string | null;
   createdAt: string;
@@ -89,6 +92,8 @@ export async function ensureOnboardingTable(): Promise<void> {
   }
   for (const column of [
     "interceptor_tenant_id TEXT",
+    "tribunal TEXT",
+    "tribunalcents INTEGER",
     "access_claim_hash TEXT",
     "access_claim_expires TEXT",
     "access_claimed_at TEXT",
@@ -151,6 +156,8 @@ type DealRow = {
   provision_status: number | null;
   provision_response: string | null;
   interceptor_tenant_id?: string | null;
+  tribunal?: string | null;
+  tribunalcents?: number | null;
   access_claimed_at?: string | null;
   error: string | null;
   created_at: string;
@@ -185,6 +192,8 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
     provisionStatus: row.provision_status === null ? null : Number(row.provision_status),
     provisionResponse: row.provision_response,
     interceptorTenantId: row.interceptor_tenant_id ?? null,
+    tribunal: row.tribunal ?? null,
+    tribunalCents: Number(row.tribunalcents ?? 0),
     accessClaimedAt: row.access_claimed_at ?? null,
     error: row.error,
     createdAt: row.created_at,
@@ -203,6 +212,14 @@ export async function listAdvanceableDealIds(limit = 50): Promise<string[]> {
     LIMIT ${limit}
   `;
   return rows.map((row) => row.id);
+}
+
+/** Records the TRIBUNAL add-on chosen at checkout; billed as its own Lago subscription. */
+export async function setDealTribunal(id: string, planCode: string, amountCents: number): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals SET tribunal = ${planCode}, tribunalcents = ${amountCents}, updated_at = datetime('now')
+    WHERE id = ${id}
+  `;
 }
 
 export async function markSignaturePending(
@@ -290,7 +307,9 @@ export async function setAccessClaim(id: string, claimHash: string, expiresAt: s
 }
 
 /** Atomically spends a valid, unexpired link and returns the tenant it unlocks. */
-export async function spendAccessClaim(claimHash: string): Promise<{ dealId: string; tenantId: string } | null> {
+export async function spendAccessClaim(
+  claimHash: string,
+): Promise<{ dealId: string; tenantId: string; tribunal: boolean } | null> {
   await ensureOnboardingTable();
   const changed = await prisma.$executeRaw`
     UPDATE onboarding_deals SET access_claimed_at = datetime('now'), updated_at = datetime('now')
@@ -299,11 +318,11 @@ export async function spendAccessClaim(claimHash: string): Promise<{ dealId: str
       AND interceptor_tenant_id IS NOT NULL
   `;
   if (!changed) return null;
-  const rows = await prisma.$queryRaw<{ id: string; interceptor_tenant_id: string }[]>`
-    SELECT id, interceptor_tenant_id FROM onboarding_deals WHERE access_claim_hash = ${claimHash} LIMIT 1
+  const rows = await prisma.$queryRaw<{ id: string; interceptor_tenant_id: string; tribunal: string | null }[]>`
+    SELECT id, interceptor_tenant_id, tribunal FROM onboarding_deals WHERE access_claim_hash = ${claimHash} LIMIT 1
   `;
   const row = rows[0];
-  return row ? { dealId: row.id, tenantId: row.interceptor_tenant_id } : null;
+  return row ? { dealId: row.id, tenantId: row.interceptor_tenant_id, tribunal: Boolean(row.tribunal) } : null;
 }
 
 /** Re-opens a spent link when key issuance failed, so the client can retry. */

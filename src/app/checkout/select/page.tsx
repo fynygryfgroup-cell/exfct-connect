@@ -102,9 +102,16 @@ export default async function CheckoutSelectPage(props: {
         </p>
       }
 
+      {catalogue?.addons.map((addon) => (
+        <p key={addon.base} className="mx-auto mt-16 max-w-xl text-center text-sm leading-7 text-bone/75">
+          <span className="uppercase tracking-institutional text-bone">Add {addon.name}</span>{" "}
+          {formatUsd(addon[interval].amount)}/{interval === "yearly" ? "yr" : "mo"}, billed separately. {addon.fit} Add it to
+          any plan at checkout.
+        </p>
+      ))}
       <p className="mx-auto mt-16 max-w-xl text-center text-sm leading-7 text-bone/60">
-        Tribunal (agent-level governance) is in private preview, and white-label is by partner application. Request either
-        from{" "}
+        {catalogue?.addons.some((a) => a.base === "tribunal") ? "White-label is" : "Tribunal (agent-level governance) is in private preview, and white-label is"} by
+        partner application. Request {catalogue?.addons.some((a) => a.base === "tribunal") ? "it" : "either"} from{" "}
         <a className="text-accent-gold underline" href={`${rtfctSiteUrl()}/plans`}>
           rtfct.net/plans
         </a>

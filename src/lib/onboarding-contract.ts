@@ -17,6 +17,8 @@ export interface OrderFormInput {
   amountCents: number;
   interval: "monthly" | "yearly";
   whiteLabel: boolean;
+  /** Separately billed add-ons on the same interval, e.g. TRIBUNAL. */
+  addons?: { name: string; code: string; amountCents: number }[];
   createdAt: string;
 }
 
@@ -45,6 +47,10 @@ export function buildOrderFormText(input: OrderFormInput): string {
     "SUBSCRIPTION",
     `  Plan:     ${input.planName} (${input.planCode})`,
     `  Fees:     ${formatUsd(input.amountCents)} ${cadence}`,
+    ...(input.addons ?? []).flatMap((a) => [
+      `  Add-on:   ${a.name} (${a.code})`,
+      `            ${formatUsd(a.amountCents)} ${cadence}, billed as a separate subscription`,
+    ]),
     `  Term:     36-month relationship; billed via monthly invoice with wire`,
     "            instructions unless otherwise agreed in writing.",
     `  White-label distribution: ${input.whiteLabel ? "Yes" : "No"}`,

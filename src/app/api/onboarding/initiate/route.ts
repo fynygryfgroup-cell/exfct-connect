@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { bearerOk } from "@/lib/auth";
 import { recordFunnelEvent } from "@/lib/funnel";
-import { planDisplayName, resolveOnboardingPlan } from "@/lib/onboarding-plans";
+import { planDisplayName, resolveOnboardingPlan, resolveTribunalAddOn } from "@/lib/onboarding-plans";
 import { buildSignableContractPdf } from "@/lib/onboarding-contract";
 import { createSignatureRequest, libreSignConfig, notifySigners } from "@/lib/libresign";
 import { verifyLagoPlan } from "@/lib/lago";
-import { insertDeal, markSignaturePending, setDealError } from "@/lib/onboarding-store";
+import { insertDeal, markSignaturePending, setDealError, setDealTribunal } from "@/lib/onboarding-store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
 export const runtime = "edge";
@@ -19,6 +19,8 @@ type InitiateBody = {
   contactName?: unknown;
   contactEmail?: unknown;
   lead?: unknown;
+  /** At most one: the TRIBUNAL add-on, `{ code: "tribunal-<interval>", amountCents }`. */
+  addons?: unknown;
 };
 
 function str(value: unknown): string {
@@ -50,6 +52,11 @@ export async function POST(request: Request): Promise<Response> {
   const contactEmail = str(body.contactEmail).toLowerCase();
   const planName = str(body.planName) || plan?.planCode || "";
   const amountCents = typeof body.amountCents === "number" ? body.amountCents : NaN;
+  const addons = Array.isArray(body.addons) ? (body.addons as { code?: unknown; amountCents?: unknown }[]) : [];
+  const tribunal = plan && addons[0] ? resolveTribunalAddOn(addons[0].code, plan.interval) : null;
+  const tribunalCents = typeof addons[0]?.amountCents === "number" ? addons[0].amountCents : NaN;
+  const addonsValid =
+    addons.length === 0 || (addons.length === 1 && tribunal !== null && Number.isInteger(tribunalCents) && tribunalCents > 0);
 
   if (
     !plan ||
@@ -57,7 +64,8 @@ export async function POST(request: Request): Promise<Response> {
     !contactName ||
     !EMAIL.test(contactEmail) ||
     !Number.isInteger(amountCents) ||
-    amountCents <= 0
+    amountCents <= 0 ||
+    !addonsValid
   ) {
     await recordFunnelEvent({
       kind: "initiate_rejected",
@@ -95,6 +103,20 @@ export async function POST(request: Request): Promise<Response> {
     });
     return NextResponse.json({ error: billable.error }, { status: 409 });
   }
+  if (tribunal) {
+    const addonBillable = await verifyLagoPlan(tribunal, tribunalCents);
+    if (addonBillable.configured && !addonBillable.ok) {
+      await recordFunnelEvent({
+        kind: "initiate_rejected",
+        planCode: tribunal,
+        company,
+        contactEmail,
+        amountCents: tribunalCents,
+        detail: { reason: addonBillable.error },
+      });
+      return NextResponse.json({ error: addonBillable.error }, { status: 409 });
+    }
+  }
 
   const cfg = libreSignConfig();
   if (!cfg) {
@@ -128,6 +150,7 @@ export async function POST(request: Request): Promise<Response> {
     contactEmail,
     leadJson,
   });
+  if (tribunal) await setDealTribunal(dealId, tribunal, tribunalCents);
   await recordFunnelEvent({
     dealId,
     kind: "deal_created",
@@ -148,6 +171,7 @@ export async function POST(request: Request): Promise<Response> {
       amountCents,
       interval: plan.interval,
       whiteLabel: plan.whiteLabel,
+      addons: tribunal ? [{ name: "TRIBUNAL", code: tribunal, amountCents: tribunalCents }] : [],
       createdAt,
     });
     const ref = await createSignatureRequest(cfg, {

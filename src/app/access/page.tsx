@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Issued = { tenantId: string; key: string; baseUrl: string | null; mode: string };
+type Issued = { tenantId: string; key: string; baseUrl: string | null; mode: string; tribunal?: boolean };
 
 const ERRORS: Record<string, string> = {
   invalid_link: "This link is not valid. Check that you opened the full link from the email.",
@@ -38,6 +38,9 @@ export default function AccessPage(): JSX.Element {
   }
 
   const base = issued?.baseUrl ?? "https://rtfct-interceptor.civitasvault.workers.dev";
+  const tribunalExample = issued?.tribunal
+    ? `curl ${base}/v1/rtfct/tribunal/actions \\\n  -H "authorization: Bearer ${issued.key}" \\\n  -H "content-type: application/json" \\\n  -d '{"actions":[{"id":"first-action","run":"first-run","agent":"first-agent","step":1,"class":"tool","name":"lookup","status":"ok"}]}'`
+    : "";
   const example = issued
     ? `curl ${base}/v1/rtfct/evaluate \\\n  -H "authorization: Bearer ${issued.key}" \\\n  -H "content-type: application/json" \\\n  -d '{"subject":{"type":"service","id":"first-call"},"phase":"pre","segments":["Hello from ${issued.tenantId}"]}'`
     : "";
@@ -70,6 +73,15 @@ export default function AccessPage(): JSX.Element {
             <pre className="mt-6 overflow-x-auto border border-bone/30 p-4 text-sm text-bone">{issued.key}</pre>
             <h2 className="mt-10 text-xs font-medium uppercase tracking-institutional text-bone/60">Your first call</h2>
             <pre className="mt-4 overflow-x-auto border border-bone/20 p-4 text-xs leading-relaxed text-bone/80">{example}</pre>
+            {issued.tribunal ? (
+              <>
+                <h2 className="mt-10 text-xs font-medium uppercase tracking-institutional text-bone/60">TRIBUNAL: your first agent action</h2>
+                <p className="mt-4 text-sm leading-relaxed text-bone/80">
+                  The same key reports your agents&apos; tool, data, API and memory actions. Each one is sealed into Record with its causal chain. The RTFCT Python SDK does this in the background; this is the raw call it makes.
+                </p>
+                <pre className="mt-4 overflow-x-auto border border-bone/20 p-4 text-xs leading-relaxed text-bone/80">{tribunalExample}</pre>
+              </>
+            ) : null}
           </>
         )}
       </div>

@@ -19,6 +19,11 @@ describe("public plans", () => {
     const parsed = parsePublicPlans({ record: [plan("practice", 48000)], clearance: [plan("practice-plus", 83000)] });
     expect(parsed?.record[0]?.yearly.code).toBe("practice-yearly");
     expect(parsed?.clearance[0]?.monthly.amount).toBe(8300);
+    expect(parsed?.addons).toEqual([]);
+    const { clearance: _c, ...tribunal } = plan("tribunal", 12000);
+    void _c;
+    const priced = parsePublicPlans({ record: [plan("practice", 48000)], clearance: [], addons: [tribunal, { base: "bad" }] });
+    expect(priced?.addons.map((a) => a.monthly.code)).toEqual(["tribunal-monthly"]);
   });
 
   it("rejects malformed or empty catalogues", () => {

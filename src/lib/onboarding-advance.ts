@@ -1,5 +1,6 @@
 import { hmacSha256Hex } from "@/lib/edge-crypto";
 import { recordFunnelEvent } from "@/lib/funnel";
+import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { getSignatureStatus, libreSignConfig } from "@/lib/libresign";
 import { createLagoSubscription } from "@/lib/lago";
 import {
@@ -56,13 +57,25 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     await recordStageError(deal, `lago:${lago.error ?? "unknown"}`, "signature_complete");
     return;
   }
+  if (deal.tribunal) {
+    const addon = await createLagoSubscription(deal.tribunal, {
+      externalId: deal.id,
+      name: deal.company,
+      email: deal.contactEmail,
+    });
+    if (!addon.configured || !addon.ok) {
+      const why = addon.configured ? (addon.error ?? "unknown") : "not_configured";
+      await recordStageError(deal, `lago-tribunal:${why}`, "signature_complete");
+      return;
+    }
+  }
   await markInvoiceCreated(deal.id, lago.customerId, lago.subscriptionId);
   await notifyInvoiceCreated({
     dealId: deal.id,
     company: deal.company,
     planCode: deal.planCode,
     planName: deal.planName,
-    amountCents: deal.amountCents,
+    amountCents: deal.amountCents + deal.tribunalCents,
     contactEmail: deal.contactEmail,
   });
   await recordFunnelEvent({
@@ -100,15 +113,25 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
 
-  // Idempotent, so it runs before the vault call and is safe to repeat on every retry.
-  const tenant = await ensureTenant(await tenantIdForDeal(deal.id, deal.company), deal.company);
-  if (!tenant.ok) {
-    await recordStageError(deal, tenant.error, ...PROVISION_STATES);
-    return;
+  // Only Clearance plans and the TRIBUNAL add-on get an Interceptor tenant. Idempotent,
+  // so it runs before the vault call and is safe to repeat on every retry.
+  let tenantId: string | null = null;
+  if (resolveOnboardingPlan(deal.planCode)?.interceptor || deal.tribunal) {
+    const tenant = await ensureTenant(
+      await tenantIdForDeal(deal.id, deal.company),
+      deal.company,
+      undefined,
+      Boolean(deal.tribunal),
+    );
+    if (!tenant.ok) {
+      await recordStageError(deal, tenant.error, ...PROVISION_STATES);
+      return;
+    }
+    tenantId = tenant.tenantId;
+    if (deal.interceptorTenantId !== tenantId) await setInterceptorTenant(deal.id, tenantId);
+    const org = await orgByDomain(domain);
+    if (org && !org.interceptorTenantId) await setOrgTenant(org.id, tenantId);
   }
-  if (deal.interceptorTenantId !== tenant.tenantId) await setInterceptorTenant(deal.id, tenant.tenantId);
-  const org = await orgByDomain(domain);
-  if (org && !org.interceptorTenantId) await setOrgTenant(org.id, tenant.tenantId);
 
   const payload = {
     entity: RTFCT_CONNECT_ENTITY,
@@ -121,6 +144,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
       white_label: deal.whiteLabel,
       lago_customer_id: deal.lagoCustomerId,
       lago_subscription_id: deal.lagoSubscriptionId,
+      addons: deal.tribunal ? [{ plan_code: deal.tribunal, amount_cents: deal.tribunalCents }] : [],
     },
     admin: { name: deal.contactName, email: deal.contactEmail, company: deal.company },
     legal: { signer_name: deal.contactName, executed_at: deal.updatedAt, instrument: "MSA_V2_6_PLUS_ORDER_FORM" },
@@ -156,7 +180,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
   await markProvisioned(deal.id, status, responseText);
-  await sendAccessLink(deal, tenant.tenantId);
+  if (tenantId) await sendAccessLink(deal, tenantId);
   await recordFunnelEvent({
     dealId: deal.id,
     kind: "provisioned",

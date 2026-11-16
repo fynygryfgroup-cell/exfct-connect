@@ -14,7 +14,10 @@ export type PublicPlan = {
   monthly: PublicPlanPrice;
 };
 
-export type PublicPlanCatalogue = { record: PublicPlan[]; clearance: PublicPlan[] };
+/** Separately billed add-ons (TRIBUNAL); empty until priced on rtfct.net. */
+export type PublicAddOn = { base: string; name: string; fit: string; yearly: PublicPlanPrice; monthly: PublicPlanPrice };
+
+export type PublicPlanCatalogue = { record: PublicPlan[]; clearance: PublicPlan[]; addons: PublicAddOn[] };
 
 export type PlanInterval = "yearly" | "monthly";
 
@@ -39,11 +42,12 @@ function isPlan(value: unknown): value is PublicPlan {
 }
 
 export function parsePublicPlans(raw: unknown): PublicPlanCatalogue | null {
-  const body = raw as { record?: unknown; clearance?: unknown } | null;
+  const body = raw as { record?: unknown; clearance?: unknown; addons?: unknown } | null;
   if (!Array.isArray(body?.record) || !Array.isArray(body?.clearance)) return null;
   if (!body.record.every(isPlan) || !body.clearance.every(isPlan)) return null;
   if (body.record.length === 0) return null;
-  return { record: body.record, clearance: body.clearance };
+  const addons = Array.isArray(body.addons) ? (body.addons as PublicAddOn[]).filter((a) => isPlan({ ...a, clearance: false })) : [];
+  return { record: body.record, clearance: body.clearance, addons };
 }
 
 export async function fetchPublicPlans(): Promise<PublicPlanCatalogue | null> {
