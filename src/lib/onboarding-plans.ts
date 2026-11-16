@@ -75,3 +75,8 @@ export function planDisplayName(plan: ResolvedOnboardingPlan): string {
     .join(" ");
   return `${base} — ${plan.interval === "yearly" ? "Yearly" : "Monthly"}`;
 }
+
+/** The TRIBUNAL add-on is sold on the same interval as its base plan. */
+export function resolveTribunalAddOn(code: unknown, interval: OnboardingInterval): string | null {
+  return code === `tribunal-${interval}` ? code : null;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planDisplayName, resolveOnboardingPlan } from "@/lib/onboarding-plans";
+import { planDisplayName, resolveOnboardingPlan, resolveTribunalAddOn } from "@/lib/onboarding-plans";
 
 describe("onboarding plans", () => {
   it("resolves the 2026 catalogue (dash codes) onto Connect tiers", () => {
@@ -15,5 +15,12 @@ describe("onboarding plans", () => {
     expect(resolveOnboardingPlan("sovereign-white-label-yearly")?.whiteLabel).toBe(true);
     expect(resolveOnboardingPlan("sovereign-white-label-monthly")).toBeNull();
     expect(resolveOnboardingPlan("unknown-yearly")).toBeNull();
+  });
+
+  it("sells TRIBUNAL only as an add-on on the base plan's interval", () => {
+    expect(resolveTribunalAddOn("tribunal-yearly", "yearly")).toBe("tribunal-yearly");
+    expect(resolveTribunalAddOn("tribunal-monthly", "yearly")).toBeNull();
+    expect(resolveTribunalAddOn("practice-yearly", "yearly")).toBeNull();
+    expect(resolveOnboardingPlan("tribunal-yearly")).toBeNull();
   });
 });

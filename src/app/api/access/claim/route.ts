@@ -27,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   await recordFunnelEvent({ dealId: claim.dealId, kind: "access_claimed", detail: { tenantId: claim.tenantId } });
   return NextResponse.json(
-    { tenantId: claim.tenantId, key: issued.key, baseUrl: interceptorBaseUrl(), mode: "AUDIT" },
+    { tenantId: claim.tenantId, key: issued.key, baseUrl: interceptorBaseUrl(), mode: "AUDIT", tribunal: claim.tribunal },
     { headers: NO_STORE },
   );
 }

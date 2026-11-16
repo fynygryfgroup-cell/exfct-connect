@@ -40,18 +40,35 @@ export type TenantResult =
   | { ok: true; tenantId: string }
   | { ok: false; configured: boolean; error: string };
 
-/** Creates the tenant in AUDIT mode; an existing tenant with the same id counts as done. */
-export async function ensureTenant(tenantId: string, name: string, packs = INTERCEPTOR_DEFAULT_PACKS): Promise<TenantResult> {
+/**
+ * Creates the tenant in AUDIT mode; an existing tenant with the same id counts as done.
+ * `tribunal` enables the TRIBUNAL add-on routes, including on an existing tenant.
+ */
+export async function ensureTenant(
+  tenantId: string,
+  name: string,
+  packs = INTERCEPTOR_DEFAULT_PACKS,
+  tribunal = false,
+): Promise<TenantResult> {
   const cfg = config();
   if (!cfg) return { ok: false, configured: false, error: "interceptor_not_configured" };
   try {
     const res = await fetch(`${cfg.url}/v1/rtfct/admin/tenants`, {
       method: "POST",
       headers: { authorization: `Bearer ${cfg.adminKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ id: tenantId, name: name.slice(0, 120), packs, mode: "AUDIT" }),
+      body: JSON.stringify({ id: tenantId, name: name.slice(0, 120), packs, mode: "AUDIT", tribunal }),
     });
     // The 201 body carries a key; it is dropped here and a fresh one is issued at claim time.
     await res.body?.cancel();
+    if (res.status === 409 && tribunal) {
+      const on = await fetch(`${cfg.url}/v1/rtfct/admin/tenants/${encodeURIComponent(tenantId)}/tribunal-on`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${cfg.adminKey}`, "content-type": "application/json" },
+        body: "{}",
+      });
+      await on.body?.cancel();
+      if (!on.ok) return { ok: false, configured: true, error: `interceptor-tribunal:${on.status}` };
+    }
     if (res.status === 201 || res.status === 409) return { ok: true, tenantId };
     return { ok: false, configured: true, error: `interceptor:${res.status}` };
   } catch (err) {
