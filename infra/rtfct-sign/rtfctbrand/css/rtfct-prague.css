@@ -1,5 +1,6 @@
 /* rtfct.net Prague frame: obsidian ground, gold hairlines, white Montserrat.
-   The agreement pages and signature ink stay on white paper so they read and print as signed. */
+   The agreement PDF is black on white so it prints as signed; on screen its pages
+   and the signature ink are inverted to white on obsidian. */
 :root, body, [data-theme-light], [data-theme-dark], [data-themes], [data-theme-default] {
 	--color-main-background: #050505 !important;
 	--color-main-background-rgb: 5, 5, 5 !important;
@@ -78,11 +79,17 @@ a:not(.button-vue):not(.list-item__anchor) {
 .pages-container, .pdf-editor, .pdf-elements-root, .main-view {
 	background: #050505 !important;
 }
+.page-wrapper {
+	box-shadow: 0 0 0 1px #C9A227 !important;
+}
 .page-canvas, .page-canvas.shadow-outline {
-	background: #FFFFFF !important;
-	box-shadow: 0 0 0 1px #C9A227, 0 12px 40px rgba(0, 0, 0, .6) !important;
+	filter: invert(.98) hue-rotate(180deg);
+	box-shadow: none !important;
 	outline: none !important;
 	border: none !important;
+}
+@media print {
+	.page-canvas, .page-canvas.shadow-outline { filter: none; }
 }
 .page-footer, .page-footer span {
 	color: #A8A8A8 !important;
@@ -103,8 +110,9 @@ a:not(.button-vue):not(.list-item__anchor) {
 	border: none !important;
 }
 .app-sidebar img[src^="data:"], .app-sidebar img[src*="signature"], .signature-element img, .draw img {
-	background: #FFFFFF !important;
-	border: 1px solid #C9A227 !important;
+	background: transparent !important;
+	border: none !important;
+	filter: invert(1);
 }
 .modal-container, .modal-wrapper .modal-container {
 	background: #050505 !important;

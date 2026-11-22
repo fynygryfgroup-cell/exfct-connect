@@ -1,100 +1,117 @@
 /**
- * Minimal, dependency-free PDF writer for the Edge runtime.
+ * Signing-package PDF writer for the Edge runtime.
  *
- * LibreSign only needs a valid, flattened PDF to attach signatures to, so this
- * renders plain text into paginated Letter-size pages using the standard
- * Helvetica Type1 font (no font embedding, no external libraries). It is not a
- * general-purpose layout engine — it wraps text to a fixed column and paginates.
+ * Renders plain text into paginated Letter-size pages in embedded Montserrat,
+ * black on white so the signed copy prints cleanly. The signing page shows it
+ * inverted (white on obsidian) on screen only. Lines with no lowercase letters
+ * are section headers and use the medium weight.
  */
+import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
 
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
 const MARGIN = 54;
 const FONT_SIZE = 9;
 const LEADING = 12;
-const MAX_CHARS_PER_LINE = 95;
+const COLUMN_WIDTH = PAGE_WIDTH - MARGIN * 2;
 const LINES_PER_PAGE = Math.floor((PAGE_HEIGHT - MARGIN * 2) / LEADING);
+const INK = rgb(0.02, 0.02, 0.02);
 
-/** Escape the three characters that are special inside a PDF text string. */
-function escapePdfText(value: string): string {
-  return value.replace(/[\\()]/g, "\\$&");
+export interface PdfFonts {
+  regular: ArrayBuffer;
+  medium: ArrayBuffer;
 }
 
-/** Drop non-ASCII so the base 14 WinAnsi Helvetica encoding stays valid. */
-function toAscii(value: string): string {
-  return value.replace(/[^\x20-\x7E\n\r\t]/g, (ch) => {
-    if (ch === "\u2018" || ch === "\u2019") return "'";
-    if (ch === "\u201C" || ch === "\u201D") return '"';
-    if (ch === "\u2013" || ch === "\u2014") return "-";
-    return "";
-  });
+/** Montserrat is served with the invoice assets from Connect's own origin. */
+export async function loadPdfFonts(origin: string): Promise<PdfFonts> {
+  const load = async (name: string) => {
+    const r = await fetch(`${origin}/invoice-assets/${name}`);
+    if (!r.ok) throw new Error(`pdf_font_missing:${name}`);
+    return r.arrayBuffer();
+  };
+  const [regular, medium] = await Promise.all([load("Montserrat-Regular.ttf"), load("Montserrat-Medium.ttf")]);
+  return { regular, medium };
 }
 
-/** Greedy word-wrap a single paragraph to the fixed character column. */
-function wrapParagraph(paragraph: string): string[] {
-  const words = paragraph.split(/\s+/).filter(Boolean);
+function isHeader(line: string): boolean {
+  return /[A-Z]/.test(line) && !/[a-z]/.test(line);
+}
+
+/** Greedy word-wrap a single paragraph to the column width. */
+function wrapParagraph(paragraph: string, font: PDFFont): string[] {
+  const fits = (s: string) => font.widthOfTextAtSize(s, FONT_SIZE) <= COLUMN_WIDTH;
+  const indent = paragraph.match(/^\s*/)?.[0] ?? "";
+  const words = paragraph.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [""];
   const lines: string[] = [];
-  let current = "";
+  let current = indent;
   for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (candidate.length <= MAX_CHARS_PER_LINE) {
+    const candidate = current.trim() ? `${current} ${word}` : `${indent}${word}`;
+    if (fits(candidate)) {
       current = candidate;
-    } else {
-      if (current) lines.push(current);
-      if (word.length > MAX_CHARS_PER_LINE) {
-        // Hard-break an over-long token (e.g. a URL) across lines.
-        let rest = word;
-        while (rest.length > MAX_CHARS_PER_LINE) {
-          lines.push(rest.slice(0, MAX_CHARS_PER_LINE));
-          rest = rest.slice(MAX_CHARS_PER_LINE);
-        }
-        current = rest;
-      } else {
-        current = word;
-      }
+      continue;
     }
+    if (current.trim()) lines.push(current);
+    let rest = word;
+    // Hard-break an over-long token (e.g. a URL) across lines.
+    while (!fits(rest)) {
+      let cut = rest.length - 1;
+      while (cut > 1 && !fits(rest.slice(0, cut))) cut--;
+      lines.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    current = rest;
   }
-  if (current) lines.push(current);
+  if (current.trim()) lines.push(current);
   return lines;
 }
 
-/** Turn the full document text into wrapped lines, preserving blank lines. */
-function layoutLines(text: string): string[] {
-  const ascii = toAscii(text).replace(/\r\n/g, "\n").replace(/\t/g, "    ");
+function layoutLines(text: string, fonts: { regular: PDFFont; medium: PDFFont }): string[] {
   const out: string[] = [];
-  for (const paragraph of ascii.split("\n")) {
+  for (const paragraph of text.replace(/\r\n/g, "\n").replace(/\t/g, "    ").split("\n")) {
     if (paragraph.trim() === "") {
       out.push("");
       continue;
     }
-    for (const line of wrapParagraph(paragraph)) out.push(line);
+    out.push(...wrapParagraph(paragraph, isHeader(paragraph) ? fonts.medium : fonts.regular));
   }
   return out;
 }
 
-function paginate(lines: string[]): string[][] {
-  const pages: string[][] = [];
-  for (let i = 0; i < lines.length; i += LINES_PER_PAGE) {
-    pages.push(lines.slice(i, i + LINES_PER_PAGE));
+async function openDoc(fonts: PdfFonts) {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const regular = await doc.embedFont(fonts.regular, { subset: true });
+  const medium = await doc.embedFont(fonts.medium, { subset: true });
+  return { doc, regular, medium };
+}
+
+async function renderPages(
+  doc: PDFDocument,
+  lines: string[],
+  fonts: { regular: PDFFont; medium: PDFFont },
+): Promise<string> {
+  for (let i = 0; i < Math.max(lines.length, 1); i += LINES_PER_PAGE) {
+    const page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+    lines.slice(i, i + LINES_PER_PAGE).forEach((line, n) => {
+      if (!line) return;
+      page.drawText(line, {
+        x: MARGIN,
+        y: PAGE_HEIGHT - MARGIN - n * LEADING,
+        size: FONT_SIZE,
+        font: isHeader(line) ? fonts.medium : fonts.regular,
+        color: INK,
+      });
+    });
   }
-  return pages.length > 0 ? pages : [[""]];
+  return doc.saveAsBase64();
 }
 
-function contentStream(lines: string[]): string {
-  const startY = PAGE_HEIGHT - MARGIN;
-  const body = lines
-    .map((line) => `(${escapePdfText(line)}) Tj 0 -${LEADING} Td`)
-    .join("\n");
-  return `BT /F1 ${FONT_SIZE} Tf ${MARGIN} ${startY} Td ${LEADING} TL\n${body}\nET`;
-}
-
-/**
- * Render `text` into a valid PDF and return it base64-encoded. Cross-reference
- * offsets are tracked as bytes are appended so the table is always correct.
- */
-export function renderTextPdfBase64(text: string): string {
-  return renderPagesBase64(paginate(layoutLines(text)));
+/** Render `text` into a PDF and return it base64-encoded. */
+export async function renderTextPdfBase64(text: string, pdfFonts: PdfFonts): Promise<string> {
+  const { doc, ...fonts } = await openDoc(pdfFonts);
+  return renderPages(doc, layoutLines(text, fonts), fonts);
 }
 
 /** Where the signer's box sits, in PDF points measured from the page's top-left. */
@@ -115,11 +132,13 @@ const SIGNATURE_BOX_WIDTH = 240;
  * sits so the e-signature request can place a signature field on it. The block is
  * never split across pages.
  */
-export function renderSignablePdf(
+export async function renderSignablePdf(
   text: string,
+  pdfFonts: PdfFonts,
   label = "CLIENT SIGNATURE",
-): { pdfBase64: string; signatureBox: SignatureBox } {
-  const lines = layoutLines(text);
+): Promise<{ pdfBase64: string; signatureBox: SignatureBox }> {
+  const { doc, ...fonts } = await openDoc(pdfFonts);
+  const lines = layoutLines(text, fonts);
   const blockLines = SIGNATURE_BOX_LINES + 3;
   const used = lines.length % LINES_PER_PAGE;
   if (used !== 0 && LINES_PER_PAGE - used < blockLines) {
@@ -128,12 +147,12 @@ export function renderSignablePdf(
   lines.push("", label);
   const boxStart = lines.length;
   for (let i = 0; i < SIGNATURE_BOX_LINES; i++) lines.push("");
-  lines.push("Signed electronically via LibreSign.");
+  lines.push("Signed electronically through RTFCT.");
 
   const pageIndex = Math.floor(boxStart / LINES_PER_PAGE);
   const lineOnPage = boxStart % LINES_PER_PAGE;
   return {
-    pdfBase64: renderPagesBase64(paginate(lines)),
+    pdfBase64: await renderPages(doc, lines, fonts),
     signatureBox: {
       page: pageIndex + 1,
       left: MARGIN,
@@ -142,55 +161,4 @@ export function renderSignablePdf(
       height: SIGNATURE_BOX_LINES * LEADING,
     },
   };
-}
-
-function renderPagesBase64(pages: string[][]): string {
-
-  // Object numbering: 1 = Catalog, 2 = Pages, 3 = Font, then per page a Page
-  // object and its Contents object.
-  const pageObjNums: number[] = [];
-  const contentObjNums: number[] = [];
-  let next = 4;
-  for (let i = 0; i < pages.length; i++) {
-    pageObjNums.push(next++);
-    contentObjNums.push(next++);
-  }
-  const totalObjects = next - 1;
-
-  const objects: string[] = [];
-  objects[1] = `<< /Type /Catalog /Pages 2 0 R >>`;
-  objects[2] = `<< /Type /Pages /Kids [${pageObjNums
-    .map((n) => `${n} 0 R`)
-    .join(" ")}] /Count ${pages.length} >>`;
-  objects[3] = `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`;
-  for (let i = 0; i < pages.length; i++) {
-    const pageNum = pageObjNums[i] as number;
-    const contentNum = contentObjNums[i] as number;
-    objects[pageNum] =
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}] ` +
-      `/Resources << /Font << /F1 3 0 R >> >> /Contents ${contentNum} 0 R >>`;
-    const stream = contentStream(pages[i] as string[]);
-    objects[contentNum] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
-  }
-
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = new Array(totalObjects + 1).fill(0);
-  for (let num = 1; num <= totalObjects; num++) {
-    offsets[num] = pdf.length;
-    pdf += `${num} 0 obj\n${objects[num]}\nendobj\n`;
-  }
-
-  const xrefOffset = pdf.length;
-  pdf += `xref\n0 ${totalObjects + 1}\n`;
-  pdf += `0000000000 65535 f \n`;
-  for (let num = 1; num <= totalObjects; num++) {
-    pdf += `${String(offsets[num]).padStart(10, "0")} 00000 n \n`;
-  }
-  pdf += `trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\n`;
-  pdf += `startxref\n${xrefOffset}\n%%EOF`;
-
-  // Latin1 -> base64 (each char code is a single byte in this ASCII PDF).
-  let binary = "";
-  for (let i = 0; i < pdf.length; i++) binary += String.fromCharCode(pdf.charCodeAt(i) & 0xff);
-  return btoa(binary);
 }

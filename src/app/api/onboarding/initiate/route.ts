@@ -4,6 +4,7 @@ import { recordFunnelEvent } from "@/lib/funnel";
 import { planDisplayName, resolveOnboardingPlan, resolveTribunalAddOn } from "@/lib/onboarding-plans";
 import { buildSignableContractPdf } from "@/lib/onboarding-contract";
 import { createSignatureRequest, libreSignConfig } from "@/lib/libresign";
+import { loadPdfFonts } from "@/lib/pdf";
 import { verifyLagoPlan } from "@/lib/lago";
 import { insertDeal, markSignaturePending, setDealError, setDealTribunal } from "@/lib/onboarding-store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
@@ -161,7 +162,8 @@ export async function POST(request: Request): Promise<Response> {
   });
 
   try {
-    const { pdfBase64, signatureBox } = buildSignableContractPdf({
+    const fonts = await loadPdfFonts(new URL(request.url).origin);
+    const { pdfBase64, signatureBox } = await buildSignableContractPdf({
       dealId,
       company,
       contactName,
@@ -173,7 +175,7 @@ export async function POST(request: Request): Promise<Response> {
       whiteLabel: plan.whiteLabel,
       addons: tribunal ? [{ name: "TRIBUNAL", code: tribunal, amountCents: tribunalCents }] : [],
       createdAt,
-    });
+    }, fonts);
     const ref = await createSignatureRequest(cfg, {
       name: `RTFCT Agreement — ${company} (${planDisplayName(plan)})`,
       pdfBase64,
