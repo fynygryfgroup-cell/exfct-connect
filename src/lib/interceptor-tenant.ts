@@ -80,10 +80,12 @@ export async function ensureTenant(
 export async function issueTenantKey(tenantId: string): Promise<{ ok: true; key: string } | { ok: false; error: string }> {
   const cfg = config();
   if (!cfg) return { ok: false, error: "interceptor_not_configured" };
-  // One retry: a transient Worker or D1 failure should not cost the customer a click.
+  // The Interceptor's D1 sheds load for ~10 s windows; back off across one so a
+  // busy ledger does not cost the customer a click.
+  const waits = [0, 1500, 4000];
   let last = "interceptor:network";
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt) await new Promise((r) => setTimeout(r, 750));
+  for (let attempt = 0; attempt < waits.length; attempt++) {
+    if (waits[attempt]) await new Promise((r) => setTimeout(r, waits[attempt]));
     try {
       const res = await fetch(`${cfg.url}/v1/rtfct/admin/tenants/${encodeURIComponent(tenantId)}/rotate`, {
         method: "POST",
