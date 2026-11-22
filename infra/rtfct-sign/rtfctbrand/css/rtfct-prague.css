@@ -1,0 +1,113 @@
+/* rtfct.net Prague frame: obsidian ground, gold hairlines, white Montserrat.
+   The agreement pages and signature ink stay on white paper so they read and print as signed. */
+:root, body, [data-theme-light], [data-theme-dark], [data-themes], [data-theme-default] {
+	--color-main-background: #050505 !important;
+	--color-main-background-rgb: 5, 5, 5 !important;
+	--color-main-background-translucent: rgba(5, 5, 5, .97) !important;
+	--color-main-background-blur: rgba(5, 5, 5, .9) !important;
+	--color-main-text: #FFFFFF !important;
+	--color-text-maxcontrast: #A8A8A8 !important;
+	--color-text-light: #F0F0F0 !important;
+	--color-text-lighter: #A8A8A8 !important;
+	--color-background-hover: #1A1A1A !important;
+	--color-background-dark: #0A0A1A !important;
+	--color-background-darker: #0A0A1A !important;
+	--color-placeholder-light: #1A1A1A !important;
+	--color-placeholder-dark: #262626 !important;
+	--color-border: #1A1A1A !important;
+	--color-border-dark: #2A2A2A !important;
+	--color-border-maxcontrast: #6B6B6B !important;
+	--color-primary-element-light: #1F1A08 !important;
+	--color-primary-element-light-hover: #2A220A !important;
+	--color-primary-element-light-text: #C9A227 !important;
+	--color-loading-light: #1A1A1A !important;
+	--color-loading-dark: #C9A227 !important;
+	--color-scrollbar: #2A2A2A transparent !important;
+	--border-radius-element: 2px !important;
+	--border-radius-large: 2px !important;
+	--border-radius-container: 2px !important;
+	--border-radius-container-large: 2px !important;
+}
+html, body, #body-public, #content, #content-vue, #app-content, #app-content-vue,
+.app-content, .app-public, .app-sidebar, .app-sidebar-header, .app-sidebar-tabs, .container {
+	background: #050505 !important;
+	color: #FFFFFF !important;
+}
+#body-public #header, header#header {
+	background: #050505 !important;
+	border-bottom: 1px solid #C9A227 !important;
+}
+.app-sidebar {
+	border-left: 1px solid #C9A227 !important;
+}
+h1, h2, h3, .app-sidebar-header__mainname, .app-sidebar-header__maintitle {
+	color: #FFFFFF !important;
+	font-weight: 500 !important;
+	text-transform: uppercase;
+	letter-spacing: .12em;
+}
+h1::after, .app-sidebar-header__mainname::after {
+	content: '';
+	display: block;
+	width: 48px;
+	height: 1px;
+	margin-top: 10px;
+	background: #C9A227;
+}
+.button-vue, button {
+	text-transform: uppercase;
+	letter-spacing: .1em;
+	font-weight: 500 !important;
+}
+.button-vue--vue-primary, .button-vue--primary {
+	background: #C9A227 !important;
+	color: #050505 !important;
+	border: 1px solid #C9A227 !important;
+}
+.button-vue--vue-primary:hover, .button-vue--primary:hover {
+	background: #B08D1F !important;
+}
+.button-vue--vue-secondary, .button-vue--secondary, .button-vue--vue-tertiary, .button-vue--tertiary {
+	background: transparent !important;
+	color: #FFFFFF !important;
+	border: 1px solid #C9A227 !important;
+}
+a:not(.button-vue):not(.list-item__anchor) {
+	color: #C9A227 !important;
+}
+.pages-container, .pdf-editor, .pdf-elements-root, .main-view {
+	background: #050505 !important;
+}
+.page-canvas, .page-canvas.shadow-outline {
+	background: #FFFFFF !important;
+	box-shadow: 0 0 0 1px #C9A227, 0 12px 40px rgba(0, 0, 0, .6) !important;
+	outline: none !important;
+	border: none !important;
+}
+.page-footer, .page-footer span {
+	color: #A8A8A8 !important;
+}
+.signature-box {
+	background: rgba(201, 162, 39, .12) !important;
+	border-color: #C9A227 !important;
+	outline-color: #C9A227 !important;
+}
+.app-sidebar-header__mainname {
+	white-space: normal !important;
+	overflow: visible !important;
+	text-overflow: clip !important;
+	line-height: 1.35 !important;
+	font-size: 16px !important;
+}
+.button-vue--icon-only, .app-sidebar__close {
+	border: none !important;
+}
+.app-sidebar img[src^="data:"], .app-sidebar img[src*="signature"], .signature-element img, .draw img {
+	background: #FFFFFF !important;
+	border: 1px solid #C9A227 !important;
+}
+.modal-container, .modal-wrapper .modal-container {
+	background: #050505 !important;
+	color: #FFFFFF !important;
+	border: 1px solid #C9A227 !important;
+}

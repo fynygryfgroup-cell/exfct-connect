@@ -22,6 +22,7 @@ class Application extends App implements IBootstrap {
 
 	public function boot(IBootContext $context): void {
 		Util::addStyle(self::APP_ID, 'rtfct-brand');
+		Util::addStyle(self::APP_ID, 'rtfct-prague');
 		Util::addScript(self::APP_ID, 'rtfct-brand');
 	}
 }

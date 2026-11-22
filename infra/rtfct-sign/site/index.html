@@ -8,19 +8,19 @@
 @font-face { font-family: Montserrat; src: url(Montserrat-Regular.ttf); font-weight: 400; }
 @font-face { font-family: Montserrat; src: url(Montserrat-Medium.ttf); font-weight: 500; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0b0d; color: #f2f2f4; font-family: Montserrat, sans-serif; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #050505; color: #FFFFFF; font-family: Montserrat, sans-serif; }
 main { width: min(640px, 94vw); }
 h1 { font-weight: 500; font-size: 20px; letter-spacing: .12em; margin: 0 0 6px; }
-p { font-size: 14px; line-height: 1.5; color: #b9b9c0; margin: 0 0 18px; }
-.pad { position: relative; background: #fdfdfe; border-radius: 6px; height: 220px; touch-action: none; }
-canvas { width: 100%; height: 100%; display: block; border-radius: 6px; cursor: crosshair; }
-.line { position: absolute; left: 24px; right: 24px; bottom: 48px; border-bottom: 1px solid #c9a46a; pointer-events: none; }
-.saved { display: none; background: #fdfdfe; border-radius: 6px; height: 220px; align-items: center; justify-content: center; }
+p { font-size: 14px; line-height: 1.5; color: #A8A8A8; margin: 0 0 18px; }
+.pad { position: relative; background: #FFFFFF; border-radius: 2px; height: 220px; touch-action: none; }
+canvas { width: 100%; height: 100%; display: block; border-radius: 2px; cursor: crosshair; }
+.line { position: absolute; left: 24px; right: 24px; bottom: 48px; border-bottom: 1px solid #C9A227; pointer-events: none; }
+.saved { display: none; background: #FFFFFF; border-radius: 2px; height: 220px; align-items: center; justify-content: center; }
 .saved img { max-height: 180px; max-width: 90%; }
 .row { display: flex; gap: 12px; margin-top: 16px; }
-button { font: 500 13px Montserrat, sans-serif; letter-spacing: .1em; padding: 12px 18px; border-radius: 4px; border: 1px solid #c9a46a; cursor: pointer; }
-.primary { background: #c9a46a; color: #0b0b0d; flex: 1; }
-.ghost { background: transparent; color: #f2f2f4; }
+button { font: 500 13px Montserrat, sans-serif; letter-spacing: .1em; padding: 12px 18px; border-radius: 2px; border: 1px solid #C9A227; cursor: pointer; }
+.primary { background: #C9A227; color: #050505; flex: 1; }
+.ghost { background: transparent; color: #FFFFFF; }
 button:disabled { opacity: .45; cursor: default; }
 .err { color: #ff8a80; font-size: 13px; margin-top: 12px; min-height: 18px; }
 </style>
