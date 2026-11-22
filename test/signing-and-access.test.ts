@@ -22,24 +22,24 @@ describe("issueTenantKey", () => {
     return p;
   };
 
-  it("retries once after a transient 5xx and returns the second key", async () => {
+  it("retries after a transient 5xx and returns the second key", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(json({}, 503)).mockResolvedValueOnce(json({ key: "k2" }));
     vi.stubGlobal("fetch", fetchMock);
     expect(await run()).toEqual({ ok: true, key: "k2" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("retries once after a network error", async () => {
+  it("retries after a network error", async () => {
     const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("network")).mockResolvedValueOnce(json({ key: "k2" }));
     vi.stubGlobal("fetch", fetchMock);
     expect(await run()).toEqual({ ok: true, key: "k2" });
   });
 
-  it("gives up after two failures", async () => {
+  it("gives up after three failures", async () => {
     const fetchMock = vi.fn().mockResolvedValue(json({}, 500));
     vi.stubGlobal("fetch", fetchMock);
     expect(await run()).toEqual({ ok: false, error: "interceptor:500" });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("does not retry a 4xx", async () => {
