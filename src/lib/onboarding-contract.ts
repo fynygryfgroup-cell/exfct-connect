@@ -5,7 +5,7 @@
  * here (see msa-v26-master.ts); only the Order Form is generated per deal.
  */
 import { MSA_V26_MASTER_TEXT_EXCERPT } from "@/lib/legal/msa-v26-master";
-import { renderSignablePdf, renderTextPdfBase64, type SignatureBox } from "@/lib/pdf";
+import { renderSignablePdf, renderTextPdfBase64, type PdfFonts, type SignatureBox } from "@/lib/pdf";
 
 export interface OrderFormInput {
   dealId: string;
@@ -74,16 +74,16 @@ export function buildOrderFormText(input: OrderFormInput): string {
 }
 
 /** Full signing-package text (Order Form + MSA), rendered to a base64 PDF. */
-export function buildContractPdfBase64(input: OrderFormInput): string {
+export function buildContractPdfBase64(input: OrderFormInput, fonts: PdfFonts): Promise<string> {
   const text = `${buildOrderFormText(input)}\n${MSA_V26_MASTER_TEXT_EXCERPT}`;
-  return renderTextPdfBase64(text);
+  return renderTextPdfBase64(text, fonts);
 }
 
 /** Signing package with a client signature block and the box the signer signs in. */
-export function buildSignableContractPdf(input: OrderFormInput): {
-  pdfBase64: string;
-  signatureBox: SignatureBox;
-} {
+export function buildSignableContractPdf(
+  input: OrderFormInput,
+  fonts: PdfFonts,
+): Promise<{ pdfBase64: string; signatureBox: SignatureBox }> {
   const text = `${buildOrderFormText(input)}\n${MSA_V26_MASTER_TEXT_EXCERPT}`;
-  return renderSignablePdf(text, `CLIENT SIGNATURE - ${input.contactName}, ${input.company}`);
+  return renderSignablePdf(text, fonts, `CLIENT SIGNATURE - ${input.contactName}, ${input.company}`);
 }
