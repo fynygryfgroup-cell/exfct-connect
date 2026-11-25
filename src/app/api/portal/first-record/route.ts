@@ -1,29 +1,21 @@
 import { NextResponse } from "next/server";
-import { interceptorBaseUrl } from "@/lib/interceptor-tenant";
+import { latestRecords } from "@/lib/exporter";
 import { NO_STORE, portalMember } from "@/lib/portal-auth";
 
 export const runtime = "edge";
 
 /**
- * Proxies the tenant's `/v1/rtfct/records?limit=1` with the tenant key the
- * client supplies in `x-tenant-key`. Connect never stores that key (it is
- * issued once via the access link), so it is forwarded and discarded.
+ * Reports whether the org's tenant has sealed its first record. Reads the
+ * exporter's result-only projection with the server-held service key, so the
+ * client never pastes a tenant key into the portal.
  */
-export async function GET(request: Request): Promise<Response> {
+export async function GET(): Promise<Response> {
   const auth = await portalMember();
   if ("response" in auth) return auth.response;
-  if (!auth.member.clientOrg.interceptorTenantId) return NextResponse.json({ error: "no_tenant" }, { status: 404, headers: NO_STORE });
-  const base = interceptorBaseUrl();
-  if (!base) return NextResponse.json({ error: "interceptor_not_configured" }, { status: 503, headers: NO_STORE });
-  const key = request.headers.get("x-tenant-key")?.trim() ?? "";
-  if (!key) return NextResponse.json({ error: "tenant_key_required" }, { status: 400, headers: NO_STORE });
-  try {
-    const res = await fetch(`${base}/v1/rtfct/records?limit=1`, { headers: { authorization: `Bearer ${key}` } });
-    if (!res.ok) return NextResponse.json({ error: `interceptor:${res.status}` }, { status: 502, headers: NO_STORE });
-    const body = (await res.json()) as { records?: unknown[] } | unknown[];
-    const records = Array.isArray(body) ? body : (body.records ?? []);
-    return NextResponse.json({ ok: true, sealed: records.length > 0, record: records[0] ?? null }, { headers: NO_STORE });
-  } catch {
-    return NextResponse.json({ error: "interceptor_unreachable" }, { status: 502, headers: NO_STORE });
-  }
+  const tenant = auth.member.clientOrg.interceptorTenantId;
+  if (!tenant) return NextResponse.json({ error: "no_tenant" }, { status: 404, headers: NO_STORE });
+  const res = await latestRecords(tenant, 1);
+  if (!res.ok) return NextResponse.json({ error: res.error }, { status: res.status, headers: NO_STORE });
+  const record = res.body.records[0] ?? null;
+  return NextResponse.json({ ok: true, sealed: record !== null, record }, { headers: NO_STORE });
 }

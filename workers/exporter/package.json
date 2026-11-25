@@ -1,0 +1,17 @@
+{
+  "name": "rtfct-exporter",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Read-only Schedule E export service over the Interceptor ledger. Emits result-only projections; record bodies and chain internals never leave the tenant boundary.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "typescript": "5.9.3",
+    "vitest": "2.1.9",
+    "wrangler": "4.40.3"
+  }
+}
