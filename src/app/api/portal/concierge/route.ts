@@ -11,7 +11,10 @@ type Turn = { role: "user" | "assistant"; text: string };
 async function escalate(body: Record<string, unknown>): Promise<boolean> {
   const url = process.env.CONCIERGE_ESCALATION_WEBHOOK_URL?.trim();
   if (!url) return false;
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  const secret = process.env.CONCIERGE_ESCALATION_WEBHOOK_SECRET?.trim();
+  if (secret) headers["x-escalation-secret"] = secret;
+  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) }).catch(() => null);
   return Boolean(res?.ok);
 }
 
