@@ -8,7 +8,7 @@ import { PragueFrame } from "@/components/PragueFrame";
 import { CHECKOUT_LAST_STEP_KEY } from "@/lib/checkout-state";
 
 function isAcquisitionFunnel(pathname: string): boolean {
-  return pathname.startsWith("/checkout");
+  return pathname.startsWith("/checkout") || pathname.startsWith("/order") || /^\/legal\/[0-9a-f-]{36}$/.test(pathname);
 }
 
 function isSterileSandboxPath(pathname: string): boolean {
@@ -19,11 +19,17 @@ function isPrintRoute(pathname: string): boolean {
   return pathname.startsWith("/print/");
 }
 
+/** The client portal brings its own shell ((portal-shell)/layout.tsx). */
+function isPortalRoute(pathname: string): boolean {
+  return pathname === "/portal" || pathname.startsWith("/portal/");
+}
+
 export function SiteShell(props: { children: ReactNode }): JSX.Element {
   const pathname = usePathname();
   const sterile = isSterileSandboxPath(pathname);
   const printRoute = isPrintRoute(pathname);
   const acquisition = isAcquisitionFunnel(pathname);
+  const portal = isPortalRoute(pathname);
 
   useEffect(() => {
     if (sterile || printRoute) return;
@@ -31,6 +37,8 @@ export function SiteShell(props: { children: ReactNode }): JSX.Element {
       localStorage.setItem(CHECKOUT_LAST_STEP_KEY, pathname);
     }
   }, [sterile, printRoute, acquisition, pathname]);
+
+  if (portal) return <>{props.children}</>;
 
   if (sterile) {
     return (

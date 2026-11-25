@@ -24,7 +24,7 @@ export async function GET(request: Request): Promise<Response> {
     dealId: current.id,
     state: current.state,
     signUrl:
-      cfg && current.libresignSignRequestUuid && current.state === "signature_pending"
+      cfg && current.libresignSignRequestUuid && current.state === "schedules_assembled"
         ? signerUrl(cfg, current.libresignSignRequestUuid)
         : null,
     planCode: current.planCode,

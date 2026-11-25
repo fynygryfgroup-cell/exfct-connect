@@ -1,7 +1,18 @@
 import { hmacSha256Hex } from "@/lib/edge-crypto";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
-import { getSignatureStatus, libreSignConfig } from "@/lib/libresign";
+import { downloadSignedPdf, getSignatureStatus, libreSignConfig } from "@/lib/libresign";
+import { executedAgreementKey, putExecutedPacket, readR2AgreementsEnv } from "@/lib/agreements-r2";
+import { sha256HexFromArrayBuffer } from "@/lib/edge-crypto";
+import { PRICING_SCHEDULE_VERSION } from "@/lib/legal";
+import {
+  activateEngagement,
+  closeActionItemsForDeal,
+  ensureEngagementForDeal,
+  insertExecutedAgreement,
+  raiseActionItem,
+  setClientOrgTenant,
+} from "@/lib/portal-store";
 import { createLagoSubscription } from "@/lib/lago";
 import {
   claimTokenHash,
@@ -11,10 +22,14 @@ import {
 } from "@/lib/interceptor-tenant";
 import { notifyAccessReady, notifyInvoiceCreated } from "@/lib/notify";
 import {
-  markInvoiceCreated,
+  getDeal,
+  markLibresignExecuted,
+  markPaymentCaptured,
   markProvisioned,
-  markSignatureComplete,
+  markProvisioningPending,
   setAccessClaim,
+  setLagoInvoice,
+  type PaymentMethod,
   setInterceptorTenant,
   setDealError,
   type OnboardingDeal,
@@ -42,6 +57,93 @@ async function recordStageError(
   });
 }
 
+/**
+ * Seals the executed packet: signed PDF from LibreSign, SHA-256, R2 object, then
+ * the executed_agreements row; only then does the deal leave schedules_assembled.
+ */
+async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
+  const cfg = libreSignConfig();
+  const r2 = readR2AgreementsEnv();
+  const domain = tenantDomainFromEmail(deal.contactEmail);
+  if (!cfg || !deal.libresignUuid) return recordStageError(deal, "libresign_not_configured", "schedules_assembled");
+  if (!r2) return recordStageError(deal, "r2_agreements_not_configured", "schedules_assembled");
+  if (!domain) return recordStageError(deal, "unresolvable_tenant_domain", "schedules_assembled");
+  const pdf = await downloadSignedPdf(cfg, deal.libresignUuid);
+  if (!pdf.ok) return recordStageError(deal, pdf.error, "schedules_assembled");
+  const sha256 = await sha256HexFromArrayBuffer(pdf.bytes.slice().buffer);
+  const key = executedAgreementKey(deal.id, sha256);
+  try {
+    await putExecutedPacket(r2, key, pdf.bytes, sha256);
+  } catch {
+    return recordStageError(deal, "r2_put_failed", "schedules_assembled");
+  }
+  const { clientOrgId, engagementId } = await ensureEngagementForDeal({
+    dealId: deal.id,
+    company: deal.company,
+    domain,
+    signerEmail: deal.contactEmail,
+    planCode: deal.planCode,
+  });
+  await insertExecutedAgreement({
+    dealId: deal.id,
+    engagementId,
+    clientOrgId,
+    instrument: "MSA_V2_6_PLUS_ORDER_FORM",
+    schedules: deal.schedules,
+    pricingScheduleVersion: PRICING_SCHEDULE_VERSION,
+    libresignEnvelopeId: deal.libresignUuid,
+    libresignFileId: deal.libresignFileId,
+    r2Key: key,
+    sha256,
+    byteSize: pdf.bytes.byteLength,
+    signerName: deal.contactName,
+    signerEmail: deal.contactEmail,
+    executedAt: new Date().toISOString(),
+  });
+  await raiseActionItem({
+    clientOrgId,
+    engagementId,
+    dealId: deal.id,
+    kind: "payment-due",
+    title: "PAY FIRST INVOICE",
+    detail: "Provisioning starts once the first invoice is paid.",
+    assigneeRole: "OWNER",
+  });
+  await markLibresignExecuted(deal.id);
+  await recordFunnelEvent({
+    dealId: deal.id,
+    kind: "libresign_executed",
+    planCode: deal.planCode,
+    company: deal.company,
+    contactEmail: deal.contactEmail,
+    amountCents: deal.amountCents,
+    detail: { sha256, schedules: deal.schedules },
+  });
+}
+
+/**
+ * First payment received (Lago invoice webhook, Stripe webhook or operator
+ * mark-paid). Idempotent; when this call captured it, provisioning runs at once.
+ */
+export async function capturePayment(dealId: string, method: PaymentMethod, ref: string): Promise<boolean> {
+  const captured = await markPaymentCaptured(dealId, method, ref);
+  if (!captured) return false;
+  await closeActionItemsForDeal(dealId, "payment-due");
+  const deal = await getDeal(dealId);
+  if (!deal) return true;
+  await recordFunnelEvent({
+    dealId,
+    kind: "payment_captured",
+    planCode: deal.planCode,
+    company: deal.company,
+    contactEmail: deal.contactEmail,
+    amountCents: deal.amountCents,
+    detail: { method, ref },
+  });
+  await advance(deal);
+  return true;
+}
+
 /** Signature is the gate: Lago is only ever called from this transition. */
 async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
   const lago = await createLagoSubscription(deal.planCode, {
@@ -50,11 +152,11 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     email: deal.contactEmail,
   });
   if (!lago.configured) {
-    await recordStageError(deal, "lago_not_configured", "signature_complete");
+    await recordStageError(deal, "lago_not_configured", "libresign_executed");
     return;
   }
   if (!lago.ok || !lago.customerId || !lago.subscriptionId) {
-    await recordStageError(deal, `lago:${lago.error ?? "unknown"}`, "signature_complete");
+    await recordStageError(deal, `lago:${lago.error ?? "unknown"}`, "libresign_executed");
     return;
   }
   if (deal.tribunal) {
@@ -65,11 +167,11 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     });
     if (!addon.configured || !addon.ok) {
       const why = addon.configured ? (addon.error ?? "unknown") : "not_configured";
-      await recordStageError(deal, `lago-tribunal:${why}`, "signature_complete");
+      await recordStageError(deal, `lago-tribunal:${why}`, "libresign_executed");
       return;
     }
   }
-  await markInvoiceCreated(deal.id, lago.customerId, lago.subscriptionId);
+  await setLagoInvoice(deal.id, lago.customerId, lago.subscriptionId);
   await notifyInvoiceCreated({
     dealId: deal.id,
     company: deal.company,
@@ -89,11 +191,11 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
 }
 
 const PROVISION_STATES: [OnboardingState, OnboardingState] = [
-  "invoice_created",
+  "payment_captured",
   "provisioning_pending",
 ];
 
-/** Provisioning runs only after billing exists. Retries are safe: the */
+/** Provisioning runs only after the first payment is captured. Retries are safe: the */
 /** provisioner derives deterministic tenant ids from the same payload. */
 async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
   const webhookUrl = process.env.ATLAS1_PROVISION_WEBHOOK_URL?.trim();
@@ -182,6 +284,17 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
   await markProvisioned(deal.id, status, responseText);
+  const clientOrgId = `org-${domain}`;
+  if (tenantId) await setClientOrgTenant(clientOrgId, tenantId);
+  await activateEngagement(deal.id);
+  await raiseActionItem({
+    clientOrgId,
+    engagementId: `eng-${deal.id}`,
+    dealId: deal.id,
+    kind: "first-record",
+    title: "SEAL YOUR FIRST RECORD",
+    detail: "Send one request through your tenant to confirm the first record is sealed.",
+  });
   if (tenantId) await sendAccessLink(deal, tenantId);
   await recordFunnelEvent({
     dealId: deal.id,
@@ -221,28 +334,27 @@ export async function sendAccessLink(deal: OnboardingDeal, tenantId: string): Pr
  * skipped. Every transition is guarded on the expected prior state in SQL.
  */
 export async function advance(deal: OnboardingDeal): Promise<void> {
-  if (deal.state === "signature_pending") {
+  if (deal.state === "schedules_assembled") {
     const cfg = libreSignConfig();
-    if (!cfg || !deal.libresignUuid) return;
-    const status = await getSignatureStatus(cfg, deal.libresignUuid);
-    if (status.signed) {
-      await markSignatureComplete(deal.id);
-      await recordFunnelEvent({
-        dealId: deal.id,
-        kind: "signature_complete",
-        planCode: deal.planCode,
-        company: deal.company,
-        contactEmail: deal.contactEmail,
-        amountCents: deal.amountCents,
-      });
+    if (!cfg || !deal.libresignUuid) {
+      await recordStageError(deal, "libresign_not_configured", "schedules_assembled");
+      return;
     }
+    const status = await getSignatureStatus(cfg, deal.libresignUuid);
+    if (status.signed) await sealExecutedPacket(deal);
     return;
   }
-  if (deal.state === "signature_complete") {
-    await advanceToInvoice(deal);
+  if (deal.state === "libresign_executed") {
+    // Payment capture is event-driven (capturePayment); this stage only raises the invoice.
+    if (!deal.lagoSubscriptionId) await advanceToInvoice(deal);
     return;
   }
-  if (deal.state === "invoice_created") {
+  if (deal.state === "payment_captured") {
+    await markProvisioningPending(deal.id);
+    await advanceToProvisioned({ ...deal, state: "provisioning_pending" });
+    return;
+  }
+  if (deal.state === "provisioning_pending") {
     await advanceToProvisioned(deal);
   }
 }

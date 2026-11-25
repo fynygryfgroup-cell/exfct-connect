@@ -1,10 +1,19 @@
 /**
- * Assembles the customer-specific signing package: a per-deal Order Form
- * followed by the canonical CIVITAS GROUP LLC MSA v2.6 text, rendered to a single
+ * Assembles the customer-specific signing package: a per-deal Order Form, the
+ * canonical CIVITAS GROUP LLC MSA v2.6 text and the deal's legal schedules, rendered to a single
  * PDF for LibreSign. The MSA text is authoritative and must not be edited
  * here (see msa-v26-master.ts); only the Order Form is generated per deal.
  */
 import { MSA_V26_MASTER_TEXT_EXCERPT } from "@/lib/legal/msa-v26-master";
+import {
+  PRICING_SCHEDULE_NAME,
+  scheduleById,
+  selectSchedules,
+  STANDARD_RETENTION_DAYS,
+  type ScheduleId,
+} from "@/lib/legal";
+import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
+import { stripeConfigured } from "@/lib/stripe";
 import { renderSignablePdf, renderTextPdfBase64, type PdfFonts, type SignatureBox } from "@/lib/pdf";
 
 export interface OrderFormInput {
@@ -19,7 +28,41 @@ export interface OrderFormInput {
   whiteLabel: boolean;
   /** Separately billed add-ons on the same interval, e.g. TRIBUNAL. */
   addons?: { name: string; code: string; amountCents: number }[];
+  /** Order-configurator selections that pull riders into the packet. */
+  options?: DealOptions;
   createdAt: string;
+}
+
+export interface DealOptions {
+  bundle?: boolean;
+  forensic?: boolean;
+  dedicatedInfra?: boolean;
+  retentionDays?: number;
+}
+
+export function parseDealOptions(raw: unknown): DealOptions {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const days = typeof o.retentionDays === "number" && Number.isInteger(o.retentionDays) ? o.retentionDays : STANDARD_RETENTION_DAYS;
+  return {
+    bundle: o.bundle === true,
+    forensic: o.forensic === true,
+    dedicatedInfra: o.dedicatedInfra === true,
+    retentionDays: Math.min(Math.max(days, STANDARD_RETENTION_DAYS), 36500),
+  };
+}
+
+/** Schedules this deal's packet carries (MSA v2.6 + A + E + F always). */
+export function schedulesForDeal(input: Pick<OrderFormInput, "planCode" | "interval" | "addons" | "options">): ScheduleId[] {
+  const plan = resolveOnboardingPlan(input.planCode);
+  const options = input.options ?? {};
+  return selectSchedules({
+    interceptor: Boolean(plan?.interceptor),
+    tribunal: Boolean(plan?.tribunalIncluded) || (input.addons ?? []).some((a) => a.code.startsWith("tribunal-")),
+    annualOrBundle: input.interval === "yearly" || Boolean(options.bundle),
+    forensic: Boolean(options.forensic) || plan?.base === "forensic",
+    dedicatedInfra: Boolean(options.dedicatedInfra) || plan?.connectTierId === "dedicated_substrate",
+    retentionDays: options.retentionDays ?? STANDARD_RETENTION_DAYS,
+  });
 }
 
 function formatUsd(cents: number): string {
@@ -58,7 +101,17 @@ export function buildOrderFormText(input: OrderFormInput): string {
     "BILLING",
     "  Invoicing is performed by CIVITAS GROUP LLC via Lago. Fees are invoiced in",
     "  advance per §4.2 of the Agreement; invoices are due net thirty (30) days.",
-    "  No card processor is used; payment is by wire or ACH against the invoice.",
+    ...(stripeConfigured()
+      ? [
+          "  The first invoice may be paid by card or ACH debit through Stripe, or by",
+          "  wire or ACH credit against the invoice. Provisioning begins once the first",
+          "  payment is received.",
+        ]
+      : ["  No card processor is used; payment is by wire or ACH against the invoice."]),
+    `  Fees are those set for the plan above in the ${PRICING_SCHEDULE_NAME}.`,
+    "",
+    "SCHEDULES INCORPORATED",
+    ...schedulesForDeal(input).map((id) => `  ${scheduleById(id)?.title ?? id}`),
     "",
     "SIGNATURE",
     "  Execution of this document constitutes the last signature contemplated by",
@@ -73,17 +126,30 @@ export function buildOrderFormText(input: OrderFormInput): string {
   return lines.join("\n");
 }
 
-/** Full signing-package text (Order Form + MSA), rendered to a base64 PDF. */
+/** Order Form + MSA v2.6 + every selected schedule, in packet order. */
+export function buildPacketText(input: OrderFormInput): { text: string; schedules: ScheduleId[] } {
+  const schedules = schedulesForDeal(input);
+  const parts = [buildOrderFormText(input), MSA_V26_MASTER_TEXT_EXCERPT];
+  for (const id of schedules) {
+    const schedule = scheduleById(id);
+    if (schedule) parts.push(["", "-".repeat(76), schedule.title.toUpperCase(), "-".repeat(76), "", schedule.text].join("\n"));
+  }
+  return { text: parts.join("\n"), schedules };
+}
+
+/** Full signing-package text, rendered to a base64 PDF. */
 export function buildContractPdfBase64(input: OrderFormInput, fonts: PdfFonts): Promise<string> {
-  const text = `${buildOrderFormText(input)}\n${MSA_V26_MASTER_TEXT_EXCERPT}`;
-  return renderTextPdfBase64(text, fonts);
+  return renderTextPdfBase64(buildPacketText(input).text, fonts);
 }
 
 /** Signing package with a client signature block and the box the signer signs in. */
 export function buildSignableContractPdf(
   input: OrderFormInput,
   fonts: PdfFonts,
-): Promise<{ pdfBase64: string; signatureBox: SignatureBox }> {
-  const text = `${buildOrderFormText(input)}\n${MSA_V26_MASTER_TEXT_EXCERPT}`;
-  return renderSignablePdf(text, fonts, `CLIENT SIGNATURE - ${input.contactName}, ${input.company}`);
+): Promise<{ pdfBase64: string; signatureBox: SignatureBox; schedules: ScheduleId[] }> {
+  const { text, schedules } = buildPacketText(input);
+  return renderSignablePdf(text, fonts, `CLIENT SIGNATURE - ${input.contactName}, ${input.company}`).then((pdf) => ({
+    ...pdf,
+    schedules,
+  }));
 }
