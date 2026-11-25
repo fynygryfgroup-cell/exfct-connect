@@ -17,7 +17,8 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
   const [tribunal, setTribunal] = useState(false);
   const [forensic, setForensic] = useState(false);
   const [dedicatedInfra, setDedicatedInfra] = useState(false);
-  const [retentionDays, setRetentionDays] = useState(STANDARD_RETENTION_DAYS);
+  const [retentionInput, setRetentionInput] = useState(String(STANDARD_RETENTION_DAYS));
+  const retentionDays = Math.max(STANDARD_RETENTION_DAYS, Math.floor(Number(retentionInput)) || STANDARD_RETENTION_DAYS);
   const [company, setCompany] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -104,8 +105,9 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
               type="number"
               min={STANDARD_RETENTION_DAYS}
               step={365}
-              value={retentionDays}
-              onChange={(e) => setRetentionDays(Math.max(STANDARD_RETENTION_DAYS, Number(e.target.value) || STANDARD_RETENTION_DAYS))}
+              value={retentionInput}
+              onChange={(e) => setRetentionInput(e.target.value)}
+              onBlur={() => setRetentionInput(String(retentionDays))}
               className="mt-1 w-40 border border-bone/30 bg-transparent px-3 py-2 text-sm text-bone"
             />
           </label>
