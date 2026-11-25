@@ -12,6 +12,8 @@ $O theming:config disable-user-theming yes
 docker cp /opt/rtfct-cloud/rtfctbrand/img/rtfct-logo.svg rtfct-cloud-app:/tmp/rtfct-logo.svg
 $O theming:config logo /tmp/rtfct-logo.svg
 $O theming:config logoheader /tmp/rtfct-logo.svg
+docker cp /opt/rtfct-cloud/rtfctbrand/img/favicon.ico rtfct-cloud-app:/tmp/rtfct-favicon.ico
+$O theming:config favicon /tmp/rtfct-favicon.ico
 # PDF footer stamp and LibreSign mail subjects read RTFCT, not LibreSign.
 $O config:app:set libresign footer_signed_by --value "Signed electronically through RTFCT."
 $O config:app:set libresign footer_link_to_site --value "https://rtfct.net"
