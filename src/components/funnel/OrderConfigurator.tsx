@@ -8,6 +8,8 @@ import { formatUsd } from "@/lib/public-plans";
 const STANDARD_RETENTION_DAYS = 1095;
 
 /** Tier + Clearance + add-on configurator. Prices shown come from the public catalogue; the server re-resolves them. */
+const ORDER_FAILED = "Your order could not be placed. Try again, or contact sales@rtfct.net.";
+
 const ORDER_ERRORS: Record<string, string> = {
   corporate_email_required: "Use your company email address. Personal email domains cannot sign an order.",
   validation_failed: "Check the company, name and email fields, then try again.",
@@ -18,7 +20,6 @@ const ORDER_ERRORS: Record<string, string> = {
   signing_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
   signing_request_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
   signature_request_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
-  order_failed: "Your order could not be placed. Try again, or contact sales@rtfct.net.",
 };
 
 export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JSX.Element {
@@ -65,7 +66,7 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
     const body = (await res.json().catch(() => ({}))) as { dealId?: string; error?: string };
     setBusy(false);
     if (body.dealId && res.ok) router.push(`/legal/${body.dealId}`);
-    else setError(ORDER_ERRORS[body.error ?? ""] ?? ORDER_ERRORS.order_failed);
+    else setError(ORDER_ERRORS[body.error ?? ""] ?? ORDER_FAILED);
   }
 
   const box = "border border-bone/20 p-6";
