@@ -172,3 +172,52 @@ export async function verifyLagoWebhook(rawBody: string, signature: string | nul
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
   return diff === 0;
 }
+
+export const METER_CODES = { records: "record_requests", tokens: "token_ingestion" } as const;
+
+/** The two usage meters every RTFCT plan charges against. 422 means the metric already exists. */
+export async function ensureBillableMetrics(): Promise<{ ok: boolean; error?: string }> {
+  const cfg = lagoConfig();
+  if (!cfg) return { ok: false, error: "lago_not_configured" };
+  const metrics = [
+    { name: "Record requests", code: METER_CODES.records, aggregation_type: "count_agg" },
+    { name: "Token ingestion", code: METER_CODES.tokens, aggregation_type: "sum_agg", field_name: "tokens" },
+  ];
+  for (const metric of metrics) {
+    const res = await lagoPost(cfg, "/api/v1/billable_metrics", { billable_metric: metric });
+    if (!res.ok && res.status !== 422) return { ok: false, error: `metric:${metric.code}:${res.status}` };
+  }
+  return { ok: true };
+}
+
+/**
+ * Usage alerts at 80% (warning-80) and 150% (suspend-150) of each meter's
+ * included units, read from the plan's own charges. Lago posts
+ * `alert.triggered` to /api/lago/webhook; nothing here suspends anything.
+ */
+export async function ensureUsageAlerts(planCode: string, subscriptionId: string): Promise<{ ok: boolean; error?: string }> {
+  const cfg = lagoConfig();
+  if (!cfg) return { ok: false, error: "lago_not_configured" };
+  const planRes = await fetch(`${cfg.url}/api/v1/plans/${encodeURIComponent(planCode)}`, { headers: { Authorization: `Bearer ${cfg.key}` } });
+  if (!planRes.ok) return { ok: false, error: `plan:${planRes.status}` };
+  const plan = (await planRes.json()) as { plan?: { charges?: { billable_metric_code?: string; properties?: Record<string, unknown> }[] } };
+  for (const charge of plan.plan?.charges ?? []) {
+    const code = charge.billable_metric_code ?? "";
+    const included = includedUnits(charge.properties);
+    if (!included || !Object.values(METER_CODES).includes(code as never)) continue;
+    const res = await lagoPost(cfg, `/api/v1/subscriptions/${encodeURIComponent(subscriptionId)}/alerts`, {
+      alert: {
+        alert_type: "billable_metric_current_usage_units",
+        billable_metric_code: code,
+        code: `${code}-usage`,
+        name: `${code} usage`,
+        thresholds: [
+          { code: "warning-80", value: Math.round(included * 0.8) },
+          { code: "suspend-150", value: Math.round(included * 1.5) },
+        ],
+      },
+    });
+    if (!res.ok && res.status !== 422) return { ok: false, error: `alert:${code}:${res.status}` };
+  }
+  return { ok: true };
+}

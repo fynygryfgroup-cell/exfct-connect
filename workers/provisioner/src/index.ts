@@ -1,8 +1,10 @@
 /**
  * Sovereign RTFCT provisioner ("ATLAS1"), deployed to the CIVITAS LLC
- * Cloudflare account. Connect's `/api/provision` POSTs an HMAC-signed payload
- * here after MSA execution; this worker stands up the tenant's isolated R2
- * vault bucket and records it in the `rtfct-core` control-plane D1.
+ * Cloudflare account. Connect POSTs an HMAC-signed payload here once the
+ * agreement is executed and payment captured; this worker stands up the
+ * tenant's isolated D1 (`rtfct-tnt-*`) and WORM R2 vault bucket
+ * (`rtfct-vault-*`, bucket lock >= CONNECT_COMPLIANCE_RETENTION_DAYS) and
+ * records them in the `rtfct-core` control-plane D1.
  *
  * No Abacus, no third party — the tenant is created inside the sovereign
  * account using the account's own API token.
@@ -19,7 +21,7 @@ export interface Env {
   DB: D1Database;
   /** Shared secret; must equal Connect's ATLAS1_PROVISION_WEBHOOK_SECRET. */
   PROVISION_HMAC_SECRET: string;
-  /** CIVITAS LLC scoped API token, used only to create R2 buckets. */
+  /** CIVITAS LLC scoped API token: R2 bucket create + lock, D1 create + query. */
   CF_API_TOKEN: string;
   /** CIVITAS LLC account id. */
   CF_ACCOUNT_ID: string;
@@ -27,6 +29,8 @@ export interface Env {
   VAULT_PARENT?: string;
   /** Default jurisdiction when the payload carries none. Defaults to "US". */
   DEFAULT_JURISDICTION?: string;
+  /** WORM retention floor in days; defaults to 1095. */
+  CONNECT_COMPLIANCE_RETENTION_DAYS?: string;
 }
 
 const CF_API = "https://api.cloudflare.com/client/v4";
@@ -61,6 +65,66 @@ async function ensureBucket(env: Env, name: string): Promise<{ ok: true } | { ok
   return { ok: false, error: errors.map((e) => `${e.code}:${e.message}`).join(",") || `http_${res.status}` };
 }
 
+type Step<T = true> = { ok: true; value: T } | { ok: false; error: string };
+
+async function cfErrors(res: Response): Promise<string> {
+  const detail = (await res.json().catch(() => null)) as { errors?: Array<{ code?: number; message?: string }> } | null;
+  return (detail?.errors ?? []).map((e) => `${e.code}:${e.message}`).join(",") || `http_${res.status}`;
+}
+
+/** WORM lock: objects under every prefix cannot be deleted or overwritten before `days`. */
+async function ensureBucketLock(env: Env, bucket: string, days: number): Promise<Step> {
+  const res = await fetch(`${CF_API}/accounts/${env.CF_ACCOUNT_ID}/r2/buckets/${bucket}/lock`, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      rules: [
+        { id: "compliance-retention", enabled: true, prefix: "", condition: { type: "Age", maxAgeSeconds: days * 86400 } },
+      ],
+    }),
+  });
+  return res.ok ? { ok: true, value: true } : { ok: false, error: await cfErrors(res) };
+}
+
+/** Tenant ledger schema; IF NOT EXISTS keeps re-provisioning safe. */
+const TENANT_SCHEMA = `
+CREATE TABLE IF NOT EXISTS records (
+  record_id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  subject_type TEXT,
+  subject_id TEXT,
+  phase TEXT,
+  decision TEXT,
+  sha256 TEXT NOT NULL,
+  prev_sha256 TEXT,
+  r2_key TEXT
+);
+CREATE INDEX IF NOT EXISTS records_created ON records(created_at);
+CREATE TABLE IF NOT EXISTS tenant_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`;
+
+/** Per-tenant D1: found by name or created, then bootstrapped. Returns its uuid. */
+async function ensureTenantDb(env: Env, name: string, customerId: string, retentionDays: number): Promise<Step<string>> {
+  const headers = { authorization: `Bearer ${env.CF_API_TOKEN}`, "content-type": "application/json" };
+  const base = `${CF_API}/accounts/${env.CF_ACCOUNT_ID}/d1/database`;
+  let uuid: string | undefined;
+  const list = await fetch(`${base}?name=${encodeURIComponent(name)}`, { headers });
+  if (!list.ok) return { ok: false, error: `d1_list:${await cfErrors(list)}` };
+  uuid = ((await list.json()) as { result?: { name: string; uuid: string }[] }).result?.find((d) => d.name === name)?.uuid;
+  if (!uuid) {
+    const created = await fetch(base, { method: "POST", headers, body: JSON.stringify({ name }) });
+    if (!created.ok) return { ok: false, error: `d1_create:${await cfErrors(created)}` };
+    uuid = ((await created.json()) as { result?: { uuid?: string } }).result?.uuid;
+    if (!uuid) return { ok: false, error: "d1_create:no_uuid" };
+  }
+  const meta = `INSERT INTO tenant_meta (key, value) VALUES ('customer_id', ?1), ('retention_days', ?2)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value;`;
+  for (const [sql, params] of [[TENANT_SCHEMA, []], [meta, [customerId, String(retentionDays)]]] as const) {
+    const q = await fetch(`${base}/${uuid}/query`, { method: "POST", headers, body: JSON.stringify({ sql, params }) });
+    if (!q.ok) return { ok: false, error: `d1_bootstrap:${await cfErrors(q)}` };
+  }
+  return { ok: true, value: uuid };
+}
+
 async function handleProvision(request: Request, env: Env): Promise<Response> {
   if (!env.PROVISION_HMAC_SECRET) return json({ error: "provisioner_misconfigured" }, 500);
 
@@ -82,12 +146,17 @@ async function handleProvision(request: Request, env: Env): Promise<Response> {
   const parsed = parseProvisionPayload(decoded, {
     vaultParent: env.VAULT_PARENT ?? "civitas",
     defaultJurisdiction: env.DEFAULT_JURISDICTION ?? "US",
+    retentionFloorDays: Number(env.CONNECT_COMPLIANCE_RETENTION_DAYS) || undefined,
   });
   if (!parsed.ok) return json({ error: parsed.error }, 400);
   const t = parsed.value;
 
   const bucket = await ensureBucket(env, t.vaultBucket);
   if (!bucket.ok) return json({ error: "bucket_provision_failed", detail: bucket.error }, 502);
+  const lock = await ensureBucketLock(env, t.vaultBucket, t.retentionDays);
+  if (!lock.ok) return json({ error: "bucket_lock_failed", detail: lock.error }, 502);
+  const tenantDb = await ensureTenantDb(env, t.tenantDbName, t.customerId, t.retentionDays);
+  if (!tenantDb.ok) return json({ error: "tenant_db_provision_failed", detail: tenantDb.error }, 502);
 
   const now = Math.floor(Date.now() / 1000);
   const meterId = `meter-${t.customerId}-${billingPeriod()}`;
@@ -144,6 +213,8 @@ async function handleProvision(request: Request, env: Env): Promise<Response> {
       tier: t.coreTier,
       retention_class: t.retentionClass,
       vault_bucket: t.vaultBucket,
+      vault_lock_days: t.retentionDays,
+      tenant_db: { name: t.tenantDbName, id: tenantDb.value },
     },
   });
 }

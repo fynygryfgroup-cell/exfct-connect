@@ -134,3 +134,18 @@ describe("signature verification", () => {
     expect(await verifySignature(secret, raw, "deadbeef")).toBe(false);
   });
 });
+
+describe("tenant D1 + retention", () => {
+  it("names the tenant D1 rtfct-tnt-<slug>-001 within 64 chars", async () => {
+    const { tenantDbName } = await import("../src/provision");
+    expect(tenantDbName("acme")).toBe("rtfct-tnt-acme-001");
+    expect(tenantDbName("x".repeat(80)).length).toBe(64);
+  });
+  it("never retains less than 1095 days", async () => {
+    const { retentionDays } = await import("../src/provision");
+    expect(retentionDays(undefined)).toBe(1095);
+    expect(retentionDays(30)).toBe(1095);
+    expect(retentionDays(1825)).toBe(1825);
+    expect(retentionDays(undefined, 2000)).toBe(2000);
+  });
+});

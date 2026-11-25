@@ -3,7 +3,7 @@
 #   CLOUDFLARE_API_TOKEN=$CIVITAS_LLC_CLOUDFLARE_API_TOKEN npx wrangler deploy
 # Secrets (set via `wrangler secret put`, never committed):
 #   PROVISION_HMAC_SECRET  — must equal Connect's ATLAS1_PROVISION_WEBHOOK_SECRET
-#   CF_API_TOKEN           — CIVITAS LLC scoped token (R2 create); civitas-llc-cloudflare-api-token in the credentials manager
+#   CF_API_TOKEN           — CIVITAS LLC scoped token (R2 bucket create + lock, D1 create + query)
 name = "rtfct-provisioner"
 main = "src/index.ts"
 compatibility_date = "2024-09-23"
@@ -13,6 +13,7 @@ account_id = "a68c761a76c1510d93e855b68a989f9f"
 CF_ACCOUNT_ID = "a68c761a76c1510d93e855b68a989f9f"
 VAULT_PARENT = "civitas"
 DEFAULT_JURISDICTION = "US"
+CONNECT_COMPLIANCE_RETENTION_DAYS = "1095"
 
 # rtfct-core control-plane D1 (customers, tenant_storage_meter, ...).
 [[d1_databases]]
