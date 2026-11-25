@@ -110,3 +110,65 @@ export async function createLagoSubscription(
     return { configured: true, ok: false, error: err instanceof Error ? err.message : "network" };
   }
 }
+
+export type LagoMeter = { code: string; name: string; units: number; included: number | null };
+
+function includedUnits(properties: Record<string, unknown> | undefined): number | null {
+  if (!properties) return null;
+  const free = Number(properties.free_units ?? NaN);
+  if (Number.isFinite(free) && free > 0) return free;
+  const ranges = properties.graduated_ranges as { to_value?: unknown; flat_amount?: unknown; per_unit_amount?: unknown }[] | undefined;
+  const first = ranges?.[0];
+  if (first && first.to_value != null && Number(first.per_unit_amount ?? 0) === 0) return Number(first.to_value);
+  return null;
+}
+
+/**
+ * Current-period usage for a deal's subscription, with the included quantity
+ * read from the plan's own charge model (nothing hard-coded here).
+ */
+export async function currentLagoUsage(
+  externalCustomerId: string,
+  externalSubscriptionId: string,
+  planCode: string,
+): Promise<{ configured: false } | { configured: true; ok: false; error: string } | { configured: true; ok: true; meters: LagoMeter[] }> {
+  const cfg = lagoConfig();
+  if (!cfg) return { configured: false };
+  const headers = { Authorization: `Bearer ${cfg.key}` };
+  try {
+    const [usageRes, planRes] = await Promise.all([
+      fetch(
+        `${cfg.url}/api/v1/customers/${encodeURIComponent(externalCustomerId)}/current_usage?external_subscription_id=${encodeURIComponent(externalSubscriptionId)}`,
+        { headers },
+      ),
+      fetch(`${cfg.url}/api/v1/plans/${encodeURIComponent(planCode)}`, { headers }),
+    ]);
+    if (!usageRes.ok) return { configured: true, ok: false, error: `lago_usage:${usageRes.status}` };
+    const usage = (await usageRes.json()) as {
+      customer_usage?: { charges_usage?: { units?: string; billable_metric?: { code?: string; name?: string } }[] };
+    };
+    const plan = planRes.ok
+      ? ((await planRes.json()) as { plan?: { charges?: { billable_metric_code?: string; properties?: Record<string, unknown> }[] } })
+      : {};
+    const included = new Map((plan.plan?.charges ?? []).map((c) => [c.billable_metric_code ?? "", includedUnits(c.properties)]));
+    const meters = (usage.customer_usage?.charges_usage ?? []).map((c) => {
+      const code = c.billable_metric?.code ?? "";
+      return { code, name: c.billable_metric?.name ?? code, units: Number(c.units ?? 0), included: included.get(code) ?? null };
+    });
+    return { configured: true, ok: true, meters };
+  } catch {
+    return { configured: true, ok: false, error: "lago_unreachable" };
+  }
+}
+
+/** Lago HMAC webhooks: base64 HMAC-SHA256 of the raw body under the org's HMAC key. */
+export async function verifyLagoWebhook(rawBody: string, signature: string | null, hmacKey: string): Promise<boolean> {
+  if (!signature) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(hmacKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody)));
+  const expected = btoa(String.fromCharCode(...mac));
+  if (expected.length !== signature.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  return diff === 0;
+}

@@ -4,8 +4,13 @@ import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
  * the same Cloudflare D1 as the rest of Connect. The state machine advances
  * strictly forward:
  *
- *   lead_received -> signature_pending -> signature_complete
- *     -> invoice_created -> provisioning_pending -> provisioned
+ *   plan_configured -> schedules_assembled -> libresign_executed
+ *     -> payment_captured -> provisioning_pending -> provisioned
+ *
+ * schedules_assembled: packet (Order Form + MSA v2.6 + schedules) is out for
+ * LibreSign signature. libresign_executed: signed packet is sealed in R2 and the
+ * Lago invoice is raised. payment_captured: first payment received (Lago webhook,
+ * Stripe webhook or operator mark-paid).
  *
  * with `failed` reachable from any state. All writes are idempotent: repeated
  * status polls re-run the same transition without creating duplicate rows.
@@ -14,10 +19,10 @@ import { prisma } from "@/lib/prisma";
 import type { RtfctConnectTierId } from "@/lib/rtfct-connect-tiers";
 
 export type OnboardingState =
-  | "lead_received"
-  | "signature_pending"
-  | "signature_complete"
-  | "invoice_created"
+  | "plan_configured"
+  | "schedules_assembled"
+  | "libresign_executed"
+  | "payment_captured"
   | "provisioning_pending"
   | "provisioned"
   | "failed";
@@ -47,6 +52,13 @@ export interface OnboardingDeal {
   tribunal: string | null;
   tribunalCents: number;
   accessClaimedAt: string | null;
+  /** Order-configurator selections (DealOptions JSON). */
+  optionsJson: string;
+  /** Schedule ids attached to the signing packet. */
+  schedules: string[];
+  paymentMethod: string | null;
+  paymentRef: string | null;
+  paymentCapturedAt: string | null;
   error: string | null;
   createdAt: string;
   updatedAt: string;
@@ -66,7 +78,7 @@ export async function ensureOnboardingTable(): Promise<void> {
       contact_name TEXT NOT NULL,
       contact_email TEXT NOT NULL,
       lead_json TEXT NOT NULL DEFAULT '{}',
-      state TEXT NOT NULL DEFAULT 'lead_received',
+      state TEXT NOT NULL DEFAULT 'plan_configured',
       libresign_file_id INTEGER,
       libresign_uuid TEXT,
       libresign_sign_request_uuid TEXT,
@@ -99,6 +111,12 @@ export async function ensureOnboardingTable(): Promise<void> {
     "access_claim_expires TEXT",
     "access_claimed_at TEXT",
     "account_org_id TEXT",
+    // Normally added by migration 0011; kept here for lazily-created local tables.
+    "options_json TEXT NOT NULL DEFAULT '{}'",
+    "schedules_json TEXT NOT NULL DEFAULT '[]'",
+    "payment_method TEXT",
+    "payment_ref TEXT",
+    "payment_captured_at TEXT",
   ]) {
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE onboarding_deals ADD COLUMN ${column}`);
@@ -120,6 +138,7 @@ export interface InsertDealInput {
   contactName: string;
   contactEmail: string;
   leadJson: string;
+  optionsJson?: string;
 }
 
 export async function insertDeal(input: InsertDealInput): Promise<void> {
@@ -127,11 +146,12 @@ export async function insertDeal(input: InsertDealInput): Promise<void> {
   await prisma.$executeRaw`
     INSERT INTO onboarding_deals (
       id, plan_code, plan_name, amount_cents, interval, connect_tier_id, white_label,
-      company, contact_name, contact_email, lead_json, state
+      company, contact_name, contact_email, lead_json, options_json, state
     ) VALUES (
       ${input.id}, ${input.planCode}, ${input.planName}, ${input.amountCents}, ${input.interval},
       ${input.connectTierId}, ${input.whiteLabel ? 1 : 0},
-      ${input.company}, ${input.contactName}, ${input.contactEmail}, ${input.leadJson}, 'lead_received'
+      ${input.company}, ${input.contactName}, ${input.contactEmail}, ${input.leadJson},
+      ${input.optionsJson ?? "{}"}, 'plan_configured'
     )
   `;
 }
@@ -160,6 +180,11 @@ type DealRow = {
   tribunal?: string | null;
   tribunalcents?: number | null;
   access_claimed_at?: string | null;
+  options_json?: string | null;
+  schedules_json?: string | null;
+  payment_method?: string | null;
+  payment_ref?: string | null;
+  payment_captured_at?: string | null;
   error: string | null;
   created_at: string;
   updated_at: string;
@@ -196,10 +221,24 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
     tribunal: row.tribunal ?? null,
     tribunalCents: Number(row.tribunalcents ?? 0),
     accessClaimedAt: row.access_claimed_at ?? null,
+    optionsJson: row.options_json ?? "{}",
+    schedules: parseJsonArray(row.schedules_json),
+    paymentMethod: row.payment_method ?? null,
+    paymentRef: row.payment_ref ?? null,
+    paymentCapturedAt: row.payment_captured_at ?? null,
     error: row.error,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+function parseJsonArray(raw: string | null | undefined): string[] {
+  try {
+    const v = JSON.parse(raw ?? "[]");
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Recent deals that still have a stage to run, oldest-updated first. */
@@ -207,7 +246,7 @@ export async function listAdvanceableDealIds(limit = 50): Promise<string[]> {
   await ensureOnboardingTable();
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT id FROM onboarding_deals
-    WHERE state IN ('signature_pending', 'signature_complete', 'invoice_created', 'provisioning_pending')
+    WHERE state IN ('schedules_assembled', 'libresign_executed', 'payment_captured', 'provisioning_pending')
       AND created_at >= datetime('now', '-30 days')
     ORDER BY updated_at ASC
     LIMIT ${limit}
@@ -223,39 +262,65 @@ export async function setDealTribunal(id: string, planCode: string, amountCents:
   `;
 }
 
-export async function markSignaturePending(
+/** Packet assembled and sent to LibreSign; records which schedules it carries. */
+export async function markSchedulesAssembled(
   id: string,
   fileId: number,
   uuid: string,
   signRequestUuid: string | null,
+  schedules: readonly string[],
 ): Promise<void> {
   await prisma.$executeRaw`
     UPDATE onboarding_deals
-    SET state = 'signature_pending', libresign_file_id = ${fileId}, libresign_uuid = ${uuid},
-        libresign_sign_request_uuid = ${signRequestUuid},
+    SET state = 'schedules_assembled', libresign_file_id = ${fileId}, libresign_uuid = ${uuid},
+        libresign_sign_request_uuid = ${signRequestUuid}, schedules_json = ${JSON.stringify(schedules)},
         error = NULL, updated_at = datetime('now')
-    WHERE id = ${id}
+    WHERE id = ${id} AND state IN ('plan_configured', 'schedules_assembled')
   `;
 }
 
-export async function markSignatureComplete(id: string): Promise<void> {
+/** Signed packet sealed (executed_agreements row written first). */
+export async function markLibresignExecuted(id: string): Promise<void> {
   await prisma.$executeRaw`
     UPDATE onboarding_deals
-    SET state = 'signature_complete', error = NULL, updated_at = datetime('now')
-    WHERE id = ${id} AND state = 'signature_pending'
+    SET state = 'libresign_executed', error = NULL, updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'schedules_assembled'
   `;
 }
 
-export async function markInvoiceCreated(
-  id: string,
-  lagoCustomerId: string,
-  lagoSubscriptionId: string,
-): Promise<void> {
+/** Lago customer + subscription raised; the deal stays in libresign_executed awaiting payment. */
+export async function setLagoInvoice(id: string, lagoCustomerId: string, lagoSubscriptionId: string): Promise<void> {
   await prisma.$executeRaw`
     UPDATE onboarding_deals
-    SET state = 'invoice_created', lago_customer_id = ${lagoCustomerId},
-        lago_subscription_id = ${lagoSubscriptionId}, error = NULL, updated_at = datetime('now')
-    WHERE id = ${id} AND state = 'signature_complete'
+    SET lago_customer_id = ${lagoCustomerId}, lago_subscription_id = ${lagoSubscriptionId},
+        error = NULL, updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'libresign_executed'
+  `;
+}
+
+export type PaymentMethod = "lago" | "stripe" | "manual";
+
+/**
+ * First payment received. Only a signed deal can be captured; repeats (webhook
+ * retries, a second mark-paid) are no-ops. Returns true when this call captured it.
+ */
+export async function markPaymentCaptured(id: string, method: PaymentMethod, ref: string): Promise<boolean> {
+  await ensureOnboardingTable();
+  const changed = await prisma.$executeRaw`
+    UPDATE onboarding_deals
+    SET state = 'payment_captured', payment_method = ${method}, payment_ref = ${ref.slice(0, 200)},
+        payment_captured_at = datetime('now'), error = NULL, updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'libresign_executed'
+  `;
+  return Number(changed) > 0;
+}
+
+/** Provisioning claimed; a crash mid-call leaves the deal here for the sweep to retry. */
+export async function markProvisioningPending(id: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals
+    SET state = 'provisioning_pending', updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'payment_captured'
   `;
 }
 
@@ -268,7 +333,7 @@ export async function markProvisioned(
     UPDATE onboarding_deals
     SET state = 'provisioned', provision_status = ${status},
         provision_response = ${response.slice(0, 4000)}, error = NULL, updated_at = datetime('now')
-    WHERE id = ${id} AND state IN ('invoice_created', 'provisioning_pending')
+    WHERE id = ${id} AND state IN ('payment_captured', 'provisioning_pending')
   `;
 }
 
