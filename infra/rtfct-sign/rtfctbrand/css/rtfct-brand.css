@@ -38,7 +38,7 @@ a[href*="nextcloud.com"] {
 /* RTFCT lockup in place of the LibreSign logo. */
 img[src*="libresign"][src*="logo"],
 img[src*="libresign"][src*="Logo"] {
-	content: url('/custom_apps/rtfctbrand/img/rtfct-logo.svg');
+	content: url('/custom_apps/rtfctbrand/img/rtfct-wordmark.svg');
 	max-height: 96px;
 	width: auto;
 }
