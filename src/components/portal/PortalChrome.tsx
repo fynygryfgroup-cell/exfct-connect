@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { ConciergeDrawer } from "@/components/portal/ConciergeDrawer";
 
 type Me = { email: string; role: string; org: { name: string }; brand: { name?: string; logoUrl?: string; accent?: string } };
 
@@ -14,12 +15,11 @@ const RAIL = [
   { href: "/portal/slots/rtfct", label: "RTFCT" },
 ];
 
-/** Portal shell: brand manifest loader, left rail, concierge drawer placeholder. */
+/** Portal shell: brand manifest loader, left rail, engagement-scoped concierge drawer. */
 export function PortalChrome(props: { children: ReactNode }): JSX.Element {
   const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [concierge, setConcierge] = useState(false);
 
   useEffect(() => {
     void fetch("/api/portal/me", { cache: "no-store" })
@@ -63,22 +63,10 @@ export function PortalChrome(props: { children: ReactNode }): JSX.Element {
             );
           })}
         </ul>
-        <button type="button" onClick={() => setConcierge(true)} className="border-t border-bone/20 px-6 py-4 text-left text-xs uppercase tracking-institutional text-bone/60 hover:text-bone">
-          Concierge
-        </button>
+
       </nav>
       <main className="min-w-0 flex-1 p-8">{error && error !== "unauthenticated" ? <p className="text-sm text-bone/70">Portal unavailable — {error}</p> : props.children}</main>
-      {concierge ? (
-        <aside className="fixed inset-y-0 right-0 z-20 w-96 border-l border-bone/20 bg-obsidian p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-medium uppercase tracking-institutional text-bone/60">Concierge</h2>
-            <button type="button" onClick={() => setConcierge(false)} className="text-xs uppercase tracking-institutional text-bone/60 hover:text-bone">
-              Close
-            </button>
-          </div>
-          <p className="mt-6 text-sm text-bone/70">CONCIERGE IS NOT YET AVAILABLE. This drawer is a placeholder.</p>
-        </aside>
-      ) : null}
+      {me ? <ConciergeDrawer /> : null}
     </div>
   );
 }

@@ -87,6 +87,9 @@ export interface ParsedProvision {
   orgSlug: string;
   customerId: string;
   vaultBucket: string;
+  tenantDbName: string;
+  /** Requested WORM retention; never below the 1095-day compliance floor. */
+  retentionDays: number;
   jurisdiction: string;
   /** Ties the vault to the account being billed for it; null before billing. */
   lagoCustomerId: string | null;
@@ -125,6 +128,21 @@ export function vaultBucketName(parent: string, slug: string, ordinal = 1): stri
   return `${base}${clampedSlug}${tail}`;
 }
 
+/** Per-tenant D1 name: `rtfct-tnt-<slug>-NNN`, clamped to the 64-char D1 limit. */
+export function tenantDbName(slug: string, ordinal = 1): string {
+  const tail = `-${String(ordinal).padStart(3, "0")}`;
+  const base = "rtfct-tnt-";
+  return `${base}${slug.slice(0, Math.max(1, 64 - base.length - tail.length))}${tail}`;
+}
+
+export const COMPLIANCE_RETENTION_FLOOR_DAYS = 1095;
+
+/** Retention in days: the larger of the account floor and what the order bought. */
+export function retentionDays(requested: unknown, floor: number = COMPLIANCE_RETENTION_FLOOR_DAYS): number {
+  const n = typeof requested === "number" && Number.isInteger(requested) ? requested : 0;
+  return Math.max(floor, COMPLIANCE_RETENTION_FLOOR_DAYS, n);
+}
+
 export function customerId(slug: string, ordinal = 1): string {
   return `cust-${slug}-${String(ordinal).padStart(3, "0")}`;
 }
@@ -136,7 +154,7 @@ export function customerId(slug: string, ordinal = 1): string {
  */
 export function parseProvisionPayload(
   input: unknown,
-  opts: { vaultParent: string; defaultJurisdiction: string },
+  opts: { vaultParent: string; defaultJurisdiction: string; retentionFloorDays?: number | undefined },
 ): { ok: true; value: ParsedProvision } | { ok: false; error: string } {
   if (typeof input !== "object" || input === null) return { ok: false, error: "body_not_object" };
   const body = input as Record<string, unknown>;
@@ -183,6 +201,11 @@ export function parseProvisionPayload(
       orgSlug: slug,
       customerId: customerId(slug),
       vaultBucket: vaultBucketName(opts.vaultParent, slug),
+      tenantDbName: tenantDbName(slug),
+      retentionDays: retentionDays(
+        (body.compliance as { retention_days?: unknown } | undefined)?.retention_days,
+        opts.retentionFloorDays,
+      ),
       jurisdiction: opts.defaultJurisdiction || "US",
       lagoCustomerId,
     },

@@ -13,7 +13,9 @@ import {
   raiseActionItem,
   setClientOrgTenant,
 } from "@/lib/portal-store";
-import { createLagoSubscription } from "@/lib/lago";
+import { createLagoSubscription, ensureBillableMetrics, ensureUsageAlerts } from "@/lib/lago";
+import { recordProvisionedInfra, retentionDaysFromOptions } from "@/lib/portal-infra";
+import { seedEngagementKnowledge } from "@/lib/concierge/knowledge";
 import {
   claimTokenHash,
   ensureTenant,
@@ -171,6 +173,12 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
       return;
     }
   }
+  // Meters and 80% / 150% alerts are best-effort: a Lago without alerts must not block the invoice.
+  const metrics = await ensureBillableMetrics();
+  const alerts = metrics.ok ? await ensureUsageAlerts(deal.planCode, lago.subscriptionId) : metrics;
+  if (!alerts.ok) {
+    await recordFunnelEvent({ dealId: deal.id, kind: "usage_alerts_failed", planCode: deal.planCode, company: deal.company, contactEmail: deal.contactEmail, detail: { reason: alerts.error } });
+  }
   await setLagoInvoice(deal.id, lago.customerId, lago.subscriptionId);
   await notifyInvoiceCreated({
     dealId: deal.id,
@@ -237,6 +245,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     if (org && !org.interceptorTenantId) await setOrgTenant(org.id, tenantId);
   }
 
+  const retentionDays = retentionDaysFromOptions(deal.optionsJson);
   const payload = {
     entity: RTFCT_CONNECT_ENTITY,
     checkout_id: deal.id,
@@ -252,6 +261,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     },
     admin: { name: deal.contactName, email: deal.contactEmail, company: deal.company },
     legal: { signer_name: deal.contactName, executed_at: deal.updatedAt, instrument: "MSA_V2_6_PLUS_ORDER_FORM" },
+    compliance: { retention_days: retentionDays },
     connect: { domain, policy: {} },
   };
 
@@ -287,6 +297,16 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
   const clientOrgId = `org-${domain}`;
   if (tenantId) await setClientOrgTenant(clientOrgId, tenantId);
   await activateEngagement(deal.id);
+  await recordProvisionedInfra(deal.id, responseText, retentionDays);
+  await seedEngagementKnowledge({
+    clientOrgId,
+    engagementId: `eng-${deal.id}`,
+    dealId: deal.id,
+    planCode: deal.planCode,
+    interval: deal.interval,
+    schedules: deal.schedules,
+    retentionDays,
+  });
   await raiseActionItem({
     clientOrgId,
     engagementId: `eng-${deal.id}`,
