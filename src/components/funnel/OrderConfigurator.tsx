@@ -8,6 +8,19 @@ import { formatUsd } from "@/lib/public-plans";
 const STANDARD_RETENTION_DAYS = 1095;
 
 /** Tier + Clearance + add-on configurator. Prices shown come from the public catalogue; the server re-resolves them. */
+const ORDER_ERRORS: Record<string, string> = {
+  corporate_email_required: "Use your company email address. Personal email domains cannot sign an order.",
+  validation_failed: "Check the company, name and email fields, then try again.",
+  invalid_json: "Your order could not be read. Refresh the page and try again.",
+  catalogue_unavailable: "Pricing is briefly unavailable. Try again in a few minutes.",
+  schedules_not_final: "One of the agreement schedules for this order is still in review, so it cannot be signed yet. Contact sales@rtfct.net and we will send your packet as soon as it is final.",
+  signing_not_configured: "Online signing is offline right now. Your order was not placed. Contact sales@rtfct.net or try again later.",
+  signing_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
+  signing_request_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
+  signature_request_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
+  order_failed: "Your order could not be placed. Try again, or contact sales@rtfct.net.",
+};
+
 export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JSX.Element {
   const router = useRouter();
   const { catalogue } = props;
@@ -52,7 +65,7 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
     const body = (await res.json().catch(() => ({}))) as { dealId?: string; error?: string };
     setBusy(false);
     if (body.dealId && res.ok) router.push(`/legal/${body.dealId}`);
-    else setError(body.error ?? "order_failed");
+    else setError(ORDER_ERRORS[body.error ?? ""] ?? ORDER_ERRORS.order_failed);
   }
 
   const box = "border border-bone/20 p-6";
