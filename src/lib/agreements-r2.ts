@@ -15,16 +15,24 @@ export function executedAgreementKey(dealId: string, sha256: string): string {
   return `executed-agreements/${dealId}/${sha256}.pdf`;
 }
 
-export async function putExecutedPacket(cfg: R2PreFlightStagingEnv, key: string, bytes: Uint8Array, sha256: string): Promise<void> {
+export function clientExportKey(clientOrgId: string, sha256: string): string {
+  return `client-exports/${clientOrgId}/${sha256}.json`;
+}
+
+export async function putSealedObject(
+  cfg: R2PreFlightStagingEnv,
+  key: string,
+  bytes: Uint8Array,
+  sha256: string,
+  contentType: string,
+): Promise<void> {
   await createR2StagingS3Client(cfg).send(
-    new PutObjectCommand({
-      Bucket: cfg.bucket,
-      Key: key,
-      Body: bytes,
-      ContentType: "application/pdf",
-      Metadata: { sha256 },
-    }),
+    new PutObjectCommand({ Bucket: cfg.bucket, Key: key, Body: bytes, ContentType: contentType, Metadata: { sha256 } }),
   );
+}
+
+export async function putExecutedPacket(cfg: R2PreFlightStagingEnv, key: string, bytes: Uint8Array, sha256: string): Promise<void> {
+  await putSealedObject(cfg, key, bytes, sha256, "application/pdf");
 }
 
 export async function getExecutedPacket(cfg: R2PreFlightStagingEnv, key: string): Promise<Uint8Array | null> {

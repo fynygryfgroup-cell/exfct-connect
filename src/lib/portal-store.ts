@@ -299,3 +299,68 @@ export async function executedAgreementForDeal(dealId: string): Promise<Executed
   `;
   return rows[0] ? toAgreement(rows[0]) : null;
 }
+
+export type ClientExport = {
+  id: string;
+  reportType: string;
+  periodFrom: string;
+  periodTo: string;
+  status: "READY" | "FAILED";
+  error: string | null;
+  r2Key: string | null;
+  sha256: string | null;
+  byteSize: number | null;
+  recordCount: number | null;
+  truncated: boolean;
+  requestedBy: string;
+  createdAt: string;
+};
+
+/** Roles that may generate Schedule E exports; every member may download them. */
+export const EXPORT_ROLES: readonly MembershipRole[] = ["OWNER", "DECISION_MAKER", "ADMIN"];
+
+export async function insertClientExport(input: {
+  clientOrgId: string;
+  reportType: string;
+  periodFrom: string;
+  periodTo: string;
+  requestedBy: string;
+  ready?: { r2Key: string; sha256: string; byteSize: number; recordCount: number; truncated: boolean };
+  error?: string;
+}): Promise<string> {
+  const id = `exp-${crypto.randomUUID()}`;
+  const r = input.ready;
+  await prisma.$executeRaw`
+    INSERT INTO client_exports (
+      id, client_org_id, report_type, period_from, period_to, status, error,
+      r2_key, sha256, byte_size, record_count, truncated, requested_by
+    ) VALUES (
+      ${id}, ${input.clientOrgId}, ${input.reportType}, ${input.periodFrom}, ${input.periodTo},
+      ${r ? "READY" : "FAILED"}, ${r ? null : (input.error ?? "unknown_error")},
+      ${r?.r2Key ?? null}, ${r?.sha256 ?? null}, ${r?.byteSize ?? null}, ${r?.recordCount ?? null},
+      ${r?.truncated ? 1 : 0}, ${input.requestedBy}
+    )
+  `;
+  return id;
+}
+
+export async function listClientExports(clientOrgId: string): Promise<ClientExport[]> {
+  const rows = await prisma.$queryRaw<Record<string, string | number | null>[]>`
+    SELECT * FROM client_exports WHERE client_org_id = ${clientOrgId} ORDER BY created_at DESC, id DESC LIMIT 100
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    reportType: String(r.report_type),
+    periodFrom: String(r.period_from),
+    periodTo: String(r.period_to),
+    status: r.status === "READY" ? "READY" : "FAILED",
+    error: r.error === null ? null : String(r.error),
+    r2Key: r.r2_key === null ? null : String(r.r2_key),
+    sha256: r.sha256 === null ? null : String(r.sha256),
+    byteSize: r.byte_size === null ? null : Number(r.byte_size),
+    recordCount: r.record_count === null ? null : Number(r.record_count),
+    truncated: Number(r.truncated) === 1,
+    requestedBy: String(r.requested_by),
+    createdAt: String(r.created_at),
+  }));
+}

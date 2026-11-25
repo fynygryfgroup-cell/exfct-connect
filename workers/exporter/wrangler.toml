@@ -1,0 +1,19 @@
+# RTFCT exporter — read-only Schedule E export service, deployed beside the
+# Interceptor (civitasvault account) because it binds the Interceptor's ledger D1.
+# Deploy from this directory:
+#   CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN npx wrangler deploy
+# Secrets (set via `wrangler secret put`, never committed):
+#   EXPORT_KEY — must equal Connect's RTFCT_EXPORTER_KEY
+name = "rtfct-exporter"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+account_id = "90bd574cbe84d19abaf9823540c2a65f"
+
+[vars]
+MAX_ROWS = "10000"
+
+# Interceptor ledger. The exporter only ever issues SELECTs against it.
+[[d1_databases]]
+binding = "LEDGER"
+database_name = "rtfct-interceptor-ledger"
+database_id = "08431ed1-e006-4f26-882b-85392683c967"
