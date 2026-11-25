@@ -9,7 +9,7 @@ $O theming:config primary_color "#C9A227"
 $O theming:config background_color "#050505"
 $O theming:config background backgroundColor
 $O theming:config disable-user-theming yes
-docker cp /opt/rtfct-cloud/rtfctbrand/img/rtfct-logo.svg rtfct-cloud-app:/tmp/rtfct-logo.svg
+docker cp /opt/rtfct-cloud/rtfctbrand/img/rtfct-wordmark.svg rtfct-cloud-app:/tmp/rtfct-logo.svg
 $O theming:config logo /tmp/rtfct-logo.svg
 $O theming:config logoheader /tmp/rtfct-logo.svg
 docker cp /opt/rtfct-cloud/rtfctbrand/img/favicon.ico rtfct-cloud-app:/tmp/rtfct-favicon.ico
