@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * On a portal host, `/x` is served from `/portal/x`; account and API routes
  * pass through untouched. Hosts come from PORTAL_HOSTS (comma-separated).
  */
-const DEFAULT_PORTAL_HOSTS = "portal.fynygryf.com";
+const DEFAULT_PORTAL_HOSTS = "portal.rtfct.net";
 const PASS_THROUGH = /^\/(portal|api|account|access|_next|fonts|brand|favicon)/;
 
 export function middleware(request: NextRequest): NextResponse {
