@@ -1,6 +1,6 @@
 /**
  * End-to-end walk of one deal through every v1.0 state against a local D1
- * (migrations 0001-0011 applied by wrangler) with LibreSign, Lago, R2, Stripe
+ * (migrations 0001-0011 applied by wrangler) with LibreSign, R2, Stripe
  * and the provisioner unset. Each stage must stop and record its error.
  *
  *   D1_LOCAL_SQLITE=<path to miniflare .sqlite> pnpm vitest run test/onboarding-fail-closed.test.ts
@@ -99,7 +99,7 @@ describe.skipIf(!sqlite)("onboarding fails closed at every stage (local D1)", ()
     d = await state();
     await mod.adv.advance(d);
     d = await state();
-    expect(d).toMatchObject({ state: "libresign_executed", error: "lago_not_configured" });
+    expect(d).toMatchObject({ state: "libresign_executed", error: "stripe_not_configured" });
 
     // Payment capture (manual mark-paid), then provisioning runs and fails closed.
     expect(await mod.adv.capturePayment(dealId, "manual", "wire-123")).toBe(true);
@@ -113,9 +113,7 @@ describe.skipIf(!sqlite)("onboarding fails closed at every stage (local D1)", ()
 
   it("payment webhooks refuse when unconfigured", async () => {
     const stripe = await import("@/app/api/stripe/webhook/route");
-    const lago = await import("@/app/api/lago/webhook/route");
     const req = () => new Request("http://localhost/x", { method: "POST", body: "{}" });
     expect((await stripe.POST(req())).status).toBe(503);
-    expect((await lago.POST(req())).status).toBe(503);
   });
 });

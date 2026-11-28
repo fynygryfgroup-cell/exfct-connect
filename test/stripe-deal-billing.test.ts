@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OnboardingDeal } from "@/lib/onboarding-store";
+
+const prices: Record<string, { id: string; unit_amount: number; recurring: object | null }> = {
+  "firm-monthly": { id: "price_firm", unit_amount: 250000, recurring: { interval: "month" } },
+  "tribunal-monthly": { id: "price_trib", unit_amount: 50000, recurring: { interval: "month" } },
+};
+const stripe = vi.hoisted(() => ({
+  prices: { list: vi.fn() },
+  customers: { create: vi.fn() },
+  subscriptions: { create: vi.fn(), retrieve: vi.fn() },
+  invoices: { finalizeInvoice: vi.fn() },
+}));
+const dest = vi.hoisted(() => ({ destinationFor: vi.fn() }));
+vi.mock("@/lib/stripe", () => ({ getStripeClient: () => stripe, automaticTaxOn: () => false }));
+vi.mock("@/lib/stripe-connect", () => dest);
+
+const billing = await import("@/lib/stripe-deal-billing");
+
+const deal = { id: "deal-1", planCode: "firm-monthly", tribunal: "tribunal-monthly", company: "Acme", contactEmail: "cfo@acme.com" } as OnboardingDeal;
+
+describe("deal billing on Stripe", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    stripe.prices.list.mockImplementation(async ({ lookup_keys }: { lookup_keys: string[] }) => ({ data: prices[lookup_keys[0]!] ? [prices[lookup_keys[0]!]] : [] }));
+    stripe.customers.create.mockResolvedValue({ id: "cus_1" });
+    stripe.subscriptions.create.mockResolvedValue({ id: "sub_1" });
+    dest.destinationFor.mockResolvedValue({ ok: true, destination: "acct_rtfct" });
+  });
+
+  it("verifies the plan price against the rtfct.net amount", async () => {
+    expect(await billing.verifyStripePlan("firm-monthly", 250000)).toEqual({ configured: true, ok: true });
+    expect(await billing.verifyStripePlan("firm-monthly", 1)).toMatchObject({ ok: false, error: "plan_price_mismatch" });
+    expect(await billing.verifyStripePlan("missing", 1)).toMatchObject({ ok: false, error: "plan_not_billable" });
+  });
+
+  it("creates one net-30 subscription with the add-on, routed to rtfct, idempotent on the deal id", async () => {
+    expect(await billing.createDealSubscription(deal)).toEqual({ configured: true, ok: true, customerId: "cus_1", subscriptionId: "sub_1" });
+    expect(stripe.customers.create.mock.calls[0]![1]).toEqual({ idempotencyKey: "deal-deal-1-customer" });
+    const [params, opts] = stripe.subscriptions.create.mock.calls[0]!;
+    expect(opts).toEqual({ idempotencyKey: "deal-deal-1-subscription" });
+    expect(params).toMatchObject({
+      customer: "cus_1",
+      items: [{ price: "price_firm" }, { price: "price_trib" }],
+      collection_method: "send_invoice",
+      days_until_due: 30,
+      metadata: { deal_id: "deal-1", entity: "rtfct", plan_code: "firm-monthly" },
+      transfer_data: { destination: "acct_rtfct" },
+    });
+  });
+
+  it("fails closed before touching Stripe objects when rtfct cannot receive transfers", async () => {
+    dest.destinationFor.mockResolvedValue({ ok: false, error: "entity_not_onboarded" });
+    expect(await billing.createDealSubscription(deal)).toEqual({ configured: true, ok: false, error: "entity_not_onboarded" });
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+  });
+
+  it("finalizes a draft first invoice and returns its hosted page", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue({ latest_invoice: { id: "in_1", status: "draft" } });
+    stripe.invoices.finalizeInvoice.mockResolvedValue({ id: "in_1", status: "open", hosted_invoice_url: "https://invoice.stripe.com/i/x" });
+    expect(await billing.dealInvoiceUrl("sub_1")).toEqual({ ok: true, url: "https://invoice.stripe.com/i/x" });
+  });
+});

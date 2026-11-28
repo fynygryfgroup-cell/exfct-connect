@@ -37,12 +37,27 @@ digital publication `txcd_10302000`, digital periodical subscription `txcd_10303
 
 - Stripe Tax: set the head office (Settings > Tax) and add registrations; until then keep
   `STRIPE_AUTOMATIC_TAX=0` or Checkout/invoices with tax will be rejected.
-- Billing source of truth: recurring billing is still Lago (`advanceToInvoice()`), and the
-  Lago VM is down. Pick one: move deal subscriptions to `subscriptionCheckout()` and retire
-  the Lago calls, or keep Stripe to first-payment capture only. Do not run both.
+- Onboard `rtfct` (CIVITAS GROUP LLC) first: signed deals fail closed with
+  `stripe:entity_not_onboarded` until its transfers capability is `active`, and the sweep
+  retries them.
 - Onboard each subsidiary (`POST /api/stripe/connect/accounts` with the operator Bearer
   token, open `onboardingUrl`); charges for an entity fail closed with
   `entity_not_onboarded` / `entity_transfers_<status>` until transfers are `active`.
-- Run `node scripts/stripe-sync-catalog.mjs` with the live key, then apply D1 migration
-  `0014-stripe-billing.sql` remotely.
+- Run `node scripts/stripe-sync-catalog.mjs` with the live key, then apply D1 migrations
+  `0014-stripe-billing.sql` and `0015-deal-stripe-billing.sql` remotely.
 - Optional platform fee: `STRIPE_PLATFORM_FEE_PERCENT`.
+
+## DEAL BILLING (REPLACES LAGO)
+
+Stripe is the only billing system; Lago is retired.
+
+- `onboarding-initiate`: `verifyStripePlan()` checks the plan's Price (lookup key = plan code)
+  exists and matches the rtfct.net amount before the contract goes out.
+- `advanceToInvoice()`: after signature, `createDealSubscription()` creates the Customer and one
+  subscription (plan + TRIBUNAL add-on), `send_invoice`, net 30, card / ACH debit / bank
+  transfer, destination charge to `rtfct`. Idempotency keys come from the deal id.
+- `/api/stripe/checkout` returns the first invoice's hosted page (no separate one-off charge).
+- `invoice.paid` with `deal_id` (invoice or subscription metadata) calls `capturePayment()`.
+- Deals already invoiced in Lago are never re-billed; settle them with operator mark-paid.
+- Not migrated: usage meters and 80% / 150% alerts (`/api/portal/meters` returns
+  `metering_not_configured`) until usage is reported to Stripe Billing Meters.

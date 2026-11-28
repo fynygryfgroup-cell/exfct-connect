@@ -46,6 +46,17 @@ describe("handleStripeEvent", () => {
     expect(capturePayment).toHaveBeenCalledTimes(1);
   });
 
+  it("captures a deal subscription's invoice via subscription_details metadata", async () => {
+    const r = await handleStripeEvent(event("invoice.paid", { id: "in_sub", metadata: {}, subscription_details: { metadata: { deal_id: "deal-9" } } }));
+    expect(capturePayment).toHaveBeenCalledWith("deal-9", "stripe", "in_sub");
+    expect(r).toMatchObject({ outcome: "deal_payment_captured", captured: true });
+  });
+
+  it("reads deal_id from parent.subscription_details on current API versions", async () => {
+    await handleStripeEvent(event("invoice.paid", { id: "in_new", metadata: {}, parent: { type: "subscription_details", subscription_details: { metadata: { deal_id: "deal-10" } } } }));
+    expect(capturePayment).toHaveBeenCalledWith("deal-10", "stripe", "in_new");
+  });
+
   it("records subscription lifecycle state", async () => {
     const r = await handleStripeEvent(
       event("customer.subscription.updated", {

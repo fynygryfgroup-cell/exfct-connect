@@ -9,8 +9,8 @@ import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
  *
  * schedules_assembled: packet (Order Form + MSA v2.6 + schedules) is out for
  * LibreSign signature. libresign_executed: signed packet is sealed in R2 and the
- * Lago invoice is raised. payment_captured: first payment received (Lago webhook,
- * Stripe webhook or operator mark-paid).
+ * Stripe subscription is raised. payment_captured: first payment received (Stripe
+ * invoice.paid webhook or operator mark-paid).
  *
  * with `failed` reachable from any state. All writes are idempotent: repeated
  * status polls re-run the same transition without creating duplicate rows.
@@ -43,8 +43,11 @@ export interface OnboardingDeal {
   libresignFileId: number | null;
   libresignUuid: string | null;
   libresignSignRequestUuid: string | null;
+  /** Legacy Lago ids (deals invoiced before the move to Stripe); never written now. */
   lagoCustomerId: string | null;
   lagoSubscriptionId: string | null;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
   provisionStatus: number | null;
   provisionResponse: string | null;
   interceptorTenantId: string | null;
@@ -117,6 +120,9 @@ export async function ensureOnboardingTable(): Promise<void> {
     "payment_method TEXT",
     "payment_ref TEXT",
     "payment_captured_at TEXT",
+    // Normally added by migration 0015.
+    "stripe_customer_id TEXT",
+    "stripe_subscription_id TEXT",
   ]) {
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE onboarding_deals ADD COLUMN ${column}`);
@@ -174,6 +180,8 @@ type DealRow = {
   libresign_sign_request_uuid: string | null;
   lago_customer_id: string | null;
   lago_subscription_id: string | null;
+  stripe_customer_id?: string | null;
+  stripe_subscription_id?: string | null;
   provision_status: number | null;
   provision_response: string | null;
   interceptor_tenant_id?: string | null;
@@ -215,6 +223,8 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
     libresignSignRequestUuid: row.libresign_sign_request_uuid ?? null,
     lagoCustomerId: row.lago_customer_id,
     lagoSubscriptionId: row.lago_subscription_id,
+    stripeCustomerId: row.stripe_customer_id ?? null,
+    stripeSubscriptionId: row.stripe_subscription_id ?? null,
     provisionStatus: row.provision_status === null ? null : Number(row.provision_status),
     provisionResponse: row.provision_response,
     interceptorTenantId: row.interceptor_tenant_id ?? null,
@@ -288,11 +298,11 @@ export async function markLibresignExecuted(id: string): Promise<void> {
   `;
 }
 
-/** Lago customer + subscription raised; the deal stays in libresign_executed awaiting payment. */
-export async function setLagoInvoice(id: string, lagoCustomerId: string, lagoSubscriptionId: string): Promise<void> {
+/** Stripe customer + subscription raised; the deal stays in libresign_executed awaiting payment. */
+export async function setStripeSubscription(id: string, customerId: string, subscriptionId: string): Promise<void> {
   await prisma.$executeRaw`
     UPDATE onboarding_deals
-    SET lago_customer_id = ${lagoCustomerId}, lago_subscription_id = ${lagoSubscriptionId},
+    SET stripe_customer_id = ${customerId}, stripe_subscription_id = ${subscriptionId},
         error = NULL, updated_at = datetime('now')
     WHERE id = ${id} AND state = 'libresign_executed'
   `;

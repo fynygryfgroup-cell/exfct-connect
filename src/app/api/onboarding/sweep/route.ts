@@ -10,7 +10,7 @@ const MAX_STAGES_PER_DEAL = 4;
 
 /**
  * Moves every in-flight deal forward without anyone watching the processing
- * page: signature -> Lago invoice -> provisioning. Called on a schedule (Helix
+ * page: signature -> Stripe invoice -> provisioning. Called on a schedule (Helix
  * n8n). Each deal advances one stage per step until it stops changing.
  */
 export async function POST(request: Request): Promise<Response> {

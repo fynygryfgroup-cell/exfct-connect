@@ -20,7 +20,6 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 NEXTCLOUD_BASE_URL = "https://nextcloud.fynygryfgroup.com"
-LAGO_API_URL = "https://lago.fynygryfgroup.com"
 
 # Control-plane database in the CIVITAS LLC account. Same schema/migrations as
 # the FYNYGRYF copy (prisma/d1/migrations); a separate physical D1.

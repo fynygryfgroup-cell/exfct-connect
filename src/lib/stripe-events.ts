@@ -63,7 +63,11 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<Handled> {
     }
     case "invoice.paid": {
       const inv = event.data.object as Stripe.Invoice;
-      const dealId = inv.metadata?.deal_id ?? "";
+      // Deal subscriptions carry deal_id on the subscription; Stripe copies it to the invoice's
+      // subscription_details (top level before API 2025-03-31, under `parent` from then on).
+      const parent = (inv as { parent?: { subscription_details?: { metadata?: Record<string, string> } | null } | null }).parent;
+      const dealId =
+        inv.metadata?.deal_id ?? inv.subscription_details?.metadata?.deal_id ?? parent?.subscription_details?.metadata?.deal_id ?? "";
       if (dealId) captured = await capturePayment(dealId, "stripe", inv.id ?? "stripe-invoice");
       outcome = dealId ? (captured ? "deal_payment_captured" : "deal_already_captured") : "invoice_paid";
       break;
