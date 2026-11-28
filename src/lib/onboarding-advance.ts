@@ -13,7 +13,7 @@ import {
   raiseActionItem,
   setClientOrgTenant,
 } from "@/lib/portal-store";
-import { createLagoSubscription, ensureBillableMetrics, ensureUsageAlerts } from "@/lib/lago";
+import { createDealSubscription } from "@/lib/stripe-deal-billing";
 import { recordProvisionedInfra, retentionDaysFromOptions } from "@/lib/portal-infra";
 import { seedEngagementKnowledge } from "@/lib/concierge/knowledge";
 import {
@@ -30,7 +30,7 @@ import {
   markProvisioned,
   markProvisioningPending,
   setAccessClaim,
-  setLagoInvoice,
+  setStripeSubscription,
   type PaymentMethod,
   setInterceptorTenant,
   setDealError,
@@ -124,7 +124,7 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
 }
 
 /**
- * First payment received (Lago invoice webhook, Stripe webhook or operator
+ * First payment received (Stripe invoice.paid webhook or operator
  * mark-paid). Idempotent; when this call captured it, provisioning runs at once.
  */
 export async function capturePayment(dealId: string, method: PaymentMethod, ref: string): Promise<boolean> {
@@ -146,40 +146,18 @@ export async function capturePayment(dealId: string, method: PaymentMethod, ref:
   return true;
 }
 
-/** Signature is the gate: Lago is only ever called from this transition. */
+/** Signature is the gate: billing is only ever raised from this transition. */
 async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
-  const lago = await createLagoSubscription(deal.planCode, {
-    externalId: deal.id,
-    name: deal.company,
-    email: deal.contactEmail,
-  });
-  if (!lago.configured) {
-    await recordStageError(deal, "lago_not_configured", "libresign_executed");
+  const sub = await createDealSubscription(deal);
+  if (!sub.configured) {
+    await recordStageError(deal, "stripe_not_configured", "libresign_executed");
     return;
   }
-  if (!lago.ok || !lago.customerId || !lago.subscriptionId) {
-    await recordStageError(deal, `lago:${lago.error ?? "unknown"}`, "libresign_executed");
+  if (!sub.ok) {
+    await recordStageError(deal, `stripe:${sub.error}`, "libresign_executed");
     return;
   }
-  if (deal.tribunal) {
-    const addon = await createLagoSubscription(deal.tribunal, {
-      externalId: deal.id,
-      name: deal.company,
-      email: deal.contactEmail,
-    });
-    if (!addon.configured || !addon.ok) {
-      const why = addon.configured ? (addon.error ?? "unknown") : "not_configured";
-      await recordStageError(deal, `lago-tribunal:${why}`, "libresign_executed");
-      return;
-    }
-  }
-  // Meters and 80% / 150% alerts are best-effort: a Lago without alerts must not block the invoice.
-  const metrics = await ensureBillableMetrics();
-  const alerts = metrics.ok ? await ensureUsageAlerts(deal.planCode, lago.subscriptionId) : metrics;
-  if (!alerts.ok) {
-    await recordFunnelEvent({ dealId: deal.id, kind: "usage_alerts_failed", planCode: deal.planCode, company: deal.company, contactEmail: deal.contactEmail, detail: { reason: alerts.error } });
-  }
-  await setLagoInvoice(deal.id, lago.customerId, lago.subscriptionId);
+  await setStripeSubscription(deal.id, sub.customerId, sub.subscriptionId);
   await notifyInvoiceCreated({
     dealId: deal.id,
     company: deal.company,
@@ -257,6 +235,8 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
       white_label: deal.whiteLabel,
       lago_customer_id: deal.lagoCustomerId,
       lago_subscription_id: deal.lagoSubscriptionId,
+      stripe_customer_id: deal.stripeCustomerId,
+      stripe_subscription_id: deal.stripeSubscriptionId,
       addons: deal.tribunal ? [{ plan_code: deal.tribunal, amount_cents: deal.tribunalCents }] : [],
     },
     admin: { name: deal.contactName, email: deal.contactEmail, company: deal.company },
@@ -366,7 +346,8 @@ export async function advance(deal: OnboardingDeal): Promise<void> {
   }
   if (deal.state === "libresign_executed") {
     // Payment capture is event-driven (capturePayment); this stage only raises the invoice.
-    if (!deal.lagoSubscriptionId) await advanceToInvoice(deal);
+    // Deals already invoiced in Lago are settled by operator mark-paid, never re-billed in Stripe.
+    if (!deal.stripeSubscriptionId && !deal.lagoSubscriptionId) await advanceToInvoice(deal);
     return;
   }
   if (deal.state === "payment_captured") {

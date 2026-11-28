@@ -9,7 +9,7 @@ import { buildSignableContractPdf, parseDealOptions, schedulesForDeal } from "@/
 import { placeholderSchedules } from "@/lib/legal";
 import { createSignatureRequest, libreSignConfig } from "@/lib/libresign";
 import { loadPdfFonts } from "@/lib/pdf";
-import { verifyLagoPlan } from "@/lib/lago";
+import { verifyStripePlan } from "@/lib/stripe-deal-billing";
 import { insertDeal, markSchedulesAssembled, setDealError, setDealTribunal } from "@/lib/onboarding-store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
@@ -88,7 +88,7 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
   }
 
   // Billing is checked before the contract goes out, not after it is signed.
-  const billable = await verifyLagoPlan(plan.planCode, amountCents);
+  const billable = await verifyStripePlan(plan.planCode, amountCents);
   if (billable.configured && !billable.ok) {
     await recordFunnelEvent({
       kind: "initiate_rejected",
@@ -101,7 +101,7 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     return NextResponse.json({ error: billable.error }, { status: 409 });
   }
   if (tribunal) {
-    const addonBillable = await verifyLagoPlan(tribunal, tribunalCents);
+    const addonBillable = await verifyStripePlan(tribunal, tribunalCents);
     if (addonBillable.configured && !addonBillable.ok) {
       await recordFunnelEvent({
         kind: "initiate_rejected",

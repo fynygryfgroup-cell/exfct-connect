@@ -99,7 +99,7 @@ export function buildOrderFormText(input: OrderFormInput): string {
     `  White-label distribution: ${input.whiteLabel ? "Yes" : "No"}`,
     "",
     "BILLING",
-    "  Invoicing is performed by CIVITAS GROUP LLC via Lago. Fees are invoiced in",
+    "  Invoicing is performed by CIVITAS GROUP LLC via Stripe. Fees are invoiced in",
     "  advance per §4.2 of the Agreement; invoices are due net thirty (30) days.",
     ...(stripeConfigured()
       ? [

@@ -31,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
     planName: current.planName,
     company: current.company,
     contactEmail: current.contactEmail,
-    invoiced: Boolean(current.lagoSubscriptionId),
+    invoiced: Boolean(current.stripeSubscriptionId || current.lagoSubscriptionId),
     provisioned: current.state === "provisioned",
     error: current.error,
     updatedAt: current.updatedAt,

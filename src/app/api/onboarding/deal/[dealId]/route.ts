@@ -37,7 +37,7 @@ export async function GET(_request: Request, ctx: { params: { dealId: string } }
         cfg && current.libresignSignRequestUuid && current.state === "schedules_assembled"
           ? signerUrl(cfg, current.libresignSignRequestUuid)
           : null,
-      invoiced: Boolean(current.lagoSubscriptionId),
+      invoiced: Boolean(current.stripeSubscriptionId || current.lagoSubscriptionId),
       stripe: stripeConfigured(),
       paymentCaptured: Boolean(current.paymentCapturedAt),
       error: current.error,
