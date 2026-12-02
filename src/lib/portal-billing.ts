@@ -1,9 +1,10 @@
 /**
- * Standalone portal (eco-portal) -> Connect billing reads. Connect stays the
+ * Standalone portal (eco-portal) -> Connect billing and agreement reads. Connect stays the
  * source of truth for invoices and payment state; the portal only asks.
  * Contract mirrored in eco-portal src/lib/connect-billing.ts:
  *
- *   GET /api/portal-billing?dealId=<id>[&pay=1]
+ *   GET /api/portal-billing?dealId=<id>[&pay=1]   billing state, optional hosted invoice
+ *   GET /api/portal-agreement?dealId=<id>         sealed executed-agreement PDF
  *   x-portal-signature: t=<unix seconds>,v1=<hex HMAC-SHA256(PORTAL_EVENTS_SECRET, `${t}.GET ${pathname}${search}`)>
  */
 import { constantTimeEqual } from "@/lib/accounts/crypto";
