@@ -44,7 +44,7 @@ describe("deal billing on Stripe", () => {
       items: [{ price: "price_firm" }, { price: "price_trib" }],
       collection_method: "send_invoice",
       days_until_due: 30,
-      metadata: { deal_id: "deal-1", entity: "rtfct", plan_code: "firm-monthly" },
+      metadata: { deal_id: "deal-1", entity: "rtfct", plan_code: "firm-monthly", product_line: "exfct" },
       transfer_data: { destination: "acct_rtfct" },
     });
   });
