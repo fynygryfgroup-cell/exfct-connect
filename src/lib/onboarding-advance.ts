@@ -9,6 +9,7 @@ import {
   activateEngagement,
   closeActionItemsForDeal,
   ensureEngagementForDeal,
+  executedAgreementForDeal,
   insertExecutedAgreement,
   raiseActionItem,
   setClientOrgTenant,
@@ -80,7 +81,8 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
   } catch {
     return recordStageError(deal, "r2_put_failed", "schedules_assembled");
   }
-  const executedAt = new Date().toISOString();
+  // A retried stage keeps the execution time recorded on the first attempt.
+  const executedAt = (await executedAgreementForDeal(deal.id))?.executedAt ?? new Date().toISOString();
   const { clientOrgId, engagementId } = await ensureEngagementForDeal({
     dealId: deal.id,
     company: deal.company,
