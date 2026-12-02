@@ -11,11 +11,15 @@ export type StripeEntity = {
   displayName: string;
   platform: boolean;
   lines: readonly ProductLine[];
+  /** Connected account this entity pays into, when several products share one company's account. */
+  account?: string;
+  /** Stripe `metadata.product_line` tag that keeps a product's sales separable on a shared account. */
+  productLine?: string;
 };
 
 export const STRIPE_ENTITIES: readonly StripeEntity[] = [
   { key: "fynygryf", displayName: "FYNYGRYF GROUP LLC", platform: true, lines: ["consulting", "digital-product"] },
-  { key: "rtfct", displayName: "CIVITAS GROUP LLC (RTFCT)", platform: false, lines: ["saas", "consulting"] },
+  { key: "rtfct", displayName: "CIVITAS GROUP LLC", platform: false, lines: ["saas", "consulting"], account: "civitas-group", productLine: "exfct" },
   { key: "rok-engines", displayName: "ROK ENGINES", platform: false, lines: ["saas"] },
   { key: "consulting", displayName: "FYNYGRYF CONSULTING", platform: false, lines: ["consulting"] },
   { key: "publications", displayName: "FYNYGRYF PUBLICATIONS", platform: false, lines: ["digital-product", "publication-subscription"] },
@@ -28,6 +32,11 @@ export const TAX_CODES: Readonly<Record<ProductLine, string>> = {
   "digital-product": "txcd_10302000", // Digital books - downloaded - permanent rights
   "publication-subscription": "txcd_10303000", // Digital periodicals - subscription
 };
+
+/** The connected-account identity (Stripe `metadata.entity`) an entity pays into. */
+export function accountKey(entity: StripeEntity): string {
+  return entity.account ?? entity.key;
+}
 
 export function getStripeEntity(key: string): StripeEntity | null {
   return STRIPE_ENTITIES.find((e) => e.key === key) ?? null;

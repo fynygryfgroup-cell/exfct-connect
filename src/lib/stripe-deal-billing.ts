@@ -4,7 +4,7 @@ import { destinationFor } from "@/lib/stripe-connect";
 import { getStripeEntity } from "@/lib/stripe-entities";
 import type { OnboardingDeal } from "@/lib/onboarding-store";
 
-/** RTFCT deals are sold by CIVITAS GROUP LLC; funds route to its connected account. */
+/** EXFCT deals are sold by CIVITAS GROUP LLC; funds route to its one connected account, tagged product_line exfct. */
 const DEAL_ENTITY = "rtfct";
 const NET_DAYS = 30;
 
@@ -62,7 +62,7 @@ export async function createDealSubscription(deal: OnboardingDeal): Promise<Deal
     }
     const dest = await destinationFor(entity);
     if (!dest.ok) return { configured: true, ok: false, error: dest.error };
-    const meta = { deal_id: deal.id, entity: entity.key, plan_code: deal.planCode };
+    const meta = { deal_id: deal.id, entity: entity.key, plan_code: deal.planCode, ...(entity.productLine ? { product_line: entity.productLine } : {}) };
     const customer = await stripe.customers.create(
       { email: deal.contactEmail, name: deal.company, metadata: { deal_id: deal.id } },
       { idempotencyKey: `deal-${deal.id}-customer` },

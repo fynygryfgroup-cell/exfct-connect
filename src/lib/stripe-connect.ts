@@ -1,8 +1,21 @@
-import { stripeV2 } from "@/lib/stripe";
-import type { StripeEntity } from "@/lib/stripe-entities";
+import { stripeV2, type StripeV2Result } from "@/lib/stripe";
+import { accountKey, type StripeEntity } from "@/lib/stripe-entities";
 import { getConnectedAccount, saveConnectedAccount } from "@/lib/stripe-store";
 
-type V2Account = { id: string; configuration?: { recipient?: { capabilities?: { stripe_balance?: { stripe_transfers?: { status?: string } } } } } };
+type V2Account = { id: string; metadata?: Record<string, string>; configuration?: { recipient?: { capabilities?: { stripe_balance?: { stripe_transfers?: { status?: string } } } } } };
+
+/** An account already created for this identity, e.g. CIVITAS GROUP's, shared by EXFCT and the advisory practice. */
+async function findAccount(account: string): Promise<string | null> {
+  let path: string | null = "/v2/core/accounts?limit=100";
+  while (path) {
+    const res: StripeV2Result<{ data: V2Account[]; next_page_url?: string | null }> = await stripeV2("GET", path);
+    if (!res.ok) return null;
+    const hit = res.data.data.find((a: V2Account) => a.metadata?.entity === account);
+    if (hit) return hit.id;
+    path = res.data.next_page_url ?? null;
+  }
+  return null;
+}
 
 /**
  * One connected account per subsidiary: Accounts v2 recipient (receives
@@ -13,6 +26,12 @@ export async function ensureConnectedAccount(entity: StripeEntity, contactEmail:
   if (entity.platform) return { ok: false, error: "platform_entity_has_no_connected_account" };
   const existing = await getConnectedAccount(entity.key);
   if (existing) return { ok: true, accountId: existing.accountId };
+  const account = accountKey(entity);
+  const found = await findAccount(account);
+  if (found) {
+    await saveConnectedAccount(entity.key, found);
+    return { ok: true, accountId: found };
+  }
   const res = await stripeV2<V2Account>(
     "POST",
     "/v2/core/accounts",
@@ -23,9 +42,9 @@ export async function ensureConnectedAccount(entity: StripeEntity, contactEmail:
       dashboard: "express",
       defaults: { currency: "usd", responsibilities: { fees_collector: "application", losses_collector: "application" } },
       configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
-      metadata: { entity: entity.key },
+      metadata: { entity: account },
     },
-    `connected-account-${entity.key}`,
+    `connected-account-${account}`,
   );
   if (!res.ok) return { ok: false, error: res.error };
   await saveConnectedAccount(entity.key, res.data.id);
