@@ -14,6 +14,12 @@ describe("portal events", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("accepts an https scheme in any case", () => {
+    process.env.PORTAL_EVENTS_URL = "HTTPS://portal.example/x";
+    process.env.PORTAL_EVENTS_SECRET = "s";
+    expect(portalEventsConfig()).not.toBeNull();
+  });
+
   it("never sends to a plaintext endpoint", async () => {
     process.env.PORTAL_EVENTS_URL = "http://portal.example/x";
     process.env.PORTAL_EVENTS_SECRET = "s";

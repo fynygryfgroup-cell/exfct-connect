@@ -19,7 +19,15 @@ export function portalEventsConfig(): { url: string; secret: string } | null {
   const url = process.env.PORTAL_EVENTS_URL?.trim();
   const secret = process.env.PORTAL_EVENTS_SECRET?.trim();
   // Signer details travel in the body, so only TLS endpoints are used.
-  return url && secret && url.startsWith("https://") ? { url, secret } : null;
+  return url && secret && isHttps(url) ? { url, secret } : null;
+}
+
+function isHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export async function portalEventSignature(secret: string, body: string, t: number): Promise<string> {
