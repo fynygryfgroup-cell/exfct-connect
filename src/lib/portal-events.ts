@@ -8,7 +8,7 @@
  *   { id, type, created, data }
  *
  * Event ids are deterministic (`<type>:<dealId>`) so retries are deduplicated.
- * Unset PORTAL_EVENTS_URL means no standalone portal yet: nothing is sent.
+ * Unset (or non-https) PORTAL_EVENTS_URL means no standalone portal yet: nothing is sent.
  */
 import { hmacSha256Hex } from "@/lib/edge-crypto";
 
@@ -18,7 +18,8 @@ export type PortalEventResult = { ok: true; sent: boolean } | { ok: false; error
 export function portalEventsConfig(): { url: string; secret: string } | null {
   const url = process.env.PORTAL_EVENTS_URL?.trim();
   const secret = process.env.PORTAL_EVENTS_SECRET?.trim();
-  return url && secret ? { url, secret } : null;
+  // Signer details travel in the body, so only TLS endpoints are used.
+  return url && secret && url.startsWith("https://") ? { url, secret } : null;
 }
 
 export async function portalEventSignature(secret: string, body: string, t: number): Promise<string> {

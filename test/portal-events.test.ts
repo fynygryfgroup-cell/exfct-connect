@@ -14,6 +14,14 @@ describe("portal events", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("never sends to a plaintext endpoint", async () => {
+    process.env.PORTAL_EVENTS_URL = "http://portal.example/x";
+    process.env.PORTAL_EVENTS_SECRET = "s";
+    const fetchImpl = vi.fn();
+    expect(await sendPortalEvent("deal.paid", { dealId: "d1" }, fetchImpl as unknown as typeof fetch)).toEqual({ ok: true, sent: false });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("signs `${t}.${body}` with a deterministic event id", async () => {
     process.env.PORTAL_EVENTS_URL = "https://portal.example/api/internal/connect-events";
     process.env.PORTAL_EVENTS_SECRET = "test-secret-not-real";
