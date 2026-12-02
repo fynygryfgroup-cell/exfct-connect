@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { portalEventSignature, sendPortalEvent } from "@/lib/portal-events";
+import { portalEventSignature, portalEventsConfig, sendPortalEvent } from "@/lib/portal-events";
 import { hmacSha256Hex } from "@/lib/edge-crypto";
 
 afterEach(() => {
