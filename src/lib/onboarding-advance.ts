@@ -9,10 +9,12 @@ import {
   activateEngagement,
   closeActionItemsForDeal,
   ensureEngagementForDeal,
+  executedAgreementForDeal,
   insertExecutedAgreement,
   raiseActionItem,
   setClientOrgTenant,
 } from "@/lib/portal-store";
+import { sendPortalEvent } from "@/lib/portal-events";
 import { createDealSubscription } from "@/lib/stripe-deal-billing";
 import { recordProvisionedInfra, retentionDaysFromOptions } from "@/lib/portal-infra";
 import { seedEngagementKnowledge } from "@/lib/concierge/knowledge";
@@ -79,6 +81,8 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
   } catch {
     return recordStageError(deal, "r2_put_failed", "schedules_assembled");
   }
+  // A retried stage keeps the execution time recorded on the first attempt.
+  const executedAt = (await executedAgreementForDeal(deal.id))?.executedAt ?? new Date().toISOString();
   const { clientOrgId, engagementId } = await ensureEngagementForDeal({
     dealId: deal.id,
     company: deal.company,
@@ -100,7 +104,7 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
     byteSize: pdf.bytes.byteLength,
     signerName: deal.contactName,
     signerEmail: deal.contactEmail,
-    executedAt: new Date().toISOString(),
+    executedAt,
   });
   await raiseActionItem({
     clientOrgId,
@@ -111,6 +115,26 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
     detail: "Provisioning starts once the first invoice is paid.",
     assigneeRole: "OWNER",
   });
+  const portal = await sendPortalEvent("deal.signed", {
+    dealId: deal.id,
+    company: deal.company,
+    domain,
+    planCode: deal.planCode,
+    signerName: deal.contactName,
+    signerEmail: deal.contactEmail,
+    agreement: {
+      instrument: "MSA_V2_6_PLUS_ORDER_FORM",
+      schedules: deal.schedules,
+      pricingScheduleVersion: PRICING_SCHEDULE_VERSION,
+      envelopeId: deal.libresignUuid,
+      fileId: deal.libresignFileId,
+      r2Key: key,
+      sha256,
+      byteSize: pdf.bytes.byteLength,
+      executedAt,
+    },
+  });
+  if (!portal.ok) return recordStageError(deal, portal.error, "schedules_assembled");
   await markLibresignExecuted(deal.id);
   await recordFunnelEvent({
     dealId: deal.id,
@@ -131,6 +155,8 @@ export async function capturePayment(dealId: string, method: PaymentMethod, ref:
   const captured = await markPaymentCaptured(dealId, method, ref);
   if (!captured) return false;
   await closeActionItemsForDeal(dealId, "payment-due");
+  // Best effort: deal.provisioned closes the same item if this one is lost.
+  await sendPortalEvent("deal.paid", { dealId });
   const deal = await getDeal(dealId);
   if (!deal) return true;
   await recordFunnelEvent({
@@ -271,6 +297,20 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
 
   if (status < 200 || status >= 300) {
     await recordStageError(deal, `provisioner:${status}`, ...PROVISION_STATES);
+    return;
+  }
+  const portal = await sendPortalEvent("deal.provisioned", {
+    dealId: deal.id,
+    domain,
+    planCode: deal.planCode,
+    interval: deal.interval,
+    schedules: deal.schedules,
+    retentionDays,
+    tenantId,
+    provisionerResponse: responseText,
+  });
+  if (!portal.ok) {
+    await recordStageError(deal, portal.error, ...PROVISION_STATES);
     return;
   }
   await markProvisioned(deal.id, status, responseText);
