@@ -4,9 +4,9 @@ import { getRegistryOrder, markRegistryPaid, REGISTRY_INSTRUMENT, REGISTRY_PRODU
 /**
  * Marks a Registry order paid once, then mirrors it into the client portal: the signed MSA,
  * payment, and an active REGULATION_REGISTRY engagement whose slot shows the keys and usage.
- * Throws when the portal misses an event, so the Stripe webhook fails and is redelivered.
+ * Throws when the portal misses an event, so the Stripe webhook (or the Mercury billing run) retries.
  */
-export async function completeRegistryPayment(orderId: string, ref: string): Promise<boolean> {
+export async function completeRegistryPayment(orderId: string, ref: string, interval: "monthly" | "annual" = "monthly"): Promise<boolean> {
   const changed = await markRegistryPaid(orderId, ref);
   const o = await getRegistryOrder(orderId);
   if (o?.state !== "paid") return changed;
@@ -14,7 +14,7 @@ export async function completeRegistryPayment(orderId: string, ref: string): Pro
     dealId: o.id,
     company: o.company,
     domain: o.domain,
-    planCode: `registry-${o.plan}-monthly`,
+    planCode: `registry-${o.plan}-${interval}`,
     product: REGISTRY_PRODUCT,
     signerName: o.signerName,
     signerEmail: o.email,
@@ -34,8 +34,8 @@ export async function completeRegistryPayment(orderId: string, ref: string): Pro
   const provisioned = await sendPortalEvent("deal.provisioned", {
     dealId: o.id,
     domain: o.domain,
-    planCode: `registry-${o.plan}-monthly`,
-    interval: "monthly",
+    planCode: `registry-${o.plan}-${interval}`,
+    interval,
     schedules: [],
     retentionDays: 0,
     tenantId: null,

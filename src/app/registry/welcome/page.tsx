@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { dollars } from "@/lib/registry-enterprise";
 
-type Claim = { key?: string; keyId?: string; tier?: string; api?: string; error?: string };
+type Claim = { key?: string; keyId?: string; tier?: string; api?: string; error?: string; invoiceNumber?: string | null; amountCents?: number | null; dueDate?: string | null; email?: string | null; sent?: boolean };
 
-/** Shows the Business key once, on the browser that signed. */
+/** Shows the key once, on the browser that signed; Enterprise waits here for its first invoice to be paid. */
 export default function RegistryWelcome(): JSX.Element {
   const [claim, setClaim] = useState<Claim | null>(null);
   const tries = useRef(0);
@@ -16,7 +17,7 @@ export default function RegistryWelcome(): JSX.Element {
       const res = await fetch("/api/registry/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ order }) });
       const body = (await res.json().catch(() => ({ error: "issue_failed_retry" }))) as Claim;
       if (stop) return;
-      if (res.status === 202 && tries.current++ < 20) {
+      if (res.status === 202 && body.error !== "invoice_open" && tries.current++ < 20) {
         setTimeout(open, 3000);
         return;
       }
@@ -32,7 +33,7 @@ export default function RegistryWelcome(): JSX.Element {
   return (
     <main className="mx-auto max-w-[900px] px-6 py-16 text-center text-white" style={{ fontFamily: "Montserrat, sans-serif" }}>
       <p className="text-xs tracking-[0.3em] text-white/60">REGULATION REGISTRY</p>
-      <h1 className="mt-3 text-3xl tracking-wide">{claim?.key ? "YOUR BUSINESS KEY" : "WELCOME"}</h1>
+      <h1 className="mt-3 text-3xl tracking-wide">{claim?.key ? `YOUR ${(claim.tier ?? "").toUpperCase()} KEY` : claim?.error === "invoice_open" ? "INVOICE SENT" : "WELCOME"}</h1>
       {!claim && <p className="mt-8 text-sm text-white/70">Confirming your payment…</p>}
       {claim?.key && (
         <>
@@ -45,7 +46,20 @@ export default function RegistryWelcome(): JSX.Element {
           </p>
         </>
       )}
-      {claim?.error && (
+      {claim?.error === "invoice_open" && (
+        <div className="mt-8 text-sm text-white/70">
+          {claim.sent ? (
+            <p>
+              Invoice {claim.invoiceNumber} for {dollars(claim.amountCents ?? 0)} has been emailed to {claim.email}, due {claim.dueDate}. Pay it by ACH debit or bank transfer from the
+              link in that email.
+            </p>
+          ) : (
+            <p>Your agreement is signed. Your invoice is being prepared and will be emailed to {claim.email} shortly.</p>
+          )}
+          <p className="mt-4">Once the payment clears, reopen this page in this browser to open your key. Your signed agreement will be in the client portal.</p>
+        </div>
+      )}
+      {claim?.error && claim.error !== "invoice_open" && (
         <p className="mt-8 text-sm text-white/70">
           {claim.error === "key_already_opened"
             ? "This key was already opened. If you lost it, write to support@regulation-registry.com and we will reissue it."

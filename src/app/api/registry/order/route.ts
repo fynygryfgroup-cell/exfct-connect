@@ -5,15 +5,20 @@ import { newClaimToken, claimTokenHash } from "@/lib/interceptor-tenant";
 import { subscriptionCheckout } from "@/lib/stripe-billing";
 import { getStripeEntity } from "@/lib/stripe-entities";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
+import { mercuryConfigured } from "@/lib/mercury";
+import { startEnterpriseBilling } from "@/lib/registry-billing";
+import { CADENCES, enterpriseOrderForm, isoDay, type Cadence } from "@/lib/registry-enterprise";
 import {
   CLAIM_COOKIE,
   fetchMsa,
   insertRegistryOrder,
+  BUSINESS_LOOKUP_KEY,
   REGISTRY_ENTITY,
   REGISTRY_PLANS,
   setRegistrySession,
   sha256Text,
   signedCopy,
+  type RegistryOrder,
   type RegistryPlan,
 } from "@/lib/registry-orders";
 
@@ -26,6 +31,8 @@ const str = (v: unknown, max = 200): string => (typeof v === "string" ? v.replac
 /**
  * AGREE AND PAY: records the clickwrap signature against the exact MSA bytes, files the
  * signed copy in R2, then opens Stripe Checkout. Nothing is charged until Stripe confirms.
+ * Standard Enterprise signs the MSA and its Order Form instead, and Mercury emails the
+ * first invoice (AGREE AND REQUEST INVOICE); the key opens once that invoice is paid.
  */
 export async function POST(request: Request): Promise<Response> {
   if (!sameOriginJson(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -36,6 +43,9 @@ export async function POST(request: Request): Promise<Response> {
   const signerName = str(body.signerName);
   const signerTitle = str(body.signerTitle);
   const email = str(body.email).toLowerCase();
+  const cadence = str(body.cadence) as Cadence;
+  const enterprise = plan === "enterprise";
+  if (enterprise && !CADENCES.includes(cadence)) return NextResponse.json({ error: "validation_failed" }, { status: 400 });
   if (!(plan in REGISTRY_PLANS) || !company || !signerName || !signerTitle || !EMAIL.test(email) || body.accept !== true) {
     return NextResponse.json({ error: "validation_failed" }, { status: 400 });
   }
@@ -46,7 +56,7 @@ export async function POST(request: Request): Promise<Response> {
   if (body.msaSha256 !== msa.sha256) return NextResponse.json({ error: "msa_changed_reload" }, { status: 409 });
   const r2 = readR2AgreementsEnv();
   const entity = getStripeEntity(REGISTRY_ENTITY);
-  if (!r2 || !entity) return NextResponse.json({ error: "not_configured" }, { status: 503 });
+  if (!r2 || (enterprise ? !mercuryConfigured() : !entity)) return NextResponse.json({ error: "not_configured" }, { status: 503 });
 
   const id = `rr-${crypto.randomUUID()}`;
   const signature = {
@@ -60,12 +70,14 @@ export async function POST(request: Request): Promise<Response> {
     msaVersion: msa.version,
     msaSha256: msa.sha256,
   };
-  const copy = signedCopy(msa.text, signature, id);
+  const termStart = isoDay();
+  const orderForm = enterprise ? enterpriseOrderForm({ company, cadence, termStart }) : undefined;
+  const copy = signedCopy(msa.text, signature, id, orderForm);
   const signedSha256 = await sha256Text(copy);
   const r2Key = `executed-agreements/${id}/${signedSha256}.md`;
   await putSealedObject(r2, r2Key, new TextEncoder().encode(copy), signedSha256, "text/markdown; charset=utf-8");
   const token = newClaimToken();
-  await insertRegistryOrder({
+  const order: RegistryOrder & { ip: string; userAgent: string } = {
     id,
     plan,
     domain,
@@ -78,11 +90,21 @@ export async function POST(request: Request): Promise<Response> {
     claimedAt: null,
     keyId: null,
     ...signature,
-  });
+  };
+  await insertRegistryOrder(order);
   const origin = new URL(request.url).origin;
+  if (enterprise) {
+    // A failed send stays pending and the billing run retries it, so the signature is never lost.
+    const started = await startEnterpriseBilling(order, cadence, termStart);
+    if (!started.sent) console.error("registry_enterprise_invoice_pending", id, started.error);
+    const res = NextResponse.json({ url: `${origin}/registry/welcome?order=${id}` });
+    res.cookies.set(`${CLAIM_COOKIE}-${id}`, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 90 * 86400 });
+    return res;
+  }
+  if (!entity) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   const checkout = await subscriptionCheckout({
     entity,
-    lookupKey: REGISTRY_PLANS[plan].lookupKey,
+    lookupKey: BUSINESS_LOOKUP_KEY,
     email,
     origin,
     clientReferenceId: id,
