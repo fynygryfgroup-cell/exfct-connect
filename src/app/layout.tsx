@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteShell } from "@/components/SiteShell";
+import { EXFCT_STOREFRONT } from "@/lib/storefront";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -16,8 +17,8 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   metadataBase: new URL("https://rtfct.net"),
   title: {
-    default: "RTFCT",
-    template: "%s · RTFCT",
+    default: EXFCT_STOREFRONT.brandName,
+    template: `%s · ${EXFCT_STOREFRONT.brandName}`,
   },
 };
 
