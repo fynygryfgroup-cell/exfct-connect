@@ -95,8 +95,7 @@ export async function POST(request: Request): Promise<Response> {
   const origin = new URL(request.url).origin;
   if (enterprise) {
     // A failed send stays pending and the billing run retries it, so the signature is never lost.
-    // The order is committed: answer with its claim even if this step throws, so a retry can't open a second order.
-    const started = await startEnterpriseBilling(order, cadence, termStart).catch((err: unknown) => ({ sent: false, error: err instanceof Error ? err.message : "failed" }));
+    const started = await startEnterpriseBilling(order, cadence, termStart);
     if (!started.sent) console.error("registry_enterprise_invoice_pending", id, started.error);
     const res = NextResponse.json({ url: `${origin}/registry/welcome?order=${id}` });
     res.cookies.set(`${CLAIM_COOKIE}-${id}`, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 90 * 86400 });

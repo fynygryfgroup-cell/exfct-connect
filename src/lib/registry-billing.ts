@@ -133,7 +133,8 @@ export async function startEnterpriseBilling(order: RegistryOrder, cadence: Cade
   await insertInvoice(feeInvoice(order.id, cadence, termStart, 1));
   const billing = (await getBilling(order.id)) as Billing;
   const first = (await orderInvoices(order.id))[0] as Invoice;
-  const r = await sendInvoice(first, order, billing);
+  // The invoice row is stored, so the billing run resends or reconciles it by number if this throws.
+  const r = await sendInvoice(first, order, billing).catch((err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : "failed" }));
   return { invoice: first, sent: r.ok, error: r.ok ? undefined : r.error };
 }
 
