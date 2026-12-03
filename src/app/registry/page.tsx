@@ -19,7 +19,7 @@ export default function RegistryCheckout(): JSX.Element {
   useEffect(() => {
     fetch("/api/registry/terms")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unavailable"))))
-      .then((t: Terms) => setTerms(t))
+      .then((t) => setTerms(t as Terms))
       .catch(() => setError("Checkout is unavailable right now. Please try again shortly."));
   }, []);
 
