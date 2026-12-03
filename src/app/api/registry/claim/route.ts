@@ -20,10 +20,11 @@ const NO_STORE = { "cache-control": "no-store" };
  * payment is read from the webhook or, if it has not arrived yet, from the Checkout Session.
  */
 export async function POST(request: Request): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { order?: unknown };
+  const id = typeof body.order === "string" ? body.order : "";
   const cookie = request.headers.get("cookie") ?? "";
-  const raw = new RegExp(`(?:^|;\\s*)${CLAIM_COOKIE}=([^;]+)`).exec(cookie)?.[1] ?? "";
-  const [id = "", token = ""] = decodeURIComponent(raw).split(".");
-  if (!/^rr-[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f]{64}$/.test(token)) {
+  const token = /^rr-[0-9a-f-]{36}$/.test(id) ? (new RegExp(`(?:^|;\\s*)${CLAIM_COOKIE}-${id}=([0-9a-f]{64})`).exec(cookie)?.[1] ?? "") : "";
+  if (!token) {
     return NextResponse.json({ error: "open_on_the_signing_browser" }, { status: 400, headers: NO_STORE });
   }
   let order = await getRegistryOrder(id);
@@ -32,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
     const stripe = getStripeClient();
     const session = stripe && order.stripeSessionId ? await stripe.checkout.sessions.retrieve(order.stripeSessionId) : null;
     if (session?.metadata?.registry_order_id === id && session.payment_status === "paid") {
-      await completeRegistryPayment(id, String(session.subscription ?? session.id));
+      await completeRegistryPayment(id, String(session.subscription ?? session.id)).catch(() => false);
     }
     order = await getRegistryOrder(id);
     if (order?.state !== "paid") return NextResponse.json({ error: "payment_pending" }, { status: 202, headers: NO_STORE });
@@ -48,6 +49,6 @@ export async function POST(request: Request): Promise<Response> {
   }
   await setRegistryKey(id, issued.keyId);
   const res = NextResponse.json({ key: issued.key, keyId: issued.keyId, tier: issued.tier, api: registryApi() }, { headers: NO_STORE });
-  res.cookies.delete(CLAIM_COOKIE);
+  res.cookies.delete(`${CLAIM_COOKIE}-${id}`);
   return res;
 }
