@@ -1,0 +1,33 @@
+# RTFCT record factory — copies each sealed record from the Interceptor ledger into the
+# client's own locked VLT bucket and indexes it in the client's tenant D1; applies the
+# retention and litigation-hold locks; reports record and token usage for meters.
+# Deployed beside the Interceptor (civitasvault account) because it binds the ledger D1.
+# The VLT buckets and tenant D1s live in the CIVITAS LLC account and are reached through
+# the Cloudflare API. Deploy from this directory:
+#   CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN npx wrangler deploy
+# Secrets (set via `wrangler secret put`, never committed):
+#   FACTORY_KEY  — must equal Connect's and eco-portal's RTFCT_FACTORY_KEY
+#   CF_API_TOKEN — CIVITAS LLC token with Workers R2 Storage:Edit and D1:Edit
+name = "rtfct-factory"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+account_id = "90bd574cbe84d19abaf9823540c2a65f"
+
+[vars]
+CF_ACCOUNT_ID = "a68c761a76c1510d93e855b68a989f9f"
+BATCH = "200"
+
+[triggers]
+crons = ["* * * * *"]
+
+# Interceptor ledger. The factory only ever issues SELECTs against it.
+[[d1_databases]]
+binding = "LEDGER"
+database_name = "rtfct-interceptor-ledger"
+database_id = "08431ed1-e006-4f26-882b-85392683c967"
+
+# Factory state: which VLT and tenant D1 each tenant copies into, the copy cursor and holds.
+[[d1_databases]]
+binding = "STATE"
+database_name = "rtfct-factory-db"
+database_id = "00000000-0000-0000-0000-000000000000"
