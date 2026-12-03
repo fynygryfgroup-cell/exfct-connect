@@ -73,6 +73,30 @@
       "env": "CIVITAS_N8N_INVOICE_WEBHOOK_URL",
       "template": "payment-confirmation",
       "path": "email"
+    },
+    {
+      "event": "payment_settled",
+      "env": "RTFCT_NOTIFY_WEBHOOK_URL",
+      "template": "payment-settled",
+      "path": "email"
+    },
+    {
+      "event": "invoice_overdue",
+      "env": "RTFCT_NOTIFY_WEBHOOK_URL",
+      "template": "suspension-notice",
+      "path": "email"
+    },
+    {
+      "event": "subscription_ended",
+      "env": "RTFCT_NOTIFY_WEBHOOK_URL",
+      "template": "export-window",
+      "path": "email"
+    },
+    {
+      "event": "usage_threshold",
+      "env": "RTFCT_NOTIFY_WEBHOOK_URL",
+      "template": "usage-threshold",
+      "path": "email"
     }
   ],
   "templates": [
@@ -355,7 +379,7 @@
       "id": "payment-confirmation",
       "title": "Invoice and payment confirmation",
       "description": "Invoice issued (both rails) or payment received: Stripe card / ACH, or Mercury wire reconciled by reference.",
-      "trigger": "Connect notifyInvoiceCreated (invoice_created) and the enterprise invoice request (CIVITAS_N8N_INVOICE_WEBHOOK_URL); n8n for receipts",
+      "trigger": "Connect notifyInvoiceCreated (invoice_created) and the enterprise invoice request (CIVITAS_N8N_INVOICE_WEBHOOK_URL); receipts are payment-settled",
       "fields": [
         {
           "name": "contact-name",
@@ -436,6 +460,193 @@
           "name": "mercury-swift",
           "required": false,
           "description": "SWIFT code"
+        }
+      ]
+    },
+    {
+      "id": "payment-settled",
+      "title": "Payment settled and tax receipt",
+      "description": "Receipt when an invoice is paid: Stripe card, ACH or bank transfer, or a Mercury wire reconciled by reference.",
+      "trigger": "Connect Stripe webhook invoice.paid (payment_settled); n8n for Mercury wire reconciliation",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "reference",
+          "required": true,
+          "description": "Deal id or payment reference"
+        },
+        {
+          "name": "amount-paid",
+          "required": true,
+          "description": "Formatted amount paid, e.g. USD 4,000.00"
+        },
+        {
+          "name": "invoice-id",
+          "required": false,
+          "description": "Invoice number"
+        },
+        {
+          "name": "tax",
+          "required": false,
+          "description": "Formatted tax included, e.g. USD 320.00"
+        },
+        {
+          "name": "method",
+          "required": false,
+          "description": "card | ach | bank-transfer | wire"
+        },
+        {
+          "name": "paid-at",
+          "required": false,
+          "description": "When the payment cleared"
+        },
+        {
+          "name": "period",
+          "required": false,
+          "description": "Service period the invoice covers"
+        },
+        {
+          "name": "receipt-url",
+          "required": false,
+          "description": "Stripe receipt or paid invoice (https)"
+        }
+      ]
+    },
+    {
+      "id": "suspension-notice",
+      "title": "Overdue invoice and suspension notice",
+      "description": "Notice that an invoice is overdue and Services may be suspended after the notice period (MSA 4.4). Suspension is non-destructive.",
+      "trigger": "Connect Stripe webhook invoice.overdue (invoice_overdue)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "reference",
+          "required": true,
+          "description": "Deal id"
+        },
+        {
+          "name": "invoice-id",
+          "required": false,
+          "description": "Invoice number"
+        },
+        {
+          "name": "amount-due",
+          "required": false,
+          "description": "Formatted amount due"
+        },
+        {
+          "name": "due-date",
+          "required": false,
+          "description": "Original due date"
+        },
+        {
+          "name": "suspend-after",
+          "required": false,
+          "description": "Earliest suspension date (at least 10 days after this notice)"
+        },
+        {
+          "name": "invoice-url",
+          "required": false,
+          "description": "Hosted invoice to pay (https)"
+        }
+      ]
+    },
+    {
+      "id": "export-window",
+      "title": "Service ended and export window",
+      "description": "Confirms the subscription ended and opens the 90-day export window (Schedule A 5.1); Records stay under their retention lock.",
+      "trigger": "Connect Stripe webhook customer.subscription.deleted (subscription_ended)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "reference",
+          "required": true,
+          "description": "Deal id"
+        },
+        {
+          "name": "ended-at",
+          "required": true,
+          "description": "When the subscription ended"
+        },
+        {
+          "name": "export-until",
+          "required": true,
+          "description": "Last day to request an export (90 days after termination)"
+        },
+        {
+          "name": "export-url",
+          "required": false,
+          "description": "Where to request the export (https)"
+        }
+      ]
+    },
+    {
+      "id": "usage-threshold",
+      "title": "Usage threshold alert",
+      "description": "Warning when metered usage reaches the warning threshold, and notice when it reaches the suspension threshold (Schedule A 4.2–4.4). Driven by Stripe billing alerts.",
+      "trigger": "Connect Stripe webhook billing.alert.triggered (usage_threshold)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "level",
+          "required": true,
+          "description": "warning | suspension"
+        },
+        {
+          "name": "meter",
+          "required": true,
+          "description": "What is metered, e.g. record requests or tokens"
+        },
+        {
+          "name": "usage",
+          "required": false,
+          "description": "Usage so far in the period"
+        },
+        {
+          "name": "threshold",
+          "required": false,
+          "description": "Threshold reached, e.g. 80% of included usage"
+        },
+        {
+          "name": "portal-url",
+          "required": false,
+          "description": "Usage page in the client portal (https)"
         }
       ]
     }

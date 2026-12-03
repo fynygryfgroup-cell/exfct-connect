@@ -25,7 +25,7 @@ describe("legal schedules", () => {
   });
 
   // Counsel supplies the text for these; until then they ship as marked placeholders.
-  const COUNSEL_PENDING = new Set(["reseller-agreement", "mnda"]);
+  const COUNSEL_PENDING = new Set(["reseller-agreement", "mnda", "acceptable-use", "subprocessor-register", "pass-through-schedule"]);
 
   it("every schedule names Pricing Schedule 2026.1 and carries no dollar rates", () => {
     for (const s of [...LEGAL_SCHEDULES, ...STANDALONE_INSTRUMENTS]) {

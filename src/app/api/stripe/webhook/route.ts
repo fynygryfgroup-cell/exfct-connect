@@ -9,8 +9,9 @@ export const runtime = "edge";
  * Stripe webhook for the platform and its connected subsidiaries (register it
  * twice in the Dashboard: "Your account" and "Connected accounts"; both may
  * share STRIPE_WEBHOOK_SECRET, or set STRIPE_CONNECT_WEBHOOK_SECRET for the
- * second). Handles checkout.session.*, invoice.paid / payment_failed,
- * customer.subscription.* and account.updated; see lib/stripe-events.ts.
+ * second). Handles checkout.session.*, invoice.paid / payment_failed / overdue,
+ * customer.subscription.*, billing.alert.triggered and account.updated; see
+ * lib/stripe-events.ts. Lifecycle emails go out from lib/lifecycle-mail.ts.
  */
 export async function POST(request: Request): Promise<Response> {
   const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].map((s) => s?.trim()).filter((s): s is string => Boolean(s));

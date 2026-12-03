@@ -15,6 +15,15 @@ vi.mock("@/lib/onboarding-advance", () => ({ capturePayment }));
 const completeRegistryPayment = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/lib/registry-payment", () => ({ completeRegistryPayment }));
 vi.mock("@/lib/stripe-connect", () => ({ transfersStatus: vi.fn(async () => "pending") }));
+const mail = vi.hoisted(() => ({
+  invoiceDealId: (inv: { metadata?: Record<string, string>; subscription_details?: { metadata?: Record<string, string> }; parent?: { subscription_details?: { metadata?: Record<string, string> } } }) =>
+    inv.metadata?.deal_id ?? inv.subscription_details?.metadata?.deal_id ?? inv.parent?.subscription_details?.metadata?.deal_id ?? "",
+  mailPaymentSettled: vi.fn(async () => "sent"),
+  mailInvoiceOverdue: vi.fn(async () => "sent"),
+  mailSubscriptionEnded: vi.fn(async () => "sent"),
+  mailUsageThreshold: vi.fn(async () => { throw new Error("stripe down"); }),
+}));
+vi.mock("@/lib/lifecycle-mail", () => mail);
 
 const { handleStripeEvent } = await import("@/lib/stripe-events");
 
@@ -109,5 +118,15 @@ describe("handleStripeEvent", () => {
     expect(store.releaseStripeEvent).toHaveBeenCalledWith("evt_retry");
     expect(await handleStripeEvent(e)).toMatchObject({ outcome: "registry_order_paid" });
     expect(completeRegistryPayment).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends lifecycle mail without changing the outcome, and never fails the webhook on a mail error", async () => {
+    const paid = await handleStripeEvent(event("invoice.paid", { id: "in_m", metadata: { deal_id: "deal-m" } }));
+    expect(paid).toMatchObject({ outcome: "deal_payment_captured", mail: "sent" });
+    expect(await handleStripeEvent(event("invoice.overdue", { id: "in_o", metadata: { deal_id: "deal-m" } }))).toMatchObject({ outcome: "invoice_overdue", mail: "sent" });
+    expect(await handleStripeEvent(event("billing.alert.triggered", { customer: "cus_1", value: 9, alert: { title: "usage-warning" } }))).toMatchObject({ outcome: "usage_threshold", mail: "error" });
+    const ended = await handleStripeEvent(event("customer.subscription.deleted", { id: "sub_1", customer: "cus_1", status: "canceled", items: { data: [] }, metadata: { deal_id: "deal-m" } }));
+    expect(ended).toMatchObject({ outcome: "subscription_canceled", mail: "sent" });
+    expect(mail.mailSubscriptionEnded).toHaveBeenCalledTimes(1);
   });
 });

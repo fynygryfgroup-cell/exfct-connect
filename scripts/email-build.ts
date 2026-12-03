@@ -11,6 +11,7 @@ const URLS: Record<string, string> = {
   "booking-url": "https://civitasllc.com/contact", "discovery-brief-url": "https://civitasllc.com/contact",
   "portal-url": "https://portal.rtfct.net", "checkout-url": "https://checkout.stripe.com", "access-url": "https://connect.rtfct.net/access",
   "action-url": "https://portal.rtfct.net", "invoice-url": "https://invoice.stripe.com",
+  "receipt-url": "https://invoice.stripe.com", "export-url": "https://portal.rtfct.net",
 };
 
 async function main() {
@@ -20,6 +21,7 @@ async function main() {
     for (const t of EMAIL_TEMPLATES) {
       const fields = Object.fromEntries(t.fields.map((f) => [f.name, URLS[f.name] ?? sample(f.name)]));
       if (t.id === "payment-confirmation") fields.status = "invoice-issued";
+      if (t.id === "usage-threshold") fields.level = "warning";
       if (t.sequence) fields.step = "1";
       const e = renderEmail(t.id, brand, { ...fields, "crm-deal-id": sample("crm-deal-id"), "simbio-ref": sample("simbio-ref"), "client-slug": "client" });
       await writeFile(join(dir, `${t.id}.html`), e.html);
