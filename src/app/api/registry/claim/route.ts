@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { claimTokenHash } from "@/lib/interceptor-tenant";
 import { getStripeClient } from "@/lib/stripe";
 import { completeRegistryPayment } from "@/lib/registry-payment";
+import { orderInvoices, syncOrder } from "@/lib/registry-billing";
 import {
   CLAIM_COOKIE,
   getRegistryOrder,
@@ -29,6 +30,17 @@ export async function POST(request: Request): Promise<Response> {
   }
   let order = await getRegistryOrder(id);
   if (!order) return NextResponse.json({ error: "unknown_order" }, { status: 404, headers: NO_STORE });
+  if (order.state !== "paid" && order.plan === "enterprise") {
+    await syncOrder(id).catch(() => null);
+    order = await getRegistryOrder(id);
+    if (order?.state !== "paid") {
+      const first = (await orderInvoices(id)).find((i) => i.kind === "fee" && i.seq === 1);
+      return NextResponse.json(
+        { error: "invoice_open", invoiceNumber: first?.number ?? null, amountCents: first?.amountCents ?? null, dueDate: first?.dueDate ?? null, email: order?.email ?? null, sent: first?.status === "sent" },
+        { status: 202, headers: NO_STORE },
+      );
+    }
+  }
   if (order.state !== "paid") {
     const stripe = getStripeClient();
     const session = stripe && order.stripeSessionId ? await stripe.checkout.sessions.retrieve(order.stripeSessionId) : null;

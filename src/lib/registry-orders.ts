@@ -2,7 +2,7 @@
  * Regulation Registry storefront: one checkout step. The buyer signs the Registry MSA by
  * clickwrap (typed name and title, checkbox, exact document sha256), pays by card through
  * the FYNYGRYF GROUP LLC Stripe platform as billing agent for CIVITAS GROUP LLC, and opens
- * their Business key once on the welcome page. The Registry API issues the key.
+ * their key once on the welcome page. Standard Enterprise pays by Mercury invoice instead (registry-billing.ts). The Registry API issues the key.
  */
 import { prisma } from "@/lib/prisma";
 import { sha256HexFromArrayBuffer } from "@/lib/edge-crypto";
@@ -12,7 +12,11 @@ export const sha256Text = (text: string): Promise<string> => sha256HexFromArrayB
 export const REGISTRY_ENTITY = "regulation-registry";
 export const REGISTRY_PRODUCT = "REGULATION_REGISTRY";
 export const REGISTRY_INSTRUMENT = "REGISTRY_MSA";
-export const REGISTRY_PLANS = { business: { lookupKey: "registry-business-monthly", tier: "business", name: "BUSINESS" } } as const;
+export const REGISTRY_PLANS = {
+  business: { tier: "business", name: "BUSINESS", goldStar: false },
+  enterprise: { tier: "enterprise", name: "ENTERPRISE", goldStar: true },
+} as const;
+export const BUSINESS_LOOKUP_KEY = "registry-business-monthly";
 export type RegistryPlan = keyof typeof REGISTRY_PLANS;
 export const CLAIM_COOKIE = "registry-claim";
 
@@ -58,18 +62,18 @@ export type Signature = {
   msaSha256: string;
 };
 
-/** The signed copy: the MSA bytes followed by the signature record. */
-export function signedCopy(msa: string, s: Signature, orderId: string): string {
+/** The signed copy: the MSA bytes, any Order Form, then the signature record. */
+export function signedCopy(msa: string, s: Signature, orderId: string, orderForm?: string): string {
   return `${msa.trimEnd()}
 
 ---
-
+${orderForm ? `\n${orderForm.trimEnd()}\n\n---\n` : ""}
 ELECTRONIC SIGNATURE RECORD
 
 Order: ${orderId}
 Agreement: Regulation Registry Master Services Agreement, version ${s.msaVersion}
 Agreement sha256: ${s.msaSha256}
-Customer: ${s.company}
+${orderForm ? "Order Form: included above\n" : ""}Customer: ${s.company}
 Signed by: ${s.signerName}, ${s.signerTitle}
 Email: ${s.email}
 Signed at: ${s.signedAt}
@@ -186,11 +190,11 @@ export async function issueRegistryKey(o: RegistryOrder, fetchImpl: typeof fetch
     const res = await fetchImpl(`${registryApi()}/v1/provision/keys`, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ billing_ref: o.id, consumer: consumerForDomain(o.domain), tier: REGISTRY_PLANS[o.plan].tier, contact_email: o.email }),
+      body: JSON.stringify({ billing_ref: o.id, consumer: consumerForDomain(o.domain), tier: REGISTRY_PLANS[o.plan].tier, gold_star: REGISTRY_PLANS[o.plan].goldStar, contact_email: o.email }),
     });
     if (res.status !== 201) return { ok: false, error: `registry:${res.status}` };
     const body = (await res.json()) as { key_id?: string; key?: string; tier?: string };
-    return body.key && body.key_id ? { ok: true, keyId: body.key_id, key: body.key, tier: body.tier ?? "business" } : { ok: false, error: "registry:malformed" };
+    return body.key && body.key_id ? { ok: true, keyId: body.key_id, key: body.key, tier: body.tier ?? REGISTRY_PLANS[o.plan].tier } : { ok: false, error: "registry:malformed" };
   } catch (err) {
     return { ok: false, error: `registry:${err instanceof Error ? err.message : "network"}` };
   }
