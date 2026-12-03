@@ -1,10 +1,10 @@
 /**
- * Canonical excerpt — CIVITAS LLC Master Services Agreement v2.6 (May 2026).
+ * Canonical excerpt — CIVITAS GROUP LLC Master Services Agreement v2.6 (May 2026).
  * Do not alter without legal review.
  */
-export const MSA_V26_MASTER_TEXT_EXCERPT = `CIVITAS LLC MASTER SERVICES AGREEMENT VERSION 2.6 (MAY 2026)
+export const MSA_V26_MASTER_TEXT_EXCERPT = `CIVITAS GROUP LLC MASTER SERVICES AGREEMENT VERSION 2.6 (MAY 2026)
 
-This Master Services Agreement ("Agreement") is made and entered into as of the date of the last signature on the Order Form ("Effective Date") by and between CIVITAS LLC, a Delaware limited liability company with offices located at 1501 Tulane Street, Houston, TX 77008 ("CIVITAS"), and the Client identified on the Order Form ("Client"). CIVITAS and Client may be referred to individually as a "Party" and collectively as the "Parties."
+This Master Services Agreement ("Agreement") is made and entered into as of the date of the last signature on the Order Form ("Effective Date") by and between CIVITAS GROUP LLC, a Delaware limited liability company with offices located at 1501 Tulane Street, Houston, TX 77008 ("CIVITAS"), and the Client identified on the Order Form ("Client"). CIVITAS and Client may be referred to individually as a "Party" and collectively as the "Parties."
 
 SERVICES & SOVEREIGN DOCTRINE
 
