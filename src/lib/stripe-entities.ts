@@ -19,6 +19,8 @@ export type StripeEntity = {
 
 export const STRIPE_ENTITIES: readonly StripeEntity[] = [
   { key: "fynygryf", displayName: "FYNYGRYF GROUP LLC", platform: true, lines: ["consulting", "digital-product"] },
+  // Regulation Registry: sold by CIVITAS GROUP LLC, collected on the platform by FYNYGRYF GROUP LLC as billing agent (Registry Terms §6).
+  { key: "regulation-registry", displayName: "FYNYGRYF GROUP LLC", platform: true, lines: ["saas"], productLine: "regulation-registry" },
   { key: "rtfct", displayName: "CIVITAS GROUP LLC", platform: false, lines: ["saas", "consulting"], account: "civitas-group", productLine: "exfct" },
   { key: "rok-engines", displayName: "ROK ENGINES", platform: false, lines: ["saas"] },
   { key: "consulting", displayName: "FYNYGRYF CONSULTING", platform: false, lines: ["consulting"] },

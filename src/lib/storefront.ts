@@ -4,7 +4,7 @@
  * where its catalogue and portal live. The host picks the storefront; EXFCT is the
  * default. Scaffold storefronts are registered but never selected, so they take no orders.
  */
-export type VerticalKey = "RTFCT_SAAS" | "DESIGN_BUILD" | "ADVISORY";
+export type VerticalKey = "RTFCT_SAAS" | "REGISTRY_SAAS" | "DESIGN_BUILD" | "ADVISORY";
 
 export type OperatingEntity = {
   /** operating_entities.id in rtfct-connect-db. */
@@ -51,6 +51,17 @@ export const EXFCT_STOREFRONT: Storefront = {
 
 export const STOREFRONTS: readonly Storefront[] = [
   EXFCT_STOREFRONT,
+  {
+    key: "regulation-registry",
+    brandName: "REGULATION REGISTRY",
+    hosts: ["connect.regulation-registry.com"],
+    entity: { ...CIVITAS_GROUP, stripeEntity: "regulation-registry" },
+    vertical: "REGISTRY_SAAS",
+    product: "REGULATION_REGISTRY",
+    status: "live",
+    portalUrl: "https://portal.regulation-registry.com",
+    salesUrl: "https://regulation-registry.com/pricing/",
+  },
   {
     key: "leavitt-haas",
     brandName: "LEAVITT HAAS",

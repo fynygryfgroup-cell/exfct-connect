@@ -11,6 +11,7 @@ const store = vi.hoisted(() => ({
 const capturePayment = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/lib/stripe-store", () => store);
 vi.mock("@/lib/onboarding-advance", () => ({ capturePayment }));
+vi.mock("@/lib/registry-payment", () => ({ completeRegistryPayment: vi.fn(async () => true) }));
 vi.mock("@/lib/stripe-connect", () => ({ transfersStatus: vi.fn(async () => "pending") }));
 
 const { handleStripeEvent } = await import("@/lib/stripe-events");
