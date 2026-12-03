@@ -16,17 +16,19 @@ export function retentionDaysFromOptions(optionsJson: string): number {
   }
 }
 
-/** Stores the tenant D1 and vault bucket the provisioner reported for this deal. */
-export async function recordProvisionedInfra(dealId: string, responseText: string, retentionDays: number): Promise<void> {
-  let tenantDb: string | null = null;
-  let bucket: string | null = null;
+/** The tenant D1 and vault bucket named in a provisioner response. */
+export function provisionedInfra(responseText: string): { tenantDb: string | null; bucket: string | null } {
   try {
     const body = JSON.parse(responseText) as { provisioned?: { vault_bucket?: string; tenant_db?: { name?: string } } };
-    tenantDb = body.provisioned?.tenant_db?.name ?? null;
-    bucket = body.provisioned?.vault_bucket ?? null;
+    return { tenantDb: body.provisioned?.tenant_db?.name ?? null, bucket: body.provisioned?.vault_bucket ?? null };
   } catch {
-    /* provisioner response without infra fields */
+    return { tenantDb: null, bucket: null };
   }
+}
+
+/** Stores the tenant D1 and vault bucket the provisioner reported for this deal. */
+export async function recordProvisionedInfra(dealId: string, responseText: string, retentionDays: number): Promise<void> {
+  const { tenantDb, bucket } = provisionedInfra(responseText);
   await prisma.$executeRaw`
     UPDATE engagements SET tenant_db_name = COALESCE(${tenantDb}, tenant_db_name),
       r2_vault_bucket = COALESCE(${bucket}, r2_vault_bucket), retention_days = ${retentionDays}, updated_at = datetime('now')
