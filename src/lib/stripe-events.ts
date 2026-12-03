@@ -48,12 +48,15 @@ async function onAccount(account: Stripe.Account): Promise<string> {
 export async function handleStripeEvent(event: Stripe.Event): Promise<Handled> {
   const fresh = await claimStripeEvent(event.id, event.type, objectId(event), event.account ?? null);
   if (!fresh) return { duplicate: true, outcome: "duplicate" };
+  let handled: Handled;
   try {
-    return await runStripeEvent(event);
+    handled = await runStripeEvent(event);
   } catch (e) {
     await releaseStripeEvent(event.id);
     throw e;
   }
+  await setStripeEventOutcome(event.id, handled.outcome);
+  return handled;
 }
 
 async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
@@ -104,6 +107,5 @@ async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
       outcome = await onAccount(event.data.object as Stripe.Account);
       break;
   }
-  await setStripeEventOutcome(event.id, outcome);
   return { outcome, ...(captured === undefined ? {} : { captured }) };
 }
