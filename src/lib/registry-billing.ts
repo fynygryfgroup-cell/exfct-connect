@@ -194,22 +194,27 @@ async function sendInvoice(i: Invoice, order: RegistryOrder, billing: Billing): 
 }
 
 /** Reads each sent invoice back from Mercury; the first paid fee opens the order. */
-async function syncInvoice(i: Invoice, report: BillingReport): Promise<void> {
-  if (i.status !== "sent" || !i.mercuryId) return;
+async function syncInvoice(i: Invoice, report: BillingReport): Promise<boolean> {
+  if (i.status !== "sent" || !i.mercuryId) return true;
   const r = await mercury<MercuryInvoice>("GET", `/ar/invoices/${i.mercuryId}`);
   if (!r.ok) {
     report.errors.push(`${i.number}:${r.error}`);
-    return;
+    return false;
   }
   if (r.body.status === "Paid") {
     await prisma.$executeRaw`UPDATE registry_invoices SET status = 'paid', paid_at = ${new Date().toISOString()} WHERE invoice_number = ${i.number} AND status = 'sent'`;
     i.status = "paid";
     report.paid++;
-    if (i.kind === "fee" && i.seq === 1) await prisma.$executeRaw`UPDATE registry_billing SET status = 'active' WHERE order_id = ${i.orderId} AND status = 'open'`;
   } else if (r.body.status === "Cancelled") {
     await prisma.$executeRaw`UPDATE registry_invoices SET status = 'cancelled' WHERE invoice_number = ${i.number} AND status = 'sent'`;
     i.status = "cancelled";
   }
+  return true;
+}
+
+/** Derived from the stored invoice, so a failed write here is repaired by the next run. */
+async function activateIfFirstPaid(orderId: string): Promise<void> {
+  await prisma.$executeRaw`UPDATE registry_billing SET status = 'active' WHERE order_id = ${orderId} AND status = 'open' AND EXISTS (SELECT 1 FROM registry_invoices WHERE order_id = ${orderId} AND kind = 'fee' AND seq = 1 AND status = 'paid')`;
 }
 
 /** Mirrors the first payment into the order and the portal until the portal confirms. */
@@ -230,6 +235,7 @@ export async function syncOrder(orderId: string): Promise<BillingReport> {
   const b = await getBilling(orderId);
   if (!b) return report;
   for (const i of await orderInvoices(orderId)) await syncInvoice(i, report);
+  await activateIfFirstPaid(orderId);
   await openPaidOrder((await getBilling(orderId)) as Billing, report);
   return report;
 }
@@ -314,14 +320,16 @@ export async function runRegistryBilling(today = isoDay()): Promise<BillingRepor
     if (!order) continue;
     try {
       let invoices = await orderInvoices(b.orderId);
+      let unread = false;
       for (const i of invoices) {
         if (i.status === "pending") {
           const r = await sendInvoice(i, order, b);
           if (r.ok) report.sent++;
           else report.errors.push(`${i.number}:${r.error}`);
         }
-        await syncInvoice(i, report);
+        if (!(await syncInvoice(i, report))) unread = true;
       }
+      await activateIfFirstPaid(b.orderId);
       const current = (await getBilling(b.orderId)) as Billing;
       await openPaidOrder(current, report);
       if (current.status !== "active") continue;
@@ -367,6 +375,8 @@ export async function runRegistryBilling(today = isoDay()): Promise<BillingRepor
         else report.errors.push(`${i.number}:${r.error}`);
       }
 
+      // An invoice Mercury could not confirm may already be paid: no notice or key change this run.
+      if (unread) continue;
       const { status, notify } = dunningTarget(invoices, today);
       for (const i of notify) {
         if (await sendOverdueNotice(order, i, daysBetween(i.dueDate, today))) {
