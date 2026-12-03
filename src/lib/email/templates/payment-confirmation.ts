@@ -63,7 +63,9 @@ export const PAYMENT_CONFIRMATION: EmailTemplate = {
         { kind: "p", text: "Your invoice is issued. Provisioning begins once the first payment is received." },
         { kind: "rows", rows: summary },
         { kind: "h", text: "Pay by card or ACH" },
-        { kind: "p", text: "Pay through Stripe. Stripe Tax adds sales tax, VAT or GST from your billing address." },
+        { kind: "p", text: val(f, "checkout-url") || val(f, "invoice-url")
+          ? "Pay through Stripe. Stripe Tax adds sales tax, VAT or GST from your billing address."
+          : "Stripe emails this invoice separately with a secure payment link. Stripe Tax adds sales tax, VAT or GST from your billing address." },
         ...(val(f, "checkout-url") || val(f, "invoice-url") ? [{ kind: "button" as const, label: "Pay the invoice", href: val(f, "checkout-url") || val(f, "invoice-url") }] : []),
         { kind: "h", text: "Pay by wire or ACH credit" },
         ...(wire.length

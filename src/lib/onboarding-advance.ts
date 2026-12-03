@@ -193,7 +193,6 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     amountCents: deal.amountCents + deal.tribunalCents,
     contactEmail: deal.contactEmail,
     contactName: deal.contactName,
-    payUrl: `${connectBaseUrl()}/checkout/${encodeURIComponent(deal.id)}`,
   });
   await recordFunnelEvent({
     dealId: deal.id,

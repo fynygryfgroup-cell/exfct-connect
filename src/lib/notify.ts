@@ -11,8 +11,6 @@ export type InvoiceNotificationInput = {
   amountCents: number;
   contactEmail: string;
   contactName?: string | undefined;
-  /** Connect pay page (/checkout/<dealId>), which opens the Stripe-hosted invoice. */
-  payUrl?: string | undefined;
   brand?: EmailBrand | undefined;
 };
 
@@ -35,7 +33,6 @@ export function invoiceEmail(input: {
   planName?: string | undefined;
   planCode?: string | undefined;
   amount?: string | undefined;
-  payUrl?: string | undefined;
   brand?: EmailBrand | undefined;
 }): EmailPayload | null {
   try {
@@ -47,7 +44,6 @@ export function invoiceEmail(input: {
       "plan-name": input.planName ?? "",
       "plan-code": input.planCode ?? "",
       amount: input.amount ?? "",
-      "checkout-url": input.payUrl ?? "",
       "crm-deal-id": input.dealId,
       "client-slug": slugify(input.company),
       ...mercuryFields(),
@@ -103,7 +99,6 @@ export async function notifyInvoiceCreated(input: InvoiceNotificationInput): Pro
       planName: input.planName,
       planCode: input.planCode,
       amount: `USD ${amountUsd(input.amountCents)}`,
-      payUrl: input.payUrl,
       brand: input.brand,
     }),
   };

@@ -87,7 +87,6 @@ describe("email templates", () => {
     });
     await notifyInvoiceCreated({
       dealId: "d1", company: "Acme", planCode: "firm-yearly", planName: "Firm", amountCents: 400000, contactEmail: "a@acme.com", contactName: "Ada",
-      payUrl: "https://connect.rtfct.net/checkout/d1",
     });
     type Sent = { email: { template: string; html: string; text: string; tracking: string } };
     const access = bodies[0] as Sent;
@@ -99,6 +98,6 @@ describe("email templates", () => {
     expect(access.email.tracking).toContain("CRM d1");
     expect(invoice.email.template).toBe("payment-confirmation");
     expect(invoice.email.text).toContain("USD 4,000.00");
-    expect(invoice.email.html).toContain('href="https://connect.rtfct.net/checkout/d1"');
+    expect(invoice.email.text).toContain("Stripe emails this invoice separately");
   });
 });
