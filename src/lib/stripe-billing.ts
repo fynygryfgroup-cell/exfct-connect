@@ -21,7 +21,11 @@ export async function subscriptionCheckout(input: {
   email: string;
   origin: string;
   clientReferenceId?: string | undefined;
-}): Promise<{ ok: true; url: string } | Fail> {
+  /** Extra metadata on the session and the subscription, e.g. the storefront's order id. */
+  metadata?: Record<string, string> | undefined;
+  successUrl?: string | undefined;
+  cancelUrl?: string | undefined;
+}): Promise<{ ok: true; url: string; sessionId: string } | Fail> {
   const stripe = getStripeClient();
   if (!stripe) return { ok: false, status: 503, error: "stripe_not_configured" };
   const price = await priceByLookupKey(stripe, input.lookupKey);
@@ -31,7 +35,7 @@ export async function subscriptionCheckout(input: {
   const dest = await destinationFor(input.entity);
   if (!dest.ok) return { ok: false, status: 409, error: dest.error };
   const fee = dest.destination ? platformFeePercent() : undefined;
-  const meta = { entity: input.entity.key, lookup_key: input.lookupKey };
+  const meta = { ...input.metadata, entity: input.entity.key, lookup_key: input.lookupKey };
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer_email: input.email,
@@ -46,10 +50,10 @@ export async function subscriptionCheckout(input: {
       ...(dest.destination ? { transfer_data: { destination: dest.destination } } : {}),
       ...(fee ? { application_fee_percent: fee } : {}),
     },
-    success_url: `${input.origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${input.origin}/?checkout=cancelled`,
+    success_url: input.successUrl ?? `${input.origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: input.cancelUrl ?? `${input.origin}/?checkout=cancelled`,
   });
-  return session.url ? { ok: true, url: session.url } : { ok: false, status: 502, error: "stripe_session_missing_url" };
+  return session.url ? { ok: true, url: session.url, sessionId: session.id } : { ok: false, status: 502, error: "stripe_session_missing_url" };
 }
 
 export type RetainerLine = { description: string; amountCents: number };

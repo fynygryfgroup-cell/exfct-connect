@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { capturePayment } from "@/lib/onboarding-advance";
+import { completeRegistryPayment } from "@/lib/registry-payment";
 import { transfersStatus } from "@/lib/stripe-connect";
 import { claimStripeEvent, setStripeEventOutcome, updateConnectedAccountStatus, upsertSubscription } from "@/lib/stripe-store";
 
@@ -52,6 +53,12 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<Handled> {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const s = event.data.object as Stripe.Checkout.Session;
+      const registryOrder = s.metadata?.registry_order_id;
+      if (registryOrder) {
+        captured = s.payment_status === "paid" && (await completeRegistryPayment(registryOrder, String(s.subscription ?? s.id)));
+        outcome = s.payment_status !== "paid" ? `checkout_${s.payment_status}` : captured ? "registry_order_paid" : "registry_order_already_paid";
+        break;
+      }
       const dealId = s.metadata?.deal_id ?? (s.mode === "payment" ? s.client_reference_id : null) ?? "";
       if (dealId && s.payment_status === "paid") {
         captured = await capturePayment(dealId, "stripe", String(s.payment_intent ?? s.id));
