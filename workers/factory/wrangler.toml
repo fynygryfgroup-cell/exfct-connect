@@ -4,7 +4,7 @@
 # Deployed beside the Interceptor (civitasvault account) because it binds the ledger D1.
 # The VLT buckets and tenant D1s live in the CIVITAS LLC account and are reached through
 # the Cloudflare API. Deploy from this directory:
-#   CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN npx wrangler deploy
+#   CLOUDFLARE_API_TOKEN=$CIVITAS_VAULT_CLOUDFLARE_PROVISION_TOKEN npx wrangler deploy
 # Secrets (set via `wrangler secret put`, never committed):
 #   FACTORY_KEY  — must equal Connect's and eco-portal's RTFCT_FACTORY_KEY
 #   CF_API_TOKEN — CIVITAS LLC token with Workers R2 Storage:Edit and D1:Edit
@@ -30,4 +30,4 @@ database_id = "08431ed1-e006-4f26-882b-85392683c967"
 [[d1_databases]]
 binding = "STATE"
 database_name = "rtfct-factory-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2bf59dfa-6a69-4072-8072-dd0078a52f2b"
