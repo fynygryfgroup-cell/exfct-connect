@@ -1,10 +1,11 @@
 import type Stripe from "stripe";
 import { capturePayment } from "@/lib/onboarding-advance";
+import { invoiceDealId, mailInvoiceOverdue, mailPaymentSettled, mailSubscriptionEnded, mailUsageThreshold } from "@/lib/lifecycle-mail";
 import { completeRegistryPayment } from "@/lib/registry-payment";
 import { transfersStatus } from "@/lib/stripe-connect";
 import { claimStripeEvent, releaseStripeEvent, setStripeEventOutcome, updateConnectedAccountStatus, upsertSubscription } from "@/lib/stripe-store";
 
-type Handled = { duplicate?: true; outcome: string; captured?: boolean };
+type Handled = { duplicate?: true; outcome: string; captured?: boolean; mail?: string };
 
 function objectId(event: Stripe.Event): string | null {
   const id = (event.data.object as { id?: unknown }).id;
@@ -40,6 +41,15 @@ async function onAccount(account: Stripe.Account): Promise<string> {
   return known ? `account_transfers_${status}` : "account_unknown";
 }
 
+/** Lifecycle mail never fails the webhook: the event is already handled, and a retry would resend. */
+async function mailSafely(run: () => Promise<string>): Promise<string> {
+  try {
+    return await run();
+  } catch {
+    return "error";
+  }
+}
+
 /**
  * Every verified webhook event lands here. The event id is claimed first, so a
  * redelivery is acknowledged without running its side effects again; a failed
@@ -62,6 +72,7 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<Handled> {
 async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
   let outcome = "ignored";
   let captured: boolean | undefined;
+  let mail: string | undefined;
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
@@ -83,21 +94,29 @@ async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
     }
     case "invoice.paid": {
       const inv = event.data.object as Stripe.Invoice;
-      // Deal subscriptions carry deal_id on the subscription; Stripe copies it to the invoice's
-      // subscription_details (top level before API 2025-03-31, under `parent` from then on).
-      const parent = (inv as { parent?: { subscription_details?: { metadata?: Record<string, string> } | null } | null }).parent;
-      const dealId =
-        inv.metadata?.deal_id ?? inv.subscription_details?.metadata?.deal_id ?? parent?.subscription_details?.metadata?.deal_id ?? "";
+      const dealId = invoiceDealId(inv);
       if (dealId) captured = await capturePayment(dealId, "stripe", inv.id ?? "stripe-invoice");
       outcome = dealId ? (captured ? "deal_payment_captured" : "deal_already_captured") : "invoice_paid";
+      if (dealId) mail = await mailSafely(() => mailPaymentSettled(inv));
       break;
     }
     case "invoice.payment_failed":
       outcome = "invoice_payment_failed";
       break;
+    case "invoice.overdue":
+      outcome = "invoice_overdue";
+      mail = await mailSafely(() => mailInvoiceOverdue(event.data.object as Stripe.Invoice));
+      break;
+    case "billing.alert.triggered":
+      outcome = "usage_threshold";
+      mail = await mailSafely(() => mailUsageThreshold(event.data.object as Stripe.Billing.AlertTriggered));
+      break;
+    case "customer.subscription.deleted":
+      outcome = await onSubscription(event.data.object as Stripe.Subscription);
+      mail = await mailSafely(() => mailSubscriptionEnded(event.data.object as Stripe.Subscription));
+      break;
     case "customer.subscription.created":
     case "customer.subscription.updated":
-    case "customer.subscription.deleted":
     case "customer.subscription.paused":
     case "customer.subscription.resumed":
     case "customer.subscription.trial_will_end":
@@ -107,5 +126,5 @@ async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
       outcome = await onAccount(event.data.object as Stripe.Account);
       break;
   }
-  return { outcome, ...(captured === undefined ? {} : { captured }) };
+  return { outcome, ...(captured === undefined ? {} : { captured }), ...(mail === undefined ? {} : { mail }) };
 }

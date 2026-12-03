@@ -22,7 +22,10 @@ export type ScheduleId =
   | "rider-dedicated-infra"
   | "rider-extended-retention"
   | "reseller-agreement"
-  | "mnda";
+  | "mnda"
+  | "acceptable-use"
+  | "subprocessor-register"
+  | "pass-through-schedule";
 
 export interface LegalSchedule {
   id: ScheduleId;

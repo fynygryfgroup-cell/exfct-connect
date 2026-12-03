@@ -6,7 +6,7 @@ export const PAYMENT_CONFIRMATION: EmailTemplate = {
   id: "payment-confirmation",
   title: "Invoice and payment confirmation",
   description: "Invoice issued (both rails) or payment received: Stripe card / ACH, or Mercury wire reconciled by reference.",
-  trigger: "Connect notifyInvoiceCreated (invoice_created) and the enterprise invoice request (CIVITAS_N8N_INVOICE_WEBHOOK_URL); n8n for receipts",
+  trigger: "Connect notifyInvoiceCreated (invoice_created) and the enterprise invoice request (CIVITAS_N8N_INVOICE_WEBHOOK_URL); receipts are payment-settled",
   fields: [
     field("contact-name", "Recipient first name", true),
     field("company", "Client legal name", true),

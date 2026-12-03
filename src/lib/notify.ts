@@ -205,3 +205,73 @@ export async function notifyAccessReady(input: AccessNotificationInput): Promise
   await recordFunnelEvent({ ...baseEvent, kind: ok ? "access_notify_sent" : "access_notify_failed", detail: { status, tenantId: input.tenantId } });
   return ok;
 }
+
+export type LifecycleEvent = "payment_settled" | "invoice_overdue" | "subscription_ended" | "usage_threshold";
+
+export type LifecycleNotificationInput = {
+  event: LifecycleEvent;
+  template: string;
+  dealId: string;
+  company: string;
+  contactName: string;
+  contactEmail: string;
+  planCode: string;
+  fields: Record<string, string>;
+  brand?: EmailBrand | undefined;
+};
+
+/** Rendered lifecycle email; null when a required field is missing. Never throws. */
+export function lifecycleEmail(input: LifecycleNotificationInput): EmailPayload | null {
+  try {
+    return renderEmail(input.template, input.brand ?? "rtfct", {
+      "contact-name": input.contactName?.trim() || input.company,
+      company: input.company,
+      reference: input.dealId,
+      "crm-deal-id": input.dealId,
+      "client-slug": slugify(input.company),
+      ...input.fields,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Posts a Stripe-driven lifecycle email to the notify webhook (the n8n mail workflow sends it). Never throws. */
+export async function notifyLifecycle(input: LifecycleNotificationInput): Promise<boolean> {
+  const baseEvent = { dealId: input.dealId, planCode: input.planCode, company: input.company, contactEmail: input.contactEmail, amountCents: 0 };
+  const webhookUrl = process.env.RTFCT_NOTIFY_WEBHOOK_URL?.trim();
+  if (!webhookUrl) {
+    await recordFunnelEvent({ ...baseEvent, kind: `${input.event}_notify_skipped`, detail: { reason: "not_configured" } });
+    return false;
+  }
+  const email = lifecycleEmail(input);
+  if (!email) {
+    await recordFunnelEvent({ ...baseEvent, kind: `${input.event}_notify_skipped`, detail: { reason: "render_failed" } });
+    return false;
+  }
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  const secret = process.env.RTFCT_NOTIFY_WEBHOOK_SECRET?.trim();
+  if (secret) headers.authorization = `Bearer ${secret}`;
+  let status = 0;
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        event: input.event,
+        deal_id: input.dealId,
+        company: input.company,
+        contact_email: input.contactEmail,
+        plan_code: input.planCode,
+        at: new Date().toISOString(),
+        email,
+      }),
+    });
+    status = response.status;
+  } catch {
+    status = 0;
+  }
+  const ok = status >= 200 && status < 300;
+  await recordFunnelEvent({ ...baseEvent, kind: `${input.event}_notify_${ok ? "sent" : "failed"}`, detail: { status } });
+  return ok;
+}

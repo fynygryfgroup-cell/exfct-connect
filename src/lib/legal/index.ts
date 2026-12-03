@@ -1,4 +1,5 @@
 import { MNDA } from "@/lib/legal/mnda";
+import { ACCEPTABLE_USE_POLICY, PASS_THROUGH_SCHEDULE, SUBPROCESSOR_REGISTER } from "@/lib/legal/public-policies";
 import { RESELLER_AGREEMENT } from "@/lib/legal/reseller";
 import { RIDER_DEDICATED_INFRA } from "@/lib/legal/rider-dedicated-infra";
 import { RIDER_EXTENDED_RETENTION } from "@/lib/legal/rider-extended-retention";
@@ -27,8 +28,8 @@ export const LEGAL_SCHEDULES: readonly LegalSchedule[] = [
   RESELLER_AGREEMENT,
 ];
 
-/** Signed on their own, outside the packet (the MNDA precedes any Order Form). */
-export const STANDALONE_INSTRUMENTS: readonly LegalSchedule[] = [MNDA];
+/** Outside the packet: the MNDA precedes any Order Form; the public policies stand on their own. */
+export const STANDALONE_INSTRUMENTS: readonly LegalSchedule[] = [MNDA, ACCEPTABLE_USE_POLICY, SUBPROCESSOR_REGISTER, PASS_THROUGH_SCHEDULE];
 
 export function instrumentById(id: string): LegalSchedule | null {
   return scheduleById(id) ?? STANDALONE_INSTRUMENTS.find((s) => s.id === id) ?? null;

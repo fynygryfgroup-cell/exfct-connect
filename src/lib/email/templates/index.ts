@@ -7,6 +7,7 @@ import { EMAIL_BRANDS, EMAIL_BRAND_KITS, FONT_STACK, isEmailBrand, type EmailBra
 import { renderLayout } from "@/lib/email/layout";
 import { TRACKING_HEADER_NAME, UNASSIGNED, slugify, trackingHeader } from "@/lib/email/tracking";
 import { INQUIRY_ACK } from "@/lib/email/templates/inquiry-ack";
+import { EXPORT_WINDOW, PAYMENT_SETTLED, SUSPENSION_NOTICE, USAGE_THRESHOLD } from "@/lib/email/templates/lifecycle";
 import { NUDGE_MILESTONE, NUDGE_RENEWAL, NUDGE_SIGNATURE } from "@/lib/email/templates/nudge";
 import { PAYMENT_CONFIRMATION } from "@/lib/email/templates/payment-confirmation";
 import { PROPOSAL_TRANSMITTAL } from "@/lib/email/templates/proposal-transmittal";
@@ -17,6 +18,7 @@ export type { EmailTemplate, Fields } from "@/lib/email/templates/types";
 
 export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   INQUIRY_ACK, PROPOSAL_TRANSMITTAL, WELCOME_PACKET, NUDGE_SIGNATURE, NUDGE_MILESTONE, NUDGE_RENEWAL, PAYMENT_CONFIRMATION,
+  PAYMENT_SETTLED, SUSPENSION_NOTICE, EXPORT_WINDOW, USAGE_THRESHOLD,
 ];
 
 /** Tracking fields every template accepts; missing ones print as "unassigned". */
@@ -70,6 +72,10 @@ export const EMAIL_WEBHOOKS = [
   { event: "access_ready", env: "RTFCT_ACCESS_WEBHOOK_URL", template: "welcome-packet", path: "email" },
   { event: "invoice_created", env: "RTFCT_NOTIFY_WEBHOOK_URL", template: "payment-confirmation", path: "email" },
   { event: "enterprise_invoice_request", env: "CIVITAS_N8N_INVOICE_WEBHOOK_URL", template: "payment-confirmation", path: "email" },
+  { event: "payment_settled", env: "RTFCT_NOTIFY_WEBHOOK_URL", template: "payment-settled", path: "email" },
+  { event: "invoice_overdue", env: "RTFCT_NOTIFY_WEBHOOK_URL", template: "suspension-notice", path: "email" },
+  { event: "subscription_ended", env: "RTFCT_NOTIFY_WEBHOOK_URL", template: "export-window", path: "email" },
+  { event: "usage_threshold", env: "RTFCT_NOTIFY_WEBHOOK_URL", template: "usage-threshold", path: "email" },
 ];
 
 /** The JSON manifest n8n reads (GET /api/email/manifest; committed as manifest.json). */
