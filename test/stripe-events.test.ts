@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const claimed = new Set<string>();
 const store = vi.hoisted(() => ({
   claimStripeEvent: vi.fn(),
+  releaseStripeEvent: vi.fn(async (id: string) => void claimed.delete(id)),
   setStripeEventOutcome: vi.fn(async () => {}),
   updateConnectedAccountStatus: vi.fn(async () => true),
   upsertSubscription: vi.fn(async () => {}),
@@ -11,7 +12,8 @@ const store = vi.hoisted(() => ({
 const capturePayment = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/lib/stripe-store", () => store);
 vi.mock("@/lib/onboarding-advance", () => ({ capturePayment }));
-vi.mock("@/lib/registry-payment", () => ({ completeRegistryPayment: vi.fn(async () => true) }));
+const completeRegistryPayment = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/lib/registry-payment", () => ({ completeRegistryPayment }));
 vi.mock("@/lib/stripe-connect", () => ({ transfersStatus: vi.fn(async () => "pending") }));
 
 const { handleStripeEvent } = await import("@/lib/stripe-events");
@@ -98,5 +100,14 @@ describe("handleStripeEvent", () => {
     const r = await handleStripeEvent(event("charge.refunded", { id: "ch_1" }));
     expect(r.outcome).toBe("ignored");
     expect(capturePayment).not.toHaveBeenCalled();
+  });
+
+  it("releases a failed event so Stripe's retry runs it again", async () => {
+    completeRegistryPayment.mockRejectedValueOnce(new Error("portal 502"));
+    const e = event("checkout.session.completed", { id: "cs_r", payment_status: "paid", metadata: { registry_order_id: "rr-1" } }, "evt_retry");
+    await expect(handleStripeEvent(e)).rejects.toThrow("portal 502");
+    expect(store.releaseStripeEvent).toHaveBeenCalledWith("evt_retry");
+    expect(await handleStripeEvent(e)).toMatchObject({ outcome: "registry_order_paid" });
+    expect(completeRegistryPayment).toHaveBeenCalledTimes(2);
   });
 });

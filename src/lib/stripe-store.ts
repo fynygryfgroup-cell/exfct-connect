@@ -71,6 +71,11 @@ export async function claimStripeEvent(id: string, type: string, objectId: strin
   return Number(changed) > 0;
 }
 
+/** Forgets a claimed event whose handling failed, so Stripe's redelivery runs it again. */
+export async function releaseStripeEvent(id: string): Promise<void> {
+  await prisma.$executeRaw`DELETE FROM stripe_events WHERE id = ${id}`;
+}
+
 export async function setStripeEventOutcome(id: string, outcome: string): Promise<void> {
   await prisma.$executeRaw`UPDATE stripe_events SET outcome = ${outcome.slice(0, 200)} WHERE id = ${id}`;
 }

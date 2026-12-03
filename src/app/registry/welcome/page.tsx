@@ -12,7 +12,8 @@ export default function RegistryWelcome(): JSX.Element {
   useEffect(() => {
     let stop = false;
     async function open(): Promise<void> {
-      const res = await fetch("/api/registry/claim", { method: "POST" });
+      const order = new URLSearchParams(window.location.search).get("order") ?? "";
+      const res = await fetch("/api/registry/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ order }) });
       const body = (await res.json().catch(() => ({ error: "issue_failed_retry" }))) as Claim;
       if (stop) return;
       if (res.status === 202 && tries.current++ < 20) {

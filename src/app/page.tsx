@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { storefrontForHost } from "@/lib/storefront";
 
 export default function RootPage(): never {
-  redirect("/order");
+  redirect(storefrontForHost(headers().get("host")).key === "regulation-registry" ? "/registry" : "/order");
 }
