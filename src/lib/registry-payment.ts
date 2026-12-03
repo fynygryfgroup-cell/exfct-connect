@@ -4,12 +4,13 @@ import { getRegistryOrder, markRegistryPaid, REGISTRY_INSTRUMENT, REGISTRY_PRODU
 /**
  * Marks a Registry order paid once, then mirrors it into the client portal: the signed MSA,
  * payment, and an active REGULATION_REGISTRY engagement whose slot shows the keys and usage.
+ * Throws when the portal misses an event, so the Stripe webhook fails and is redelivered.
  */
 export async function completeRegistryPayment(orderId: string, ref: string): Promise<boolean> {
-  if (!(await markRegistryPaid(orderId, ref))) return false;
+  const changed = await markRegistryPaid(orderId, ref);
   const o = await getRegistryOrder(orderId);
-  if (!o) return true;
-  await sendPortalEvent("deal.signed", {
+  if (o?.state !== "paid") return changed;
+  const signed = await sendPortalEvent("deal.signed", {
     dealId: o.id,
     company: o.company,
     domain: o.domain,
@@ -29,8 +30,8 @@ export async function completeRegistryPayment(orderId: string, ref: string): Pro
       executedAt: o.signedAt,
     },
   });
-  await sendPortalEvent("deal.paid", { dealId: o.id });
-  await sendPortalEvent("deal.provisioned", {
+  const paid = await sendPortalEvent("deal.paid", { dealId: o.id });
+  const provisioned = await sendPortalEvent("deal.provisioned", {
     dealId: o.id,
     domain: o.domain,
     planCode: `registry-${o.plan}-monthly`,
@@ -41,5 +42,7 @@ export async function completeRegistryPayment(orderId: string, ref: string): Pro
     provisionerResponse: "",
     product: REGISTRY_PRODUCT,
   });
-  return true;
+  // The portal dedupes by event id, so a Stripe retry after a failed delivery resends safely.
+  for (const r of [signed, paid, provisioned]) if (!r.ok) throw new Error(r.error);
+  return changed;
 }
