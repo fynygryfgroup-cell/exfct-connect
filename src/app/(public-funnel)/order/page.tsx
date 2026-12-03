@@ -1,15 +1,20 @@
+import { headers } from "next/headers";
 import { OrderConfigurator } from "@/components/funnel/OrderConfigurator";
 import { fetchPublicPlans } from "@/lib/public-plans";
+import { storefrontForHost } from "@/lib/storefront";
 
 export const runtime = "edge";
 
-export const metadata = { title: "Configure your order — RTFCT Connect" };
+export function generateMetadata(): { title: string } {
+  return { title: `Configure your order — ${storefrontForHost(headers().get("host")).brandName} Connect` };
+}
 
 export default async function OrderPage(): Promise<JSX.Element> {
+  const { brandName } = storefrontForHost(headers().get("host"));
   const catalogue = await fetchPublicPlans();
   return (
     <div className="mx-auto w-full max-w-6xl py-8">
-      <p className="text-xs uppercase tracking-institutional text-bone/50">RTFCT Connect</p>
+      <p className="text-xs uppercase tracking-institutional text-bone/50">{brandName} Connect</p>
       <h1 className="mt-3 text-3xl font-medium uppercase tracking-institutional">Configure your order</h1>
       <div className="mt-10">
         {catalogue ? (

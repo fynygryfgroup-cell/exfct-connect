@@ -4,8 +4,9 @@
  * deterministically on the deal so repeated onboarding passes never duplicate.
  */
 import { prisma } from "@/lib/prisma";
+import { EXFCT_STOREFRONT } from "@/lib/storefront";
 
-export const OPERATING_ENTITY_ID = "civitas-group-llc";
+export const OPERATING_ENTITY_ID = EXFCT_STOREFRONT.entity.id;
 
 export type MembershipRole = "OWNER" | "DECISION_MAKER" | "ADMIN" | "MEMBER" | "VIEWER";
 export const HOLD_ROLES: readonly MembershipRole[] = ["OWNER", "DECISION_MAKER"];
@@ -81,8 +82,8 @@ export async function ensureEngagementForDeal(input: {
     VALUES (${`mem-${clientOrgId}-${input.signerEmail.toLowerCase()}`}, ${clientOrgId}, ${input.signerEmail.toLowerCase()}, 'OWNER')
   `;
   await prisma.$executeRaw`
-    INSERT OR IGNORE INTO engagements (id, client_org_id, operating_entity_id, deal_id, plan_code)
-    VALUES (${engagementId}, ${clientOrgId}, ${OPERATING_ENTITY_ID}, ${input.dealId}, ${input.planCode})
+    INSERT OR IGNORE INTO engagements (id, client_org_id, operating_entity_id, deal_id, product, plan_code)
+    VALUES (${engagementId}, ${clientOrgId}, ${OPERATING_ENTITY_ID}, ${input.dealId}, ${EXFCT_STOREFRONT.product}, ${input.planCode})
   `;
   return { clientOrgId, engagementId };
 }
