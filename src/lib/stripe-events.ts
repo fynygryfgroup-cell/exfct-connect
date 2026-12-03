@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { capturePayment } from "@/lib/onboarding-advance";
 import { completeRegistryPayment } from "@/lib/registry-payment";
 import { transfersStatus } from "@/lib/stripe-connect";
-import { claimStripeEvent, setStripeEventOutcome, updateConnectedAccountStatus, upsertSubscription } from "@/lib/stripe-store";
+import { claimStripeEvent, releaseStripeEvent, setStripeEventOutcome, updateConnectedAccountStatus, upsertSubscription } from "@/lib/stripe-store";
 
 type Handled = { duplicate?: true; outcome: string; captured?: boolean };
 
@@ -42,11 +42,21 @@ async function onAccount(account: Stripe.Account): Promise<string> {
 
 /**
  * Every verified webhook event lands here. The event id is claimed first, so a
- * redelivery is acknowledged without running its side effects again.
+ * redelivery is acknowledged without running its side effects again; a failed
+ * handling releases the claim so Stripe's retry runs it again.
  */
 export async function handleStripeEvent(event: Stripe.Event): Promise<Handled> {
   const fresh = await claimStripeEvent(event.id, event.type, objectId(event), event.account ?? null);
   if (!fresh) return { duplicate: true, outcome: "duplicate" };
+  try {
+    return await runStripeEvent(event);
+  } catch (e) {
+    await releaseStripeEvent(event.id);
+    throw e;
+  }
+}
+
+async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
   let outcome = "ignored";
   let captured: boolean | undefined;
   switch (event.type) {
