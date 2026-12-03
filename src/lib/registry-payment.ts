@@ -39,6 +39,7 @@ export async function completeRegistryPayment(orderId: string, ref: string): Pro
     retentionDays: 0,
     tenantId: null,
     provisionerResponse: "",
+    product: REGISTRY_PRODUCT,
   });
   return true;
 }

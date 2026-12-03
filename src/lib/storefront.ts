@@ -60,6 +60,7 @@ export const STOREFRONTS: readonly Storefront[] = [
     product: "REGULATION_REGISTRY",
     status: "live",
     portalUrl: "https://portal.regulation-registry.com",
+    salesUrl: "https://regulation-registry.com/pricing/",
   },
   {
     key: "leavitt-haas",
