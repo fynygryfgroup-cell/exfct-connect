@@ -16,7 +16,7 @@ import {
 } from "@/lib/portal-store";
 import { sendPortalEvent } from "@/lib/portal-events";
 import { createDealSubscription } from "@/lib/stripe-deal-billing";
-import { recordProvisionedInfra, retentionDaysFromOptions } from "@/lib/portal-infra";
+import { recordProvisionedInfra, retentionDaysFromOptions, vaultBucketFromResponse } from "@/lib/portal-infra";
 import { seedEngagementKnowledge } from "@/lib/concierge/knowledge";
 import {
   claimTokenHash,
@@ -191,6 +191,7 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     planName: deal.planName,
     amountCents: deal.amountCents + deal.tribunalCents,
     contactEmail: deal.contactEmail,
+    contactName: deal.contactName,
   });
   await recordFunnelEvent({
     dealId: deal.id,
@@ -335,7 +336,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     title: "SEAL YOUR FIRST RECORD",
     detail: "Send one request through your tenant to confirm the first record is sealed.",
   });
-  if (tenantId) await sendAccessLink(deal, tenantId);
+  if (tenantId) await sendAccessLink(deal, tenantId, vaultBucketFromResponse(responseText));
   await recordFunnelEvent({
     dealId: deal.id,
     kind: "provisioned",
@@ -350,7 +351,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
 const ACCESS_LINK_DAYS = 14;
 
 /** Emails a one-time link; only its hash is stored, and the key itself is issued when the link is opened. */
-export async function sendAccessLink(deal: OnboardingDeal, tenantId: string): Promise<boolean> {
+export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vaultBucket: string | null = vaultBucketFromResponse(deal.provisionResponse ?? "")): Promise<boolean> {
   const base = process.env.CONNECT_BASE_URL?.trim().replace(/\/+$/, "") || "https://connect.rtfct.net";
   const token = newClaimToken();
   const expiresAt = new Date(Date.now() + ACCESS_LINK_DAYS * 86400000).toISOString();
@@ -365,6 +366,7 @@ export async function sendAccessLink(deal: OnboardingDeal, tenantId: string): Pr
     tenantId,
     accessUrl: `${base}/access#t=${token}`,
     expiresAt,
+    vaultBucket,
   });
 }
 

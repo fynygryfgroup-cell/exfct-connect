@@ -1,0 +1,438 @@
+{
+  "version": 1,
+  "source": "fynygryfgroup-cell/rtfct-connect src/lib/email/templates",
+  "typeface": "Montserrat, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
+  "trackingHeader": {
+    "name": "X-FYN-Tracking",
+    "format": "FYN-TRK/1 · CRM <crm-deal-id> · SPMS <simbio-ref> · VLT <client-slug>-vlt/08-VLT · <brand>/<template> · <check>"
+  },
+  "endpoints": {
+    "manifest": "GET /api/email/manifest",
+    "render": "POST /api/email/render (Authorization: Bearer BEARER_TOKEN) {template, brand, fields} -> {subject, html, text, tracking, headers}"
+  },
+  "brands": [
+    {
+      "slug": "civitas-group",
+      "display": "CIVITAS GROUP",
+      "site": "civitasllc.com"
+    },
+    {
+      "slug": "rtfct",
+      "display": "EXFCT",
+      "site": "exfct.com"
+    },
+    {
+      "slug": "regulation-registry",
+      "display": "REGULATION REGISTRY",
+      "site": "regulation-registry.com"
+    },
+    {
+      "slug": "civitas-heart",
+      "display": "CIVITAS HEART",
+      "site": "civitasheart.com",
+      "standIn": "STAND-IN PALETTE: CIVITAS GROUP BUILT HORIZON until the CIVITAS HEART kit is supplied"
+    }
+  ],
+  "trackingFields": [
+    {
+      "name": "crm-deal-id",
+      "required": false,
+      "description": "CRM-FYNYGRYF deal id"
+    },
+    {
+      "name": "simbio-ref",
+      "required": false,
+      "description": "SIMBIOpms project reference"
+    },
+    {
+      "name": "client-slug",
+      "required": false,
+      "description": "Client slug; the vault bucket is <client-slug>-vlt"
+    }
+  ],
+  "webhooks": [
+    {
+      "event": "access_ready",
+      "env": "RTFCT_ACCESS_WEBHOOK_URL",
+      "template": "welcome-packet",
+      "path": "email"
+    },
+    {
+      "event": "invoice_created",
+      "env": "RTFCT_NOTIFY_WEBHOOK_URL",
+      "template": "payment-confirmation",
+      "path": "email"
+    },
+    {
+      "event": "enterprise_invoice_request",
+      "env": "CIVITAS_N8N_INVOICE_WEBHOOK_URL",
+      "template": "payment-confirmation",
+      "path": "email"
+    }
+  ],
+  "templates": [
+    {
+      "id": "inquiry-ack",
+      "title": "Inquiry acknowledgment",
+      "description": "Confirms an inquiry, sets out the discovery brief and links the booking page.",
+      "trigger": "n8n inquiry workflow, on a new site inquiry (POST /api/email/render)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": false,
+          "description": "Organisation name"
+        },
+        {
+          "name": "inquiry-topic",
+          "required": false,
+          "description": "What they asked about"
+        },
+        {
+          "name": "booking-url",
+          "required": true,
+          "description": "Discovery-call booking link (https)"
+        },
+        {
+          "name": "discovery-brief-url",
+          "required": false,
+          "description": "Optional link to the discovery brief form"
+        }
+      ]
+    },
+    {
+      "id": "proposal-transmittal",
+      "title": "Proposal and quote transmittal",
+      "description": "Sends a proposal or quote with the terms summary, expiration and portal / payment links.",
+      "trigger": "n8n / CRM-FYNYGRYF when a quote is issued (POST /api/email/render)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "quote-id",
+          "required": true,
+          "description": "Quote or proposal reference"
+        },
+        {
+          "name": "plan-codes",
+          "required": true,
+          "description": "Plan codes quoted, comma-separated"
+        },
+        {
+          "name": "valid-until",
+          "required": true,
+          "description": "Expiration date of the quote"
+        },
+        {
+          "name": "portal-url",
+          "required": true,
+          "description": "Portal link to review and sign (https)"
+        },
+        {
+          "name": "checkout-url",
+          "required": false,
+          "description": "Stripe Checkout link (https)"
+        },
+        {
+          "name": "term-summary",
+          "required": false,
+          "description": "One-line term, e.g. 12 months, billed yearly"
+        }
+      ]
+    },
+    {
+      "id": "welcome-packet",
+      "title": "Trust-First welcome packet",
+      "description": "Portal and Connect access, vault provisioning confirmation and the SIMBIOpms kickoff checklist.",
+      "trigger": "Connect sendAccessLink -> notifyAccessReady (access_ready payload, email.*)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "access-url",
+          "required": true,
+          "description": "One-time access link (https); it issues the credentials"
+        },
+        {
+          "name": "expires-at",
+          "required": true,
+          "description": "When the access link expires"
+        },
+        {
+          "name": "tenant-id",
+          "required": false,
+          "description": "Connect tenant id"
+        },
+        {
+          "name": "vault-bucket",
+          "required": false,
+          "description": "Client R2 vault bucket (<client-slug>-vlt)"
+        },
+        {
+          "name": "vault-status",
+          "required": false,
+          "description": "provisioned | pending"
+        },
+        {
+          "name": "portal-host",
+          "required": false,
+          "description": "Portal host, e.g. portal.rtfct.net"
+        },
+        {
+          "name": "connect-host",
+          "required": false,
+          "description": "Connect host, e.g. connect.rtfct.net"
+        }
+      ]
+    },
+    {
+      "id": "nudge-signature",
+      "title": "Signature pending",
+      "description": "Seven-day nudge: a document is waiting for your signature.",
+      "trigger": "n8n schedule while a LibreSign request is open",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "item",
+          "required": true,
+          "description": "Document, milestone or plan the nudge is about"
+        },
+        {
+          "name": "action-url",
+          "required": true,
+          "description": "Where to act (https)"
+        },
+        {
+          "name": "step",
+          "required": true,
+          "description": "1, 2 or 3 (sequence step)"
+        },
+        {
+          "name": "due-date",
+          "required": false,
+          "description": "Due or renewal date"
+        }
+      ],
+      "sequence": [
+        {
+          "step": 1,
+          "day": 0
+        },
+        {
+          "step": 2,
+          "day": 3
+        },
+        {
+          "step": 3,
+          "day": 7
+        }
+      ]
+    },
+    {
+      "id": "nudge-milestone",
+      "title": "Milestone approval",
+      "description": "Seven-day nudge: a delivered milestone is waiting for your approval.",
+      "trigger": "n8n schedule while a SOW deliverable awaits acceptance",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "item",
+          "required": true,
+          "description": "Document, milestone or plan the nudge is about"
+        },
+        {
+          "name": "action-url",
+          "required": true,
+          "description": "Where to act (https)"
+        },
+        {
+          "name": "step",
+          "required": true,
+          "description": "1, 2 or 3 (sequence step)"
+        },
+        {
+          "name": "due-date",
+          "required": false,
+          "description": "Due or renewal date"
+        }
+      ],
+      "sequence": [
+        {
+          "step": 1,
+          "day": 0
+        },
+        {
+          "step": 2,
+          "day": 3
+        },
+        {
+          "step": 3,
+          "day": 7
+        }
+      ]
+    },
+    {
+      "id": "nudge-renewal",
+      "title": "Annual renewal",
+      "description": "Seven-day nudge: your annual term renews soon.",
+      "trigger": "n8n schedule from 30 days before an annual renewal",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "item",
+          "required": true,
+          "description": "Document, milestone or plan the nudge is about"
+        },
+        {
+          "name": "action-url",
+          "required": true,
+          "description": "Where to act (https)"
+        },
+        {
+          "name": "step",
+          "required": true,
+          "description": "1, 2 or 3 (sequence step)"
+        },
+        {
+          "name": "due-date",
+          "required": false,
+          "description": "Due or renewal date"
+        }
+      ],
+      "sequence": [
+        {
+          "step": 1,
+          "day": 0
+        },
+        {
+          "step": 2,
+          "day": 3
+        },
+        {
+          "step": 3,
+          "day": 7
+        }
+      ]
+    },
+    {
+      "id": "payment-confirmation",
+      "title": "Invoice and payment confirmation",
+      "description": "Invoice issued (both rails) or payment received: Stripe card / ACH, or Mercury wire reconciled by reference.",
+      "trigger": "Connect notifyInvoiceCreated (invoice_created) and the enterprise invoice request (CIVITAS_N8N_INVOICE_WEBHOOK_URL); n8n for receipts",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient first name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "status",
+          "required": true,
+          "description": "invoice-issued | payment-received"
+        },
+        {
+          "name": "reference",
+          "required": true,
+          "description": "Payment reference to quote on a wire (the deal id)"
+        },
+        {
+          "name": "plan-name",
+          "required": false,
+          "description": "Plan name"
+        },
+        {
+          "name": "plan-code",
+          "required": false,
+          "description": "Plan code"
+        },
+        {
+          "name": "amount",
+          "required": false,
+          "description": "Formatted amount, e.g. USD 4,000.00"
+        },
+        {
+          "name": "invoice-id",
+          "required": false,
+          "description": "Invoice number"
+        },
+        {
+          "name": "invoice-url",
+          "required": false,
+          "description": "Hosted invoice link (https)"
+        },
+        {
+          "name": "checkout-url",
+          "required": false,
+          "description": "Stripe payment link (https)"
+        },
+        {
+          "name": "method",
+          "required": false,
+          "description": "card | ach | wire (payment-received only)"
+        },
+        {
+          "name": "received-at",
+          "required": false,
+          "description": "When funds were received or cleared"
+        },
+        {
+          "name": "mercury-beneficiary",
+          "required": false,
+          "description": "Wire beneficiary"
+        },
+        {
+          "name": "mercury-routing",
+          "required": false,
+          "description": "ABA routing number"
+        },
+        {
+          "name": "mercury-account",
+          "required": false,
+          "description": "Account number"
+        },
+        {
+          "name": "mercury-swift",
+          "required": false,
+          "description": "SWIFT code"
+        }
+      ]
+    }
+  ]
+}

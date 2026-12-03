@@ -16,6 +16,16 @@ export function retentionDaysFromOptions(optionsJson: string): number {
   }
 }
 
+/** The vault bucket in a provisioner response, or null. */
+export function vaultBucketFromResponse(responseText: string): string | null {
+  try {
+    const bucket = (JSON.parse(responseText) as { provisioned?: { vault_bucket?: unknown } }).provisioned?.vault_bucket;
+    return typeof bucket === "string" && bucket.trim() ? bucket.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Stores the tenant D1 and vault bucket the provisioner reported for this deal. */
 export async function recordProvisionedInfra(dealId: string, responseText: string, retentionDays: number): Promise<void> {
   let tenantDb: string | null = null;

@@ -3,6 +3,8 @@ import { formatUsdAnnualFromCents, formatUsdPerMonthFromCents, WHOLESALE_SUB_VAU
 import { isEmail } from "@/lib/briefing";
 import { findMsaExecution, getRtfctConnectTier, recordConnectEvent, RTFCT_CONNECT_ENTITY, type MsaExecutionRecord } from "@/lib/rtfct-connect";
 import type { RtfctConnectTier } from "@/lib/rtfct-connect";
+import { invoiceEmail } from "@/lib/notify";
+import type { EmailPayload } from "@/lib/email/templates";
 
 export const runtime = "edge";
 
@@ -25,6 +27,8 @@ type InvoiceN8nWebhookPayload = {
   connect_tenant_id: string | null;
   /** Shown exactly once upstream — treasury/n8n only; operational secret. */
   connect_api_key: string | null;
+  /** Branded invoice email for the AP contact (payment-confirmation, invoice-issued); n8n sends it. */
+  email: EmailPayload | null;
 };
 
 function buildInvoiceN8nPayload(
@@ -50,6 +54,14 @@ function buildInvoiceN8nPayload(
     company_name: msa.admin.company,
     connect_tenant_id: msa.connectTenantId,
     connect_api_key: msa.connectTenantApiKey,
+    email: invoiceEmail({
+      dealId: msa.id,
+      company: msa.admin.company,
+      contactName: apName,
+      planName: tier.name,
+      planCode: tier.id,
+      amount: formatInvoiceAmountLabel(msa),
+    }),
   };
 }
 

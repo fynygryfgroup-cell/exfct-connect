@@ -20,7 +20,9 @@ export type ScheduleId =
   | "F"
   | "rider-forensic"
   | "rider-dedicated-infra"
-  | "rider-extended-retention";
+  | "rider-extended-retention"
+  | "reseller-agreement"
+  | "mnda";
 
 export interface LegalSchedule {
   id: ScheduleId;
