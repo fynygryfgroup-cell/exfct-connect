@@ -26,6 +26,8 @@ export type Storefront = {
   product: string;
   status: "live" | "scaffold";
   portalUrl: string;
+  /** The brand's sales site; the Connect frame's EXIT and retired page paths return here. */
+  salesUrl: string;
 };
 
 export const CIVITAS_GROUP: OperatingEntity = {
@@ -44,6 +46,7 @@ export const EXFCT_STOREFRONT: Storefront = {
   product: "RTFCT",
   status: "live",
   portalUrl: "https://portal.exfct.com",
+  salesUrl: "https://exfct.com",
 };
 
 export const STOREFRONTS: readonly Storefront[] = [
@@ -57,6 +60,7 @@ export const STOREFRONTS: readonly Storefront[] = [
     product: "DESIGN_BUILD",
     status: "scaffold",
     portalUrl: "",
+    salesUrl: "",
   },
   {
     key: "rok-consulting",
@@ -67,6 +71,7 @@ export const STOREFRONTS: readonly Storefront[] = [
     product: "ADVISORY",
     status: "scaffold",
     portalUrl: "",
+    salesUrl: "",
   },
 ];
 

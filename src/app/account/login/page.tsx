@@ -7,7 +7,7 @@ import { AccountFrame, Field, Note, Submit, errorText, postJson } from "@/compon
 
 export default function LoginPage(): JSX.Element {
   const router = useRouter();
-  const next = useSearchParams().get("next") ?? "/checkout/select";
+  const next = useSearchParams().get("next") ?? "/order";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -19,7 +19,7 @@ export default function LoginPage(): JSX.Element {
     setError(null);
     const { status, data } = await postJson("/api/account/login", { email, password });
     setPending(false);
-    if (status === 200) router.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/checkout/select");
+    if (status === 200) router.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/order");
     else setError(errorText(data.error as string | undefined));
   }
 

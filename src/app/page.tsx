@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
 
-export default function RootPage() {
-  redirect('/safe-harbor');
+export default function RootPage(): never {
+  redirect("/order");
 }

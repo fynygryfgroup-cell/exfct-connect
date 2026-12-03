@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { storefrontForHost } from "@/lib/storefront";
 
 /**
  * Host-based routing: one deployment serves every operating entity's portal.
@@ -11,6 +12,9 @@ const PASS_THROUGH = /^\/(portal|api|account|access|_next|fonts|brand|favicon)/;
 /** The portal moved to eco-portal; old portal hosts keep their paths and redirect there. */
 const MOVED_PORTAL_HOSTS: Record<string, string> = { "portal.rtfct.net": "portal.exfct.com" };
 
+/** Marketing pages Connect used to carry; they belong on the brand's sales site. */
+const RETIRED_PAGES = /^\/(1095-day-anchor|2026-avalanche|active-kernel|agentic-evaluation|agile-onboarding|community-substrate|contact|corporate|corporate-provenance|cryptographic-sovereignty|developer-quickstart|dual-tier-scaling|ecosystem|enc-telemetry|engines|evaluation-gateway|evidentiary-export|financial-services|forge|frictionless-deployment|healthcare|human-resources|insurance|jurisdictional-deep-dives|legal-industry|managed-infrastructure|mandates|modular-contracting|paradigm|patchwork|philosophy|rtfct-udbp|safe-harbor|security-redundancy|smb|solutions|sovereign-runtime|sovereign-vault|structural-ethics|total-perimeter-defense|trust-manifest|vanguard-cohort-design-partnerships|vgl-ledger|white-labeling)(\/|$)/;
+
 export function middleware(request: NextRequest): NextResponse {
   const movedTo = MOVED_PORTAL_HOSTS[(request.headers.get("host") ?? "").toLowerCase()];
   if (movedTo) {
@@ -19,6 +23,10 @@ export function middleware(request: NextRequest): NextResponse {
     target.host = movedTo;
     target.port = "";
     return NextResponse.redirect(target, 301);
+  }
+  if (RETIRED_PAGES.test(request.nextUrl.pathname)) {
+    const storefront = storefrontForHost(request.headers.get("host"));
+    return NextResponse.redirect(storefront.salesUrl || "https://exfct.com", 301);
   }
   const hosts = (process.env.PORTAL_HOSTS ?? DEFAULT_PORTAL_HOSTS).split(",").map((h) => h.trim().toLowerCase());
   const host = (request.headers.get("host") ?? "").toLowerCase();

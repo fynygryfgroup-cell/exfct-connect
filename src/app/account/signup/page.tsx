@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { useBrandChrome } from "@/components/BrandChromeProvider";
 import { AccountFrame, Field, Note, Submit, errorText, postJson } from "@/components/account/AccountFrame";
 
 export default function SignupPage(): JSX.Element {
-  const next = useSearchParams().get("next") ?? "/checkout/select";
+  const brand = useBrandChrome();
+  const next = useSearchParams().get("next") ?? "/order";
   const [form, setForm] = useState({ company: "", name: "", email: "", password: "" });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +37,8 @@ export default function SignupPage(): JSX.Element {
   }
 
   return (
-    <AccountFrame eyebrow="RTFCT Connect · Step 0" title="Create your account">
-      <Note>This email and password are your login for RTFCT Connect and the RTFCT portal.</Note>
+    <AccountFrame eyebrow={`${brand.name} Connect`} title="Create your account">
+      <Note>This email and password are your login for {brand.name} Connect and the {brand.name} client portal.</Note>
       <form onSubmit={submit}>
         <Field label="Company" name="company" autoComplete="organization" value={form.company} onChange={set("company")} />
         <Field label="Your name" name="name" autoComplete="name" value={form.name} onChange={set("name")} />

@@ -18,7 +18,7 @@ function buildQuery(searchParams: SearchParamsProp["searchParams"]): string {
   return serialized === "" ? "" : `?${serialized}`;
 }
 
-/** Legacy `/connect/initialize` funnel entry retained for Stripe return URLs and bookmarks. */
+/** Legacy `/connect/initialize` entry kept for old Stripe return URLs and bookmarks; they restart at /order. */
 export default function ConnectInitializeRedirectPage(props: SearchParamsProp): never {
-  redirect(`/checkout/init${buildQuery(props.searchParams)}`);
+  redirect(`/order${buildQuery(props.searchParams)}`);
 }

@@ -47,10 +47,10 @@ describe("sessions", () => {
 
   it("only follows same-site relative redirects", () => {
     expect(safeNext("/portal")).toBe("/portal");
-    expect(safeNext("/checkout/select?tier=foundation")).toBe("/checkout/select?tier=foundation");
-    expect(safeNext("//evil.com")).toBe("/checkout/select");
-    expect(safeNext("https://evil.com")).toBe("/checkout/select");
-    expect(safeNext(undefined)).toBe("/checkout/select");
+    expect(safeNext("/order?tier=foundation")).toBe("/order?tier=foundation");
+    expect(safeNext("//evil.com")).toBe("/order");
+    expect(safeNext("https://evil.com")).toBe("/order");
+    expect(safeNext(undefined)).toBe("/order");
   });
 
   it("treats a lock as active only until it expires", () => {

@@ -1,11 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async redirects() {
-    // The old four-tier funnel (MSA → payment → init) is retired: plans are chosen
-    // on /checkout/select and checkout runs through rtfct.net /commit.
-    return ["msa", "payment", "init"].map((step) => ({
+    // Retired checkout step paths all restart at /order. ACCESS is only reachable from the
+    // one-time emailed link (/access#t=...), so legacy links carry nothing it can use.
+    return ["select", "msa", "payment", "init"].map((step) => ({
       source: `/checkout/${step}`,
-      destination: "/checkout/select",
+      destination: "/order",
       permanent: false,
     }));
   },
