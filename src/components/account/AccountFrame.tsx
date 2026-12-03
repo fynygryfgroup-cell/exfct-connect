@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useBrandChrome } from "@/components/BrandChromeProvider";
 
 export const ERRORS: Record<string, string> = {
   corporate_email_required: "Use your company email. Its domain identifies your organization.",
@@ -38,10 +39,11 @@ export async function postJson(path: string, body: unknown): Promise<{ status: n
 }
 
 export function AccountFrame(props: { eyebrow?: string; title: string; children: ReactNode }): JSX.Element {
+  const brand = useBrandChrome();
   return (
     <main className="flex min-h-[70vh] w-full items-center justify-center bg-obsidian px-6 py-16 text-bone">
       <div className="w-full max-w-md">
-        <p className="text-xs uppercase tracking-institutional text-bone/50">{props.eyebrow ?? "RTFCT Account"}</p>
+        <p className="text-xs uppercase tracking-institutional text-bone/50">{props.eyebrow ?? `${brand.name} Account`}</p>
         <h1 className="mt-3 text-3xl font-medium uppercase tracking-institutional">{props.title}</h1>
         <div className="mt-8">{props.children}</div>
       </div>

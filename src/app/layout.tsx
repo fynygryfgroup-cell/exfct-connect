@@ -23,7 +23,7 @@ export const runtime = "edge";
 async function hostBrand() {
   const storefront = storefrontForHost(headers().get("host"));
   const { chrome } = await loadBrand(storefront.key);
-  return { ...chrome, name: storefront.brandName };
+  return { ...chrome, name: storefront.brandName, exitHref: storefront.salesUrl || chrome.bottomHref };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout(props: { children: ReactNode }): Promise<JSX.Element> {
-  const chrome = await hostBrand();
+  const { exitHref, ...chrome } = await hostBrand();
   return (
     <html lang="en" className={montserrat.variable}>
       <head>
@@ -43,7 +43,7 @@ export default async function RootLayout(props: { children: ReactNode }): Promis
       </head>
       <body className="flex min-h-screen w-full flex-col overflow-x-hidden font-sans antialiased">
         <BrandChromeProvider value={chrome}>
-          <SiteShell>{props.children}</SiteShell>
+          <SiteShell exitHref={exitHref}>{props.children}</SiteShell>
         </BrandChromeProvider>
       </body>
     </html>

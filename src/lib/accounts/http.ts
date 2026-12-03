@@ -29,7 +29,7 @@ export function normalEmail(value: string): string | null {
 
 /** Only same-site relative paths survive, so a crafted ?next= cannot bounce a fresh session off-site. */
 export function safeNext(value: unknown): string {
-  return typeof value === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(value) ? value : "/checkout/select";
+  return typeof value === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(value) ? value : "/order";
 }
 
 /** One cookie for connect.rtfct.net and portal.rtfct.net; previews on other hosts keep it host-only. */

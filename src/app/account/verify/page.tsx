@@ -7,7 +7,7 @@ import { AccountFrame, Note, errorText, postJson } from "@/components/account/Ac
 
 export default function VerifyPage(): JSX.Element {
   const router = useRouter();
-  const next = useSearchParams().get("next") ?? "/checkout/select";
+  const next = useSearchParams().get("next") ?? "/order";
   const [error, setError] = useState<string | null>(null);
   const ran = useRef(false);
 
@@ -17,7 +17,7 @@ export default function VerifyPage(): JSX.Element {
     const token = window.location.hash.slice(1);
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     void postJson("/api/account/verify", { token }).then(({ status, data }) => {
-      if (status === 200) router.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/checkout/select");
+      if (status === 200) router.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/order");
       else setError(errorText(data.error as string | undefined));
     });
   }, [next, router]);

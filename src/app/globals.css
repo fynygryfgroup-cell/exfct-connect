@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 :root {
+  --brand-ground: 5 5 5;
+  --brand-text: 255 255 255;
+  --brand-muted: 140 140 140;
+  --brand-accent: 201 162 39;
+  --brand-control: 201 162 39;
+  --brand-control-text: 5 5 5;
   color-scheme: dark;
   background: rgb(var(--brand-ground));
   --shell-header-h: 132px;

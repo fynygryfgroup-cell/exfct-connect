@@ -8,10 +8,10 @@ const config = {
   theme: {
     extend: {
       colors: {
-        obsidian: "#050505",
-        bone: "#FFFFFF",
-        "accent-slate": "#8C8C8C",
-        "accent-gold": "#C9A227",
+        obsidian: "rgb(var(--brand-ground) / <alpha-value>)",
+        bone: "rgb(var(--brand-text) / <alpha-value>)",
+        "accent-slate": "rgb(var(--brand-muted) / <alpha-value>)",
+        "accent-gold": "rgb(var(--brand-accent) / <alpha-value>)",
         slate: neutral,
       },
       fontFamily: {
