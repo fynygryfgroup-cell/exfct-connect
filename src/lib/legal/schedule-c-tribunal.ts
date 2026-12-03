@@ -1,10 +1,10 @@
-import { placeholderText, type LegalSchedule } from "@/lib/legal/schedules";
+import type { LegalSchedule } from "@/lib/legal/schedules";
 
-/** Schedule C — TRIBUNAL and Capability Rider. Operator must replace `text` with the reviewed binding text and set status "final". */
+/** Schedule C — TRIBUNAL and Capability Rider. */
 export const SCHEDULE_C_TRIBUNAL: LegalSchedule = {
   id: "C",
   title: "Schedule C — TRIBUNAL and Capability Rider",
-  version: "v1.0-draft",
-  status: "placeholder",
-  text: placeholderText("SERVICE SCHEDULE C - TRIBUNAL AND CAPABILITY RIDER", "TRIBUNAL agent-action tracing and the capabilities an agent runtime is permitted to exercise."),
+  version: "v1.0",
+  status: "final",
+  text: "SERVICE SCHEDULE C - TRIBUNAL AND CAPABILITY RIDER\n\nVersion v1.0. Attached to: Tribunal purchased (Firm and Enterprise tiers) or included (Sovereign).\n\nThis Service Schedule C is incorporated into and governed by the CIVITAS GROUP LLC Master Services Agreement Version 2.6 (the \"MSA\"). Capitalised terms not defined here have the meanings given in the MSA. If this Service Schedule C conflicts with the MSA, this Service Schedule C controls only as to the Services it describes. All fees, included quantities, overage rates, usage thresholds and grace periods for these Services are set exclusively by the Pricing Schedule Version 2026.1 and the Order Form; this Service Schedule C states no rates of its own.\n\n1. DESCRIPTION OF TRIBUNAL\n\n1.1. Tribunal is the agent-runtime layer of the EXFCT Substrate. It applies the Client's policies to autonomous or semi-autonomous AI agents operated by or for the Client, governing which tools, data sources and actions each agent may use (its \"Capabilities\").\n\n1.2. Every Capability grant, refusal and agent action evaluated by Tribunal is sealed as a Record under Schedule A.\n\n2. CAPABILITY RIDER\n\n2.1. The Client defines each agent, the Capabilities it may use and any human-approval steps in the portal. A Capability not granted is refused.\n\n2.2. The Client remains solely responsible for the actions its agents take with granted Capabilities, for the systems those agents connect to (MSA 9.15) and for any human-approval decision made by its personnel.\n\n2.3. CIVITAS does not operate, train or direct the Client's agents and is not a party to any transaction an agent performs.\n\n3. ELIGIBILITY\n\n3.1. Tribunal is available on the tiers and at the prices stated in the Pricing Schedule Version 2026.1. Where the Pricing Schedule states that Tribunal is included in a tier, no separate fee applies.\n\n4. LIMITS\n\n4.1. MSA 2.4 applies. Tribunal governs only agent activity routed through it and cannot prevent an agent from acting outside the EXFCT Substrate.",
 };

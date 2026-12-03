@@ -28,7 +28,8 @@ describe("legal schedules", () => {
     for (const s of LEGAL_SCHEDULES) {
       expect(s.text).toContain("Pricing Schedule Version 2026.1");
       expect(s.text).not.toMatch(/\$\s?\d/);
-      expect(s.text).toContain("PLACEHOLDER");
+      expect(s.status).toBe("final");
+      expect(s.text).not.toMatch(/PLACEHOLDER|COUNSEL|draft/i);
     }
   });
 
@@ -46,12 +47,12 @@ describe("legal schedules", () => {
     expect(schedulesForDeal(order({ addons: [{ name: "TRIBUNAL", code: "tribunal-monthly", amountCents: 1 }] }))).toContain("C");
   });
 
-  it("packet text is Order Form + MSA + schedules; placeholders are reported", () => {
+  it("packet text is Order Form + MSA + schedules; no schedule is a placeholder", () => {
     const { text, schedules } = buildPacketText(order());
     expect(schedules).toEqual(["A", "E", "F"]);
     expect(text).toContain("SCHEDULE A");
     expect(text).toContain(PRICING_SCHEDULE_NAME);
-    expect(placeholderSchedules(schedules)).toEqual(["A", "E", "F"]);
+    expect(placeholderSchedules(schedules)).toEqual([]);
   });
 
   it("keeps the no-card-processor billing text unless Stripe is configured", () => {

@@ -1,10 +1,10 @@
-import { placeholderText, type LegalSchedule } from "@/lib/legal/schedules";
+import type { LegalSchedule } from "@/lib/legal/schedules";
 
-/** Schedule F — Evidentiary Disclaimer. Operator must replace `text` with the reviewed binding text and set status "final". */
+/** Schedule F — Evidentiary Disclaimer. */
 export const SCHEDULE_F_EVIDENTIARY: LegalSchedule = {
   id: "F",
   title: "Schedule F — Evidentiary Disclaimer",
-  version: "v1.0-draft",
-  status: "placeholder",
-  text: placeholderText("SERVICE SCHEDULE F - EVIDENTIARY DISCLAIMER", "Evidentiary use of RTFCT records and the limits of what they establish."),
+  version: "v1.0",
+  status: "final",
+  text: "SERVICE SCHEDULE F - EVIDENTIARY DISCLAIMER\n\nVersion v1.0. Attached to: every order.\n\nThis Service Schedule F is incorporated into and governed by the CIVITAS GROUP LLC Master Services Agreement Version 2.6 (the \"MSA\"). Capitalised terms not defined here have the meanings given in the MSA. If this Service Schedule F conflicts with the MSA, this Service Schedule F controls only as to the Services it describes. All fees, included quantities, overage rates, usage thresholds and grace periods for these Services are set exclusively by the Pricing Schedule Version 2026.1 and the Order Form; this Service Schedule F states no rates of its own.\n\n1. WHAT THE SEALS PROVE\n\n1.1. A SHA-256 seal on a Record or export artifact shows that the sealed content has not changed since it was sealed. It does not establish that the content was true, complete, lawful or authorised when it was created.\n\n2. NO GUARANTEE OF ADMISSIBILITY\n\n2.1. CIVITAS does not represent or warrant that any Record, export artifact or report will be admissible in any court, tribunal, arbitration or regulatory proceeding, or that it will satisfy any particular rule of evidence or regulatory requirement.\n\n2.2. The Client is responsible for authenticating Records in any proceeding, including providing any witness or certification required. On request and at the Client's cost, CIVITAS will provide a standard certification describing how the EXFCT Substrate creates and seals Records, subject to MSA 9.9.\n\n3. NOT LEGAL ADVICE\n\n3.1. Template policies, rule corpora, compliance summaries and concierge answers are technical tools, not legal advice. The Client should obtain its own legal advice on its obligations.\n\n4. RELATIONSHIP TO THE MSA\n\n4.1. This Schedule F supplements MSA 2.2, 2.4, 9.9 and 9.11 and does not expand any warranty in the MSA.",
 };

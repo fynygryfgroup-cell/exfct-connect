@@ -1,10 +1,10 @@
-import { placeholderText, type LegalSchedule } from "@/lib/legal/schedules";
+import type { LegalSchedule } from "@/lib/legal/schedules";
 
-/** Schedule D — Bundle Terms. Operator must replace `text` with the reviewed binding text and set status "final". */
+/** Schedule D — Bundle Terms. */
 export const SCHEDULE_D_BUNDLE: LegalSchedule = {
   id: "D",
   title: "Schedule D — Bundle Terms",
-  version: "v1.0-draft",
-  status: "placeholder",
-  text: placeholderText("SERVICE SCHEDULE D - BUNDLE TERMS", "Annual commitments and multi-product bundles."),
+  version: "v1.0",
+  status: "final",
+  text: "SERVICE SCHEDULE D - BUNDLE AND ANNUAL COMMITMENT TERMS\n\nVersion v1.0. Attached to: annual commitment, annual bucket billing or multi-product bundles.\n\nThis Service Schedule D is incorporated into and governed by the CIVITAS GROUP LLC Master Services Agreement Version 2.6 (the \"MSA\"). Capitalised terms not defined here have the meanings given in the MSA. If this Service Schedule D conflicts with the MSA, this Service Schedule D controls only as to the Services it describes. All fees, included quantities, overage rates, usage thresholds and grace periods for these Services are set exclusively by the Pricing Schedule Version 2026.1 and the Order Form; this Service Schedule D states no rates of its own.\n\n1. ANNUAL COMMITMENT\n\n1.1. Where the Order Form states an annual term, the Client commits to the full annual fee for the term stated. Fees are invoiced as stated in the Order Form.\n\n1.2. The annual price applies only for the committed term; early termination by the Client other than under MSA 5.2 does not reduce the committed fee.\n\n2. ANNUAL BUCKET BILLING AND QUARTERLY TRUE-UP\n\n2.1. Where the tier is eligible for annual bucket billing under the Pricing Schedule Version 2026.1 and the Order Form elects it, the Client's included usage for the year is pooled into one annual allowance instead of monthly allowances.\n\n2.2. At the end of each calendar quarter CIVITAS will compare cumulative usage against the pro-rated annual allowance and invoice any usage above it at the overage rates in the Pricing Schedule (the \"True-Up\"). Unused allowance carries forward within the same term but does not carry into a renewal term and is not refunded.\n\n2.3. The warning and suspension thresholds in Schedule A section 4 apply to the annual allowance on a pro-rated basis.\n\n3. BUNDLES\n\n3.1. Where the Order Form combines more than one service or add-on, each component is governed by its own schedule or rider, and the bundle price stated in the Pricing Schedule applies only while all bundled components remain in force for the same term.\n\n4. RENEWAL\n\n4.1. Unless either party gives written notice of non-renewal at least 60 days before the end of the term, the term renews for one further year.\n\n4.2. Renewal terms are priced under the version of the Pricing Schedule in force 60 days before renewal. CIVITAS will notify the Client of any change in price at least 60 days before renewal.",
 };

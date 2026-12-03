@@ -1,10 +1,10 @@
-import { placeholderText, type LegalSchedule } from "@/lib/legal/schedules";
+import type { LegalSchedule } from "@/lib/legal/schedules";
 
-/** Schedule B — Clearance. Operator must replace `text` with the reviewed binding text and set status "final". */
+/** Schedule B — Clearance. */
 export const SCHEDULE_B_CLEARANCE: LegalSchedule = {
   id: "B",
   title: "Schedule B — Clearance",
-  version: "v1.0-draft",
-  status: "placeholder",
-  text: placeholderText("SERVICE SCHEDULE B - CLEARANCE", "RTFCT Clearance (Interceptor): pre- and post-evaluation of AI traffic in AUDIT and ENFORCE modes."),
+  version: "v1.0",
+  status: "final",
+  text: "SERVICE SCHEDULE B - CLEARANCE\n\nVersion v1.0. Attached to: plans that include Clearance (\"+\" tiers).\n\nThis Service Schedule B is incorporated into and governed by the CIVITAS GROUP LLC Master Services Agreement Version 2.6 (the \"MSA\"). Capitalised terms not defined here have the meanings given in the MSA. If this Service Schedule B conflicts with the MSA, this Service Schedule B controls only as to the Services it describes. All fees, included quantities, overage rates, usage thresholds and grace periods for these Services are set exclusively by the Pricing Schedule Version 2026.1 and the Order Form; this Service Schedule B states no rates of its own.\n\n1. DESCRIPTION OF CLEARANCE\n\n1.1. Clearance evaluates each request the Client routes through the EXFCT API against the Logic Gates and policies the Client configures, and returns a decision (for example allow, redact, hold for review, or block) before the request reaches the Client's chosen AI model or downstream system.\n\n1.2. Clearance runs on The FORGE described in MSA 2.1. Each decision is sealed as a Record under Schedule A, so every decision is part of the Client's tamper-evident record.\n\n2. CLIENT POLICIES\n\n2.1. The Client authors, approves and maintains its Logic Gates and policies (MSA 2.3). CIVITAS may supply template policies or a rule corpus for a regulation or industry vertical where the tier includes it; templates are a starting point and become the Client's policies once enabled.\n\n2.2. Changes to policies take effect when the Client publishes them in the portal. Each published version is recorded, so the policy in force for any decision can be identified later.\n\n2.3. MSA 6.2 applies to any disruption caused by incorrectly formatted or overly restrictive policies.\n\n3. MODES\n\n3.1. The Client may run Clearance in observe mode (decisions are recorded but not enforced) or enforce mode (decisions are applied). The Client is responsible for choosing the mode and for any consequence of running in observe mode.\n\n4. LIMITS OF ENFORCEMENT\n\n4.1. MSA 2.4 applies in full. Clearance reduces, but does not eliminate, the risk of unauthorised AI interactions. It does not detect content the Client's policies do not describe, and it cannot act on traffic the Client does not route through it.\n\n5. FEES\n\n5.1. Clearance is billed as part of the Clearance tier ordered, at the prices and with the included quantities in the Pricing Schedule Version 2026.1.",
 };
