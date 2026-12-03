@@ -1,3 +1,6 @@
+import { renderEmail, type EmailPayload } from "@/lib/email/templates";
+import type { EmailBrand } from "@/lib/email/brands";
+import { slugify } from "@/lib/email/tracking";
 import { recordFunnelEvent } from "@/lib/funnel";
 
 export type InvoiceNotificationInput = {
@@ -7,7 +10,48 @@ export type InvoiceNotificationInput = {
   planName: string;
   amountCents: number;
   contactEmail: string;
+  contactName?: string | undefined;
+  brand?: EmailBrand | undefined;
 };
+
+/** Mercury wire instructions for the invoice email, when configured; otherwise the email points to the invoice. */
+function mercuryFields(): Record<string, string> {
+  const env = (k: string) => process.env[k]?.trim() ?? "";
+  return {
+    "mercury-beneficiary": env("MERCURY_BENEFICIARY"),
+    "mercury-routing": env("MERCURY_ROUTING"),
+    "mercury-account": env("MERCURY_ACCOUNT"),
+    "mercury-swift": env("MERCURY_SWIFT"),
+  };
+}
+
+/** Rendered payment-confirmation (invoice-issued) for the invoice webhooks. Never throws. */
+export function invoiceEmail(input: {
+  dealId: string;
+  company: string;
+  contactName?: string | undefined;
+  planName?: string | undefined;
+  planCode?: string | undefined;
+  amount?: string | undefined;
+  brand?: EmailBrand | undefined;
+}): EmailPayload | null {
+  try {
+    return renderEmail("payment-confirmation", input.brand ?? "rtfct", {
+      "contact-name": input.contactName?.trim() || input.company,
+      company: input.company,
+      status: "invoice-issued",
+      reference: input.dealId,
+      "plan-name": input.planName ?? "",
+      "plan-code": input.planCode ?? "",
+      amount: input.amount ?? "",
+      "crm-deal-id": input.dealId,
+      "client-slug": slugify(input.company),
+      ...mercuryFields(),
+    });
+  } catch {
+    return null;
+  }
+}
 
 function amountUsd(amountCents: number): string {
   return (amountCents / 100).toLocaleString("en-US", {
@@ -48,6 +92,15 @@ export async function notifyInvoiceCreated(input: InvoiceNotificationInput): Pro
     amount_cents: input.amountCents,
     contact_email: input.contactEmail,
     at,
+    email: invoiceEmail({
+      dealId: input.dealId,
+      company: input.company,
+      contactName: input.contactName,
+      planName: input.planName,
+      planCode: input.planCode,
+      amount: `USD ${amountUsd(input.amountCents)}`,
+      brand: input.brand,
+    }),
   };
 
   try {
@@ -84,7 +137,30 @@ export type AccessNotificationInput = {
   tenantId: string;
   accessUrl: string;
   expiresAt: string;
+  /** Vault bucket the provisioner reported; null while it is still provisioning. */
+  vaultBucket?: string | null | undefined;
+  brand?: EmailBrand | undefined;
 };
+
+/** Rendered Trust-First welcome packet for the access_ready webhook. Never throws. */
+export function welcomeEmail(input: AccessNotificationInput): EmailPayload | null {
+  const brand = input.brand ?? "rtfct";
+  try {
+    return renderEmail("welcome-packet", brand, {
+      "contact-name": input.contactName?.trim() || input.company,
+      company: input.company,
+      "access-url": input.accessUrl,
+      "expires-at": input.expiresAt,
+      "tenant-id": input.tenantId,
+      "vault-bucket": input.vaultBucket ?? "",
+      "vault-status": input.vaultBucket ? "provisioned" : "pending",
+      "crm-deal-id": input.dealId,
+      "client-slug": slugify(input.company),
+    });
+  } catch {
+    return null;
+  }
+}
 
 /** Hands the one-time access link to the mail workflow; the link is never written to funnel events. */
 export async function notifyAccessReady(input: AccessNotificationInput): Promise<boolean> {
@@ -118,6 +194,7 @@ export async function notifyAccessReady(input: AccessNotificationInput): Promise
         access_url: input.accessUrl,
         expires_at: input.expiresAt,
         at: new Date().toISOString(),
+        email: welcomeEmail(input),
       }),
     });
     status = response.status;

@@ -1,3 +1,5 @@
+import { MNDA } from "@/lib/legal/mnda";
+import { RESELLER_AGREEMENT } from "@/lib/legal/reseller";
 import { RIDER_DEDICATED_INFRA } from "@/lib/legal/rider-dedicated-infra";
 import { RIDER_EXTENDED_RETENTION } from "@/lib/legal/rider-extended-retention";
 import { RIDER_FORENSIC } from "@/lib/legal/rider-forensic";
@@ -11,7 +13,7 @@ import type { LegalSchedule, ScheduleId } from "@/lib/legal/schedules";
 
 export * from "@/lib/legal/schedules";
 
-/** Packet order: A, B, C, D, E, F, then riders. */
+/** Packet order: A, B, C, D, E, F, riders, then the reseller agreement. Lettering is fixed. */
 export const LEGAL_SCHEDULES: readonly LegalSchedule[] = [
   SCHEDULE_A_RECORD,
   SCHEDULE_B_CLEARANCE,
@@ -22,7 +24,15 @@ export const LEGAL_SCHEDULES: readonly LegalSchedule[] = [
   RIDER_FORENSIC,
   RIDER_DEDICATED_INFRA,
   RIDER_EXTENDED_RETENTION,
+  RESELLER_AGREEMENT,
 ];
+
+/** Signed on their own, outside the packet (the MNDA precedes any Order Form). */
+export const STANDALONE_INSTRUMENTS: readonly LegalSchedule[] = [MNDA];
+
+export function instrumentById(id: string): LegalSchedule | null {
+  return scheduleById(id) ?? STANDALONE_INSTRUMENTS.find((s) => s.id === id) ?? null;
+}
 
 export function scheduleById(id: string): LegalSchedule | null {
   return LEGAL_SCHEDULES.find((s) => s.id === id) ?? null;
@@ -40,6 +50,8 @@ export interface ScheduleSelectionInput {
   forensic: boolean;
   dedicatedInfra: boolean;
   retentionDays: number;
+  /** Sovereign White Label deal sold to a channel partner: attaches the reseller agreement. */
+  reseller?: boolean;
 }
 
 /** Which schedules a deal's packet carries, in packet order. */
@@ -51,6 +63,7 @@ export function selectSchedules(input: ScheduleSelectionInput): ScheduleId[] {
   if (input.forensic) wanted.add("rider-forensic");
   if (input.dedicatedInfra) wanted.add("rider-dedicated-infra");
   if (input.retentionDays > STANDARD_RETENTION_DAYS) wanted.add("rider-extended-retention");
+  if (input.reseller) wanted.add("reseller-agreement");
   return LEGAL_SCHEDULES.map((s) => s.id).filter((id) => wanted.has(id));
 }
 

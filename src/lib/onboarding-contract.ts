@@ -39,6 +39,8 @@ export interface DealOptions {
   forensic?: boolean;
   dedicatedInfra?: boolean;
   retentionDays?: number;
+  /** Sovereign White Label sold to a channel partner: attaches the reseller agreement. */
+  reseller?: boolean;
 }
 
 export function parseDealOptions(raw: unknown): DealOptions {
@@ -48,6 +50,7 @@ export function parseDealOptions(raw: unknown): DealOptions {
     bundle: o.bundle === true,
     forensic: o.forensic === true,
     dedicatedInfra: o.dedicatedInfra === true,
+    reseller: o.reseller === true,
     retentionDays: Math.min(Math.max(days, STANDARD_RETENTION_DAYS), 36500),
   };
 }
@@ -63,6 +66,7 @@ export function schedulesForDeal(input: Pick<OrderFormInput, "planCode" | "inter
     forensic: Boolean(options.forensic) || plan?.base === "forensic",
     dedicatedInfra: Boolean(options.dedicatedInfra) || plan?.connectTierId === "dedicated_substrate",
     retentionDays: options.retentionDays ?? STANDARD_RETENTION_DAYS,
+    reseller: Boolean(plan?.whiteLabel) && Boolean(options.reseller),
   });
 }
 

@@ -192,6 +192,7 @@ async function advanceToInvoice(deal: OnboardingDeal): Promise<void> {
     planName: deal.planName,
     amountCents: deal.amountCents + deal.tribunalCents,
     contactEmail: deal.contactEmail,
+    contactName: deal.contactName,
   });
   await recordFunnelEvent({
     dealId: deal.id,
@@ -347,7 +348,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     title: "SEAL YOUR FIRST RECORD",
     detail: "Send one request through your tenant to confirm the first record is sealed.",
   });
-  if (tenantId) await sendAccessLink(deal, tenantId);
+  if (tenantId) await sendAccessLink(deal, tenantId, infra.bucket);
   await recordFunnelEvent({
     dealId: deal.id,
     kind: "provisioned",
@@ -361,9 +362,11 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
 
 const ACCESS_LINK_DAYS = 14;
 
+const connectBaseUrl = () => process.env.CONNECT_BASE_URL?.trim().replace(/\/+$/, "") || "https://connect.rtfct.net";
+
 /** Emails a one-time link; only its hash is stored, and the key itself is issued when the link is opened. */
-export async function sendAccessLink(deal: OnboardingDeal, tenantId: string): Promise<boolean> {
-  const base = process.env.CONNECT_BASE_URL?.trim().replace(/\/+$/, "") || "https://connect.rtfct.net";
+export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vaultBucket: string | null = provisionedInfra(deal.provisionResponse ?? "").bucket): Promise<boolean> {
+  const base = connectBaseUrl();
   const token = newClaimToken();
   const expiresAt = new Date(Date.now() + ACCESS_LINK_DAYS * 86400000).toISOString();
   await setAccessClaim(deal.id, await claimTokenHash(token), expiresAt);
@@ -377,6 +380,7 @@ export async function sendAccessLink(deal: OnboardingDeal, tenantId: string): Pr
     tenantId,
     accessUrl: `${base}/access#t=${token}`,
     expiresAt,
+    vaultBucket,
   });
 }
 
