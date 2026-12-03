@@ -8,7 +8,18 @@ import { NextResponse, type NextRequest } from "next/server";
 const DEFAULT_PORTAL_HOSTS = "portal.rtfct.net";
 const PASS_THROUGH = /^\/(portal|api|account|access|_next|fonts|brand|favicon)/;
 
+/** The portal moved to eco-portal; old portal hosts keep their paths and redirect there. */
+const MOVED_PORTAL_HOSTS: Record<string, string> = { "portal.rtfct.net": "portal.exfct.com" };
+
 export function middleware(request: NextRequest): NextResponse {
+  const movedTo = MOVED_PORTAL_HOSTS[(request.headers.get("host") ?? "").toLowerCase()];
+  if (movedTo) {
+    const target = request.nextUrl.clone();
+    target.protocol = "https:";
+    target.host = movedTo;
+    target.port = "";
+    return NextResponse.redirect(target, 301);
+  }
   const hosts = (process.env.PORTAL_HOSTS ?? DEFAULT_PORTAL_HOSTS).split(",").map((h) => h.trim().toLowerCase());
   const host = (request.headers.get("host") ?? "").toLowerCase();
   const { pathname } = request.nextUrl;

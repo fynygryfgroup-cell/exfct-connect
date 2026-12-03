@@ -43,7 +43,7 @@ export const EXFCT_STOREFRONT: Storefront = {
   vertical: "RTFCT_SAAS",
   product: "RTFCT",
   status: "live",
-  portalUrl: "https://portal.rtfct.net",
+  portalUrl: "https://portal.exfct.com",
 };
 
 export const STOREFRONTS: readonly Storefront[] = [
