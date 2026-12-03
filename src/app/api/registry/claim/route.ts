@@ -25,10 +25,12 @@ export async function POST(request: Request): Promise<Response> {
   const id = typeof body.order === "string" ? body.order : "";
   const cookie = request.headers.get("cookie") ?? "";
   const token = /^rr-[0-9a-f-]{36}$/.test(id) ? (new RegExp(`(?:^|;\\s*)${CLAIM_COOKIE}-${id}=([0-9a-f]{64})`).exec(cookie)?.[1] ?? "") : "";
+  let order = /^rr-[0-9a-f-]{36}$/.test(id) ? await getRegistryOrder(id) : null;
+  // The claim cookie is deleted when the key opens, so a reload of an opened order has none.
+  if (order?.keyId) return NextResponse.json({ error: "key_already_opened" }, { status: 410, headers: NO_STORE });
   if (!token) {
     return NextResponse.json({ error: "open_on_the_signing_browser" }, { status: 400, headers: NO_STORE });
   }
-  let order = await getRegistryOrder(id);
   if (!order) return NextResponse.json({ error: "unknown_order" }, { status: 404, headers: NO_STORE });
   if (order.claimHash !== (await claimTokenHash(token))) {
     return NextResponse.json({ error: "open_on_the_signing_browser" }, { status: 400, headers: NO_STORE });
