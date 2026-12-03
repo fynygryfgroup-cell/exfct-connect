@@ -22,7 +22,7 @@ describe("email templates", () => {
   it("render HTML and text with the sigil, legal footer and tracking header for every brand", () => {
     for (const brand of EMAIL_BRANDS) {
       for (const t of EMAIL_TEMPLATES) {
-        const e = renderEmail(t.id, brand, { ...filled(t.id), "crm-deal-id": "d1", "simbio-ref": "S-1", "client-slug": "acme" });
+        const e = renderEmail(t.id, brand, { ...filled(t.id), "crm-deal-id": "d1", "simbio-ref": "S-1", "client-slug": "acme", "vault-bucket": "" });
         for (const out of [e.html, e.text]) {
           expect(out).toContain(CONTRACTING_ENTITY);
           expect(out).toContain(LEGAL_FOOTER);
@@ -83,17 +83,22 @@ describe("email templates", () => {
     const { notifyAccessReady, notifyInvoiceCreated } = await import("@/lib/notify");
     await notifyAccessReady({
       dealId: "d1", company: "Acme", contactName: "Ada", contactEmail: "a@acme.com", planCode: "firm-yearly", amountCents: 1,
-      tenantId: "t1", accessUrl: "https://connect.rtfct.net/access#t=abc", expiresAt: "2027-01-01", vaultBucket: "acme-vlt",
+      tenantId: "t1", accessUrl: "https://connect.rtfct.net/access#t=abc", expiresAt: "2027-01-01", vaultBucket: "tenant-t1-vault",
     });
-    await notifyInvoiceCreated({ dealId: "d1", company: "Acme", planCode: "firm-yearly", planName: "Firm", amountCents: 400000, contactEmail: "a@acme.com", contactName: "Ada" });
+    await notifyInvoiceCreated({
+      dealId: "d1", company: "Acme", planCode: "firm-yearly", planName: "Firm", amountCents: 400000, contactEmail: "a@acme.com", contactName: "Ada",
+      payUrl: "https://connect.rtfct.net/checkout/d1",
+    });
     type Sent = { email: { template: string; html: string; text: string; tracking: string } };
     const access = bodies[0] as Sent;
     const invoice = bodies[1] as Sent;
     expect(access.email.template).toBe("welcome-packet");
-    expect(access.email.html).toContain("acme-vlt");
+    expect(access.email.html).toContain("tenant-t1-vault");
+    expect(access.email.tracking).toContain("VLT tenant-t1-vault/08-VLT");
     expect(access.email.text).toContain("https://connect.rtfct.net/access#t=abc");
     expect(access.email.tracking).toContain("CRM d1");
     expect(invoice.email.template).toBe("payment-confirmation");
     expect(invoice.email.text).toContain("USD 4,000.00");
+    expect(invoice.email.html).toContain('href="https://connect.rtfct.net/checkout/d1"');
   });
 });

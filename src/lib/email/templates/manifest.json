@@ -47,7 +47,12 @@
     {
       "name": "client-slug",
       "required": false,
-      "description": "Client slug; the vault bucket is <client-slug>-vlt"
+      "description": "Client slug; the vault bucket is <client-slug>-vlt unless vault-bucket is given"
+    },
+    {
+      "name": "vault-bucket",
+      "required": false,
+      "description": "Provisioned R2 vault bucket; overrides <client-slug>-vlt in the tracking header"
     }
   ],
   "webhooks": [

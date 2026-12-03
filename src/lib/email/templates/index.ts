@@ -23,7 +23,8 @@ export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
 export const TRACKING_FIELDS = [
   field("crm-deal-id", "CRM-FYNYGRYF deal id"),
   field("simbio-ref", "SIMBIOpms project reference"),
-  field("client-slug", "Client slug; the vault bucket is <client-slug>-vlt"),
+  field("client-slug", "Client slug; the vault bucket is <client-slug>-vlt unless vault-bucket is given"),
+  field("vault-bucket", "Provisioned R2 vault bucket; overrides <client-slug>-vlt in the tracking header"),
 ];
 
 export const templateById = (id: string) => EMAIL_TEMPLATES.find((t) => t.id === id) ?? null;
@@ -56,6 +57,7 @@ export function renderEmail(templateId: string, brand: EmailBrand, fields: Field
     clientSlug: (fields["client-slug"] ?? "").trim() || slugify(fields.company ?? "") || UNASSIGNED,
     brand,
     doctype: t.id,
+    vaultBucket: fields["vault-bucket"],
   });
   const out = renderLayout(kit, t.build(fields, kit), tracking);
   return { template: t.id, brand, ...out, tracking, headers: { [TRACKING_HEADER_NAME]: tracking } };
