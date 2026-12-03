@@ -16,7 +16,8 @@ import {
 } from "@/lib/portal-store";
 import { sendPortalEvent } from "@/lib/portal-events";
 import { createDealSubscription } from "@/lib/stripe-deal-billing";
-import { recordProvisionedInfra, retentionDaysFromOptions } from "@/lib/portal-infra";
+import { provisionedInfra, recordProvisionedInfra, retentionDaysFromOptions } from "@/lib/portal-infra";
+import { registerVault } from "@/lib/factory";
 import { seedEngagementKnowledge } from "@/lib/concierge/knowledge";
 import {
   claimTokenHash,
@@ -227,12 +228,13 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     return;
   }
 
-  // Only Clearance plans and TRIBUNAL (add-on or included) get an Interceptor tenant. Idempotent,
-  // so it runs before the vault call and is safe to repeat on every retry.
+  // Every plan gets an Interceptor tenant (created in AUDIT mode): its sealed records are what the
+  // factory copies into the client's VLT. Idempotent, so it runs before the vault call and is safe
+  // to repeat on every retry.
   let tenantId: string | null = null;
   const plan = resolveOnboardingPlan(deal.planCode);
   const tribunal = Boolean(deal.tribunal) || Boolean(plan?.tribunalIncluded);
-  if (plan?.interceptor || tribunal) {
+  {
     const tenant = await ensureTenant(
       await tenantIdForDeal(deal.id, deal.company),
       deal.company,
@@ -297,6 +299,16 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
 
   if (status < 200 || status >= 300) {
     await recordStageError(deal, `provisioner:${status}`, ...PROVISION_STATES);
+    return;
+  }
+  const infra = provisionedInfra(responseText);
+  if (!infra.bucket || !infra.tenantDb) {
+    await recordStageError(deal, "provisioner:no_vault", ...PROVISION_STATES);
+    return;
+  }
+  const vault = await registerVault(tenantId, infra.bucket, infra.tenantDb, retentionDays);
+  if (!vault.ok) {
+    await recordStageError(deal, vault.error, ...PROVISION_STATES);
     return;
   }
   const portal = await sendPortalEvent("deal.provisioned", {
