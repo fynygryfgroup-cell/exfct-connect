@@ -65,7 +65,7 @@ export const PAYMENT_CONFIRMATION: EmailTemplate = {
         { kind: "h", text: "Pay by card or ACH" },
         { kind: "p", text: val(f, "checkout-url") || val(f, "invoice-url")
           ? "Pay through Stripe. Stripe Tax adds sales tax, VAT or GST from your billing address."
-          : "Stripe emails this invoice separately with a secure payment link. Stripe Tax adds sales tax, VAT or GST from your billing address." },
+          : "Pay the Stripe invoice by card or ACH from its payment link. If it has not reached you, reply to this email. Stripe Tax adds sales tax, VAT or GST from your billing address." },
         ...(val(f, "checkout-url") || val(f, "invoice-url") ? [{ kind: "button" as const, label: "Pay the invoice", href: val(f, "checkout-url") || val(f, "invoice-url") }] : []),
         { kind: "h", text: "Pay by wire or ACH credit" },
         ...(wire.length

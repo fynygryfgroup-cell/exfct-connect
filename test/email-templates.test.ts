@@ -98,6 +98,6 @@ describe("email templates", () => {
     expect(access.email.tracking).toContain("CRM d1");
     expect(invoice.email.template).toBe("payment-confirmation");
     expect(invoice.email.text).toContain("USD 4,000.00");
-    expect(invoice.email.text).toContain("Stripe emails this invoice separately");
+    expect(invoice.email.text).toContain("Pay the Stripe invoice by card or ACH");
   });
 });
