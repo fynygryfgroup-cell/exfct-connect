@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getExecutedPacket, readR2AgreementsEnv } from "@/lib/agreements-r2";
 import { portalRequestMessage, verifyPortalRequest } from "@/lib/portal-billing";
 import { executedAgreementForDeal } from "@/lib/portal-store";
+import { getRegistryOrder } from "@/lib/registry-orders";
 
 export const runtime = "edge";
 
@@ -17,13 +18,14 @@ export async function GET(request: Request): Promise<Response> {
   }
   const dealId = url.searchParams.get("dealId")?.trim() ?? "";
   if (!dealId) return NextResponse.json({ error: "missing_deal_id" }, { status: 400, headers: NO_STORE });
-  const agreement = await executedAgreementForDeal(dealId);
+  const registry = dealId.startsWith("rr-") ? await getRegistryOrder(dealId) : null;
+  const agreement = registry?.state === "paid" ? { r2Key: registry.r2Key, sha256: registry.signedSha256 } : await executedAgreementForDeal(dealId);
   if (!agreement) return NextResponse.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
   const r2 = readR2AgreementsEnv();
   if (!r2) return NextResponse.json({ error: "r2_agreements_not_configured" }, { status: 503, headers: NO_STORE });
   const bytes = await getExecutedPacket(r2, agreement.r2Key);
   if (!bytes) return NextResponse.json({ error: "packet_missing" }, { status: 502, headers: NO_STORE });
   return new Response(bytes.slice().buffer as ArrayBuffer, {
-    headers: { ...NO_STORE, "content-type": "application/pdf", "x-content-sha256": agreement.sha256 },
+    headers: { ...NO_STORE, "content-type": agreement.r2Key.endsWith(".md") ? "text/markdown; charset=utf-8" : "application/pdf", "x-content-sha256": agreement.sha256 },
   });
 }
