@@ -36,8 +36,8 @@ export interface EmailBrandKit {
   standIn?: string;
 }
 
-const PEARL = "#FDFDFE";
-const BUILT_HORIZON: EmailPalette = { primary: "#2E3D57", structure: "#2E3D57", onStructure: "#F2EFE6", accent: "#B87333", onAccent: "#FFFFFF", ground: PEARL, ink: "#1C2533", muted: "#6B6560" };
+const WHITE = "#FFFFFF";
+const BUILT_HORIZON: EmailPalette = { primary: "#2E3D57", structure: "#2E3D57", onStructure: "#F2EFE6", accent: "#B87333", onAccent: "#FFFFFF", ground: WHITE, ink: "#1C2533", muted: "#6B6560" };
 const sigil = (key: string, alt: string, width = 48, height = 48) => ({ src: `${BRAND_ASSETS}/${key}`, width, height, alt });
 
 export const EMAIL_BRAND_KITS: Record<EmailBrand, EmailBrandKit> = {
@@ -48,13 +48,13 @@ export const EMAIL_BRAND_KITS: Record<EmailBrand, EmailBrandKit> = {
   rtfct: {
     slug: "rtfct", display: "EXFCT", site: "exfct.com", portalHost: "portal.rtfct.net", connectHost: "connect.rtfct.net",
     sigil: sigil("new-sigil/rtfct-sigil-sm.png", "EXFCT"),
-    palette: { primary: "#050505", structure: "#050505", onStructure: "#F0F0F0", accent: "#C9A227", onAccent: "#050505", ground: PEARL, ink: "#090909", muted: "#6B6560" },
+    palette: { primary: "#050505", structure: "#050505", onStructure: "#F0F0F0", accent: "#C9A227", onAccent: "#050505", ground: WHITE, ink: "#090909", muted: "#6B6560" },
   },
   "regulation-registry": {
     slug: "regulation-registry", display: "REGULATION REGISTRY", site: "regulation-registry.com", portalHost: "portal.regulation-registry.com", connectHost: "connect.rtfct.net",
     // Stand-in sigil: the fyn-cite VERIFY badge until a Registry sigil is supplied.
     sigil: sigil("t00-00-14-brand-center/regulation-registry/fyn-cite-sigil.png", "fyn-cite VERIFY", 148, 20),
-    palette: { primary: "#050505", structure: "#1A2730", onStructure: "#E6E6E6", accent: "#8A7020", onAccent: "#FFFFFF", ground: PEARL, ink: "#050505", muted: "#3E4E5A" },
+    palette: { primary: "#050505", structure: "#1A2730", onStructure: "#E6E6E6", accent: "#8A7020", onAccent: "#FFFFFF", ground: WHITE, ink: "#050505", muted: "#3E4E5A" },
   },
   "civitas-heart": {
     slug: "civitas-heart", display: "CIVITAS HEART", site: "civitasheart.com", portalHost: "portal.civitasheart.com", connectHost: "connect.rtfct.net",
