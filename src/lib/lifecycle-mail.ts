@@ -24,15 +24,31 @@ async function send(event: LifecycleEvent, template: string, dealId: string, fie
   return ok ? "sent" : "not_sent";
 }
 
+/** Tax on the invoice: `tax` before API 2025-03-31 (Basil), the sum of `total_taxes` from then on. */
+function invoiceTax(inv: Stripe.Invoice): number {
+  const totals = (inv as { total_taxes?: { amount: number }[] | null }).total_taxes;
+  return inv.tax ?? (totals ?? []).reduce((sum, t) => sum + (t.amount ?? 0), 0);
+}
+
+/** Service period paid for: the line items' period (the invoice's own period is the usage-collection window). */
+function servicePeriod(inv: Stripe.Invoice): string {
+  const periods = (inv.lines?.data ?? []).map((l) => l.period).filter((p) => p?.start && p?.end);
+  if (!periods.length) return "";
+  const start = Math.min(...periods.map((p) => p.start));
+  const end = Math.max(...periods.map((p) => p.end));
+  return `${day(start * 1000)} to ${day(end * 1000)}`;
+}
+
 /** invoice.paid: receipt (payment-settled). */
 export function mailPaymentSettled(inv: Stripe.Invoice): Promise<string> {
   const paidAt = inv.status_transitions?.paid_at;
+  const tax = invoiceTax(inv);
   return send("payment_settled", "payment-settled", invoiceDealId(inv), {
     "amount-paid": money(inv.amount_paid, inv.currency),
     "invoice-id": inv.number ?? inv.id ?? "",
-    tax: inv.tax ? money(inv.tax, inv.currency) : "",
+    tax: tax ? money(tax, inv.currency) : "",
     "paid-at": paidAt ? day(paidAt * 1000) : "",
-    period: inv.period_start && inv.period_end ? `${day(inv.period_start * 1000)} to ${day(inv.period_end * 1000)}` : "",
+    period: servicePeriod(inv),
     "receipt-url": https(inv.hosted_invoice_url),
   });
 }

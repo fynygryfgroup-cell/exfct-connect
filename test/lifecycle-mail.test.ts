@@ -23,12 +23,19 @@ describe("lifecycle mail", () => {
   });
 
   it("invoice.paid sends a payment-settled receipt with amount and tax", async () => {
-    const inv = { id: "in_1", number: "INV-1", amount_paid: 432000, tax: 32000, currency: "usd", metadata: { deal_id: "deal-1" }, hosted_invoice_url: "https://invoice.stripe.com/i/1", status_transitions: { paid_at: 1_800_000_000 }, period_start: 1_800_000_000, period_end: 1_831_536_000 } as unknown as Stripe.Invoice;
+    const inv = { id: "in_1", number: "INV-1", amount_paid: 432000, tax: 32000, currency: "usd", metadata: { deal_id: "deal-1" }, hosted_invoice_url: "https://invoice.stripe.com/i/1", status_transitions: { paid_at: 1_800_000_000 }, period_start: 1_700_000_000, period_end: 1_700_000_000, lines: { data: [{ period: { start: 1_800_000_000, end: 1_831_536_000 } }] } } as unknown as Stripe.Invoice;
     expect(await mailPaymentSettled(inv)).toBe("sent");
     expect(bodies[0]).toMatchObject({ event: "payment_settled", deal_id: "deal-1", email: { template: "payment-settled" } });
     expect(bodies[0]!.email.text).toContain("USD 4,320.00");
     expect(bodies[0]!.email.text).toContain("USD 320.00");
     expect(bodies[0]!.email.text).toContain("https://invoice.stripe.com/i/1");
+    expect(bodies[0]!.email.text).toContain("2027-01-15 to 2028-01-15");
+  });
+
+  it("reads tax from total_taxes on current API versions", async () => {
+    const inv = { id: "in_b", amount_paid: 108000, total_taxes: [{ amount: 5000 }, { amount: 3000 }], currency: "usd", metadata: { deal_id: "deal-1" } } as unknown as Stripe.Invoice;
+    await mailPaymentSettled(inv);
+    expect(bodies[0]!.email.text).toContain("USD 80.00");
   });
 
   it("invoice.overdue gives at least 10 days' notice and 30 days overdue before suspension (MSA 4.4)", async () => {
