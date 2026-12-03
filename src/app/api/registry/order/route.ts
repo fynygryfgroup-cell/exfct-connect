@@ -20,7 +20,8 @@ import {
 export const runtime = "edge";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const str = (v: unknown, max = 200): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
+/** One line each, so signer text cannot add lines to the sealed signature record. */
+const str = (v: unknown, max = 200): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /**
  * AGREE AND PAY: records the clickwrap signature against the exact MSA bytes, files the
@@ -92,6 +93,6 @@ export async function POST(request: Request): Promise<Response> {
   if (!checkout.ok) return NextResponse.json({ error: checkout.error }, { status: checkout.status });
   await setRegistrySession(id, checkout.sessionId);
   const res = NextResponse.json({ url: checkout.url });
-  res.cookies.set(CLAIM_COOKIE, `${id}.${token}`, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 14 * 86400 });
+  res.cookies.set(`${CLAIM_COOKIE}-${id}`, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 14 * 86400 });
   return res;
 }
