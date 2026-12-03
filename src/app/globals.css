@@ -4,7 +4,7 @@
 
 :root {
   color-scheme: dark;
-  background: #050505;
+  background: rgb(var(--brand-ground));
   --shell-header-h: 132px;
   --shell-footer-h: 120px;
 }
@@ -23,8 +23,8 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: #050505;
-  color: #FFFFFF;
+  background: rgb(var(--brand-ground));
+  color: rgb(var(--brand-text));
   overscroll-behavior: none;
   border: 0;
   box-shadow: none;
@@ -32,8 +32,8 @@ body {
 }
 
 ::selection {
-  background: #C9A227;
-  color: #050505;
+  background: rgb(var(--brand-accent));
+  color: rgb(var(--brand-ground));
 }
 
 a,
