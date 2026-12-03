@@ -15,6 +15,7 @@ import {
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { stripeConfigured } from "@/lib/stripe";
 import { renderSignablePdf, renderTextPdfBase64, type PdfFonts, type SignatureBox } from "@/lib/pdf";
+import { EXFCT_STOREFRONT } from "@/lib/storefront";
 
 export interface OrderFormInput {
   dealId: string;
@@ -73,7 +74,7 @@ function formatUsd(cents: number): string {
 export function buildOrderFormText(input: OrderFormInput): string {
   const cadence = input.interval === "yearly" ? "per year (annual)" : "per month";
   const lines = [
-    "CIVITAS GROUP LLC — RTFCT ORDER FORM",
+    `${EXFCT_STOREFRONT.entity.legalName} — ${EXFCT_STOREFRONT.brandName} ORDER FORM`,
     "",
     "This Order Form is issued under and governed by the CIVITAS GROUP LLC Master",
     "Services Agreement v2.6 (the \"Agreement\") reproduced in full below. By",
@@ -83,7 +84,7 @@ export function buildOrderFormText(input: OrderFormInput): string {
     `Issued (UTC): ${input.createdAt}`,
     "",
     "PARTIES",
-    "  Provider: CIVITAS GROUP LLC, 1501 Tulane Street, Houston, TX 77008",
+    `  Provider: ${EXFCT_STOREFRONT.entity.legalName}, ${EXFCT_STOREFRONT.entity.address}`,
     `  Client:   ${input.company}`,
     `  Signatory: ${input.contactName} <${input.contactEmail}>`,
     "",

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { EXFCT_STOREFRONT, storefrontForHost } from "@/lib/storefront";
 
 type Issued = { tenantId: string; key: string; baseUrl: string | null; mode: string; tribunal?: boolean };
 
@@ -14,6 +15,9 @@ export default function AccessPage(): JSX.Element {
   const [issued, setIssued] = useState<Issued | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [brandName, setBrandName] = useState(EXFCT_STOREFRONT.brandName);
+
+  useEffect(() => setBrandName(storefrontForHost(window.location.host).brandName), []);
 
   async function reveal(): Promise<void> {
     setBusy(true);
@@ -48,7 +52,7 @@ export default function AccessPage(): JSX.Element {
   return (
     <main className="flex min-h-[70vh] w-full items-center justify-center bg-obsidian px-6 py-16 text-bone">
       <div className="w-full max-w-2xl">
-        <p className="text-xs uppercase tracking-institutional text-bone/50">RTFCT Connect</p>
+        <p className="text-xs uppercase tracking-institutional text-bone/50">{brandName} Connect</p>
         <h1 className="mt-3 text-3xl font-medium uppercase tracking-institutional">Your Clearance key</h1>
         {!issued ? (
           <>
