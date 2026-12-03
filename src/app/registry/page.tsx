@@ -68,7 +68,7 @@ export default function RegistryCheckout(): JSX.Element {
       {terms && (
         <div className="mt-10 flex justify-center gap-3">
           {terms.plans.map((p) => (
-            <button key={p.code} type="button" onClick={() => setCode(p.code)} className={`border px-6 py-2 text-xs tracking-[0.2em] ${p.code === plan?.code ? "border-white bg-white text-black" : "border-white/30"}`}>
+            <button key={p.code} type="button" onClick={() => { setCode(p.code); setForm({ ...form, accept: false }); }} className={`border px-6 py-2 text-xs tracking-[0.2em] ${p.code === plan?.code ? "border-white bg-white text-black" : "border-white/30"}`}>
               {p.name}
             </button>
           ))}
@@ -90,7 +90,7 @@ export default function RegistryCheckout(): JSX.Element {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {plan.cadences?.map((c) => (
               <label key={c.code} className={`cursor-pointer border p-4 ${cadence === c.code ? "border-white" : "border-white/30"}`}>
-                <input type="radio" name="cadence" className="sr-only" checked={cadence === c.code} onChange={() => setCadence(c.code)} />
+                <input type="radio" name="cadence" className="sr-only" checked={cadence === c.code} onChange={() => { setCadence(c.code); setForm({ ...form, accept: false }); }} />
                 <span className="block text-xs tracking-[0.2em]">{c.label.toUpperCase()}</span>
                 <span className="mt-1 block text-3xl">{dollars(c.amountCents)}</span>
                 <span className="block text-xs text-white/60">{c.code === "annual" ? "one invoice for the year" : "a month, invoiced monthly for 12 months"}</span>
