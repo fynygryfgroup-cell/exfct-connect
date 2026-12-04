@@ -23,7 +23,8 @@ async function findAccount(account: string): Promise<string | null> {
  * losses because the platform is merchant of record. Idempotent per entity.
  */
 export async function ensureConnectedAccount(entity: StripeEntity, contactEmail: string): Promise<{ ok: true; accountId: string } | { ok: false; error: string }> {
-  if (entity.platform) return { ok: false, error: "platform_entity_has_no_connected_account" };
+  // An entity still collecting on the platform can onboard its future `account` before it switches over.
+  if (entity.platform && !entity.account) return { ok: false, error: "platform_entity_has_no_connected_account" };
   const existing = await getConnectedAccount(entity.key);
   if (existing) return { ok: true, accountId: existing.accountId };
   const account = accountKey(entity);

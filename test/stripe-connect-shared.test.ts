@@ -7,9 +7,9 @@ vi.mock("@/lib/stripe", () => v2);
 
 const { ensureConnectedAccount } = await import("@/lib/stripe-connect");
 const { getStripeEntity } = await import("@/lib/stripe-entities");
+// EXFCT collects on the platform for now, but can already onboard the civitas-group account it will switch to.
 const exfct = getStripeEntity("rtfct")!;
-// The civitas-group account is used once EXFCT stops collecting on the platform.
-const civitas = { ...exfct, platform: false };
+const civitas = exfct;
 
 describe("CIVITAS GROUP shares one connected account", () => {
   beforeEach(() => {
