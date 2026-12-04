@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { dollars } from "@/lib/registry-enterprise";
 
+const PORTAL = "https://portal.regulation-registry.com";
+
 type Claim = { key?: string; keyId?: string; tier?: string; api?: string; error?: string; invoiceNumber?: string | null; amountCents?: number | null; dueDate?: string | null; email?: string | null; sent?: boolean };
 
 /** Shows the key once, on the browser that signed; Enterprise waits here for its first invoice to be paid. */
@@ -14,7 +16,8 @@ export default function RegistryWelcome(): JSX.Element {
     let stop = false;
     async function open(): Promise<void> {
       const order = new URLSearchParams(window.location.search).get("order") ?? "";
-      const res = await fetch("/api/registry/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ order }) });
+      const link = new URLSearchParams(window.location.hash.slice(1)).get("k") ?? "";
+      const res = await fetch("/api/registry/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ order, link }) });
       const body = (await res.json().catch(() => ({ error: "issue_failed_retry" }))) as Claim;
       if (stop) return;
       if (res.status === 202 && body.error !== "invoice_open" && tries.current++ < 20) {
@@ -42,8 +45,9 @@ export default function RegistryWelcome(): JSX.Element {
           <button type="button" className="mt-3 border border-white px-6 py-2 text-xs tracking-[0.2em]" onClick={() => navigator.clipboard.writeText(claim.key ?? "")}>COPY KEY</button>
           <pre className="mt-6 whitespace-pre-wrap break-all border border-white/30 p-4 text-left text-xs" style={{ fontFamily: "Montserrat, sans-serif" }}>{curl}</pre>
           <p className="mt-6 text-sm text-white/70">
-            Your signed agreement, keys and usage are in the client portal. <a className="underline" href="https://regulation-registry.com/docs/">Read the docs</a>.
+            <a className="underline" href="https://regulation-registry.com/docs/">Read the docs</a>.
           </p>
+          <Portal />
         </>
       )}
       {claim?.error === "invoice_open" && (
@@ -56,7 +60,8 @@ export default function RegistryWelcome(): JSX.Element {
           ) : (
             <p>Your agreement is signed. Your invoice is being prepared and will be emailed to {claim.email} shortly.</p>
           )}
-          <p className="mt-4">Once the payment clears, reopen this page in this browser to open your key. Your signed agreement will be in the client portal.</p>
+          <p className="mt-4">Once the payment clears, we email {claim.email} a link to open your key from any browser. Reopening this page in this browser also works.</p>
+          <Portal />
         </div>
       )}
       {claim?.error && claim.error !== "invoice_open" && (
@@ -71,5 +76,21 @@ export default function RegistryWelcome(): JSX.Element {
         </p>
       )}
     </main>
+  );
+}
+
+function Portal(): JSX.Element {
+  return (
+    <p className="mt-6 text-sm text-white/70">
+      Your signed agreement, keys and usage are in the client portal at{" "}
+      <a className="underline" href={PORTAL}>
+        portal.regulation-registry.com
+      </a>
+      . Sign in with the email you signed with. First visit:{" "}
+      <a className="underline" href={`${PORTAL}/account/signup`}>
+        create your account
+      </a>{" "}
+      with that address.
+    </p>
   );
 }

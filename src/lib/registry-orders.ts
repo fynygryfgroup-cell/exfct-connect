@@ -5,7 +5,7 @@
  * their key once on the welcome page. Standard Enterprise pays by Mercury invoice instead (registry-billing.ts). The Registry API issues the key.
  */
 import { prisma } from "@/lib/prisma";
-import { sha256HexFromArrayBuffer } from "@/lib/edge-crypto";
+import { hmacSha256Hex, sha256HexFromArrayBuffer } from "@/lib/edge-crypto";
 
 export const sha256Text = (text: string): Promise<string> => sha256HexFromArrayBuffer(new TextEncoder().encode(text).buffer as ArrayBuffer);
 
@@ -19,6 +19,17 @@ export const REGISTRY_PLANS = {
 export const BUSINESS_LOOKUP_KEY = "registry-business-monthly";
 export type RegistryPlan = keyof typeof REGISTRY_PLANS;
 export const CLAIM_COOKIE = "registry-claim";
+export const PORTAL_URL = "https://portal.regulation-registry.com";
+
+export function connectUrl(): string {
+  return (process.env.REGISTRY_CONNECT_URL?.trim() || "https://connect.regulation-registry.com").replace(/\/+$/, "");
+}
+
+/** Emailed once the first invoice is paid, so a buyer whose payment takes days can open the key from any browser. */
+export async function claimLinkToken(orderId: string): Promise<string | null> {
+  const secret = process.env.REGISTRY_CLAIM_LINK_SECRET?.trim();
+  return secret ? hmacSha256Hex(secret, `registry-claim-link:${orderId}`) : null;
+}
 
 export function registryApi(): string {
   return (process.env.REGISTRY_API_URL?.trim() || "https://api.regulation-registry.com").replace(/\/+$/, "");
