@@ -7,7 +7,9 @@ vi.mock("@/lib/stripe", () => v2);
 
 const { ensureConnectedAccount } = await import("@/lib/stripe-connect");
 const { getStripeEntity } = await import("@/lib/stripe-entities");
-const civitas = getStripeEntity("rtfct")!;
+// EXFCT collects on the platform for now, but can already onboard the civitas-group account it will switch to.
+const exfct = getStripeEntity("rtfct")!;
+const civitas = exfct;
 
 describe("CIVITAS GROUP shares one connected account", () => {
   beforeEach(() => {
@@ -15,8 +17,8 @@ describe("CIVITAS GROUP shares one connected account", () => {
     store.getConnectedAccount.mockResolvedValue(null);
   });
 
-  it("names the account CIVITAS GROUP LLC and tags EXFCT sales", () => {
-    expect(civitas).toMatchObject({ displayName: "CIVITAS GROUP LLC", account: "civitas-group", productLine: "exfct" });
+  it("names the account CIVITAS GROUP LLC and tags EXFCT sales, collected on the platform for now", () => {
+    expect(exfct).toMatchObject({ displayName: "CIVITAS GROUP LLC", platform: true, account: "civitas-group", productLine: "exfct" });
   });
 
   it("adopts the existing civitas-group account instead of creating a second one", async () => {

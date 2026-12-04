@@ -181,3 +181,19 @@ export async function registryInvoicePaid(inv: Stripe.Invoice): Promise<string |
   if (!(await setRegistryHold(orderId, false, "paid"))) throw new Error("registry_release_failed");
   return "registry_key_released";
 }
+
+/** customer.subscription.deleted: the plan ended (at the end of the paid period, or after unpaid retries ran out), so the order's keys are revoked. */
+export async function registrySubscriptionEnded(sub: Stripe.Subscription, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const orderId = sub.metadata?.registry_order_id;
+  if (!orderId) return null;
+  const token = process.env.REGISTRY_PROVISION_TOKEN?.trim();
+  if (!token) throw new Error("registry_not_configured");
+  const res = await fetchImpl(`${registryApi()}/v1/provision/keys/status`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ billing_ref: orderId, status: "revoked", note: `Stripe subscription ${sub.id} ended` }),
+  }).catch(() => null);
+  await res?.body?.cancel();
+  if (!res?.ok) throw new Error("registry_revoke_failed");
+  return "registry_key_revoked";
+}

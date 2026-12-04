@@ -7,7 +7,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/registry-billing", () => ({ usageFor: vi.fn() }));
 vi.mock("@/lib/registry-orders", () => ({ paidCardOrders: vi.fn(async () => []), registryApi: () => "https://api.test" }));
 
-const { cardOverage, registryInvoiceFailed, registryInvoicePaid, registryOrderOf } = await import("@/lib/registry-card-billing");
+const { cardOverage, registryInvoiceFailed, registryInvoicePaid, registryOrderOf, registrySubscriptionEnded } = await import("@/lib/registry-card-billing");
 
 const inv = (o: Record<string, unknown>) => ({ id: "in_1", customer: "cus_1", ...o }) as unknown as Stripe.Invoice;
 const calls: { url: string; body: Record<string, unknown> }[] = [];
@@ -66,6 +66,13 @@ describe("card holds", () => {
     expect(calls).toHaveLength(0);
     expect(await registryInvoicePaid(inv({ metadata: { registry_order_id: "ro-1" } }))).toBe("registry_key_released");
     expect(calls[0]?.body).toMatchObject({ billing_ref: "ro-1", held: false });
+  });
+
+  it("revokes the order's keys when its subscription ends, and ignores other subscriptions", async () => {
+    const sub = (metadata: Record<string, string>) => ({ id: "sub_1", metadata }) as unknown as Stripe.Subscription;
+    expect(await registrySubscriptionEnded(sub({ registry_order_id: "ro-1" }))).toBe("registry_key_revoked");
+    expect(calls[0]).toMatchObject({ url: "https://api.test/v1/provision/keys/status", body: { billing_ref: "ro-1", status: "revoked" } });
+    expect(await registrySubscriptionEnded(sub({ deal_id: "d-1" }))).toBeNull();
   });
 
   it("ignores invoices that are not the Registry's", async () => {
