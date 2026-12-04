@@ -42,7 +42,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!linked && order.claimHash !== (await claimTokenHash(token))) {
     return NextResponse.json({ error: "open_on_the_signing_browser" }, { status: 400, headers: NO_STORE });
   }
-  if (order.state !== "paid" && order.plan === "enterprise") {
+  // Annual Enterprise pays a Mercury invoice; card orders (Business, monthly Enterprise) have a Checkout Session.
+  if (order.state !== "paid" && order.plan === "enterprise" && !order.stripeSessionId) {
     await syncOrder(id).catch(() => null);
     order = await getRegistryOrder(id);
     if (order?.state !== "paid") {

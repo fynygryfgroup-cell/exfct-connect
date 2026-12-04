@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { capturePayment } from "@/lib/onboarding-advance";
 import { invoiceDealId, mailInvoiceOverdue, mailPaymentSettled, mailSubscriptionEnded, mailUsageThreshold } from "@/lib/lifecycle-mail";
+import { syncRegistryTier } from "@/lib/registry-burst";
 import { completeRegistryPayment } from "@/lib/registry-payment";
 import { transfersStatus } from "@/lib/stripe-connect";
 import { claimStripeEvent, releaseStripeEvent, setStripeEventOutcome, updateConnectedAccountStatus, upsertSubscription } from "@/lib/stripe-store";
@@ -27,7 +28,8 @@ async function onSubscription(sub: Stripe.Subscription): Promise<string> {
     currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
   });
-  return `subscription_${sub.status}`;
+  const tier = await syncRegistryTier(sub);
+  return tier ? `subscription_${sub.status}:${tier}` : `subscription_${sub.status}`;
 }
 
 /**

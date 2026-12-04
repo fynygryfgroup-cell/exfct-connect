@@ -25,8 +25,8 @@ export async function GET(): Promise<Response> {
         currency: "usd",
         interval: "month",
         cadences: [
-          { code: "annual", amountCents: ENTERPRISE.annualCents, label: "Annual, upfront" },
-          { code: "monthly", amountCents: ENTERPRISE.monthlyCents, label: "Monthly" },
+          { code: "annual", amountCents: ENTERPRISE.annualCents, label: "Annual, upfront by ACH" },
+          { code: "monthly", amountCents: ENTERPRISE.monthlyCents, label: "Monthly by card" },
         ],
       },
     ],

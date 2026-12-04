@@ -7,7 +7,7 @@ import { getStripeEntity } from "@/lib/stripe-entities";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 import { mercuryConfigured } from "@/lib/mercury";
 import { startEnterpriseBilling } from "@/lib/registry-billing";
-import { CADENCES, enterpriseOrderForm, isoDay, type Cadence } from "@/lib/registry-enterprise";
+import { CADENCES, ENTERPRISE_MONTHLY_LOOKUP_KEY, enterpriseOrderForm, isoDay, type Cadence } from "@/lib/registry-enterprise";
 import {
   CLAIM_COOKIE,
   fetchMsa,
@@ -56,7 +56,8 @@ export async function POST(request: Request): Promise<Response> {
   if (body.msaSha256 !== msa.sha256) return NextResponse.json({ error: "msa_changed_reload" }, { status: 409 });
   const r2 = readR2AgreementsEnv();
   const entity = getStripeEntity(REGISTRY_ENTITY);
-  if (!r2 || (enterprise ? !mercuryConfigured() : !entity)) return NextResponse.json({ error: "not_configured" }, { status: 503 });
+  const invoiced = enterprise && cadence === "annual";
+  if (!r2 || (invoiced ? !mercuryConfigured() : !entity)) return NextResponse.json({ error: "not_configured" }, { status: 503 });
 
   const id = `rr-${crypto.randomUUID()}`;
   const signature = {
@@ -93,7 +94,7 @@ export async function POST(request: Request): Promise<Response> {
   };
   await insertRegistryOrder(order);
   const origin = new URL(request.url).origin;
-  if (enterprise) {
+  if (invoiced) {
     // A failed send stays pending and the billing run retries it, so the signature is never lost.
     const started = await startEnterpriseBilling(order, cadence, termStart);
     if (!started.sent) console.error("registry_enterprise_invoice_pending", id, started.error);
@@ -104,11 +105,11 @@ export async function POST(request: Request): Promise<Response> {
   if (!entity) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   const checkout = await subscriptionCheckout({
     entity,
-    lookupKey: BUSINESS_LOOKUP_KEY,
+    lookupKey: enterprise ? ENTERPRISE_MONTHLY_LOOKUP_KEY : BUSINESS_LOOKUP_KEY,
     email,
     origin,
     clientReferenceId: id,
-    metadata: { registry_order_id: id, product_line: "regulation-registry" },
+    metadata: { registry_order_id: id, product_line: "regulation-registry", ...(enterprise ? { registry_cadence: cadence } : {}) },
     successUrl: `${origin}/registry/welcome?order=${id}`,
     cancelUrl: `${origin}/registry?cancelled=1`,
   });
