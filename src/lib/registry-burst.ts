@@ -10,6 +10,7 @@
 import type Stripe from "stripe";
 import { getStripeClient } from "@/lib/stripe";
 import { ENTERPRISE_BURST_LOOKUP_KEY } from "@/lib/registry-enterprise";
+import { recordBurst } from "@/lib/registry-card-billing";
 import { BUSINESS_LOOKUP_KEY, getRegistryOrder, registryApi, type RegistryOrder } from "@/lib/registry-orders";
 
 export type BurstState = { eligible: boolean; bursting: boolean; endsAt: string | null };
@@ -90,6 +91,7 @@ export async function startBurst(o: RegistryOrder): Promise<BurstResult> {
   } catch (err) {
     return { ok: false, status: 402, error: (err as { code?: string }).code ?? "payment_failed" };
   }
+  await recordBurst(o.id, updated);
   await setRegistryTier(o.id, "enterprise");
   return { ok: true, state: stateOf(updated) };
 }
@@ -129,5 +131,6 @@ export async function syncRegistryTier(sub: Stripe.Subscription): Promise<string
   const order = await getRegistryOrder(orderId);
   if (!order || order.plan !== "business" || !order.keyId) return null;
   const tier = sub.items.data[0]?.price?.lookup_key === ENTERPRISE_BURST_LOOKUP_KEY ? "enterprise" : "business";
+  if (tier === "enterprise") await recordBurst(orderId, sub);
   return (await setRegistryTier(orderId, tier)) ? `registry_tier_${tier}` : "registry_tier_failed";
 }

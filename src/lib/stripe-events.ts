@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { capturePayment } from "@/lib/onboarding-advance";
 import { invoiceDealId, mailInvoiceOverdue, mailPaymentSettled, mailSubscriptionEnded, mailUsageThreshold } from "@/lib/lifecycle-mail";
 import { syncRegistryTier } from "@/lib/registry-burst";
+import { registryInvoiceFailed, registryInvoicePaid } from "@/lib/registry-card-billing";
 import { completeRegistryPayment } from "@/lib/registry-payment";
 import { transfersStatus } from "@/lib/stripe-connect";
 import { claimStripeEvent, releaseStripeEvent, setStripeEventOutcome, updateConnectedAccountStatus, upsertSubscription } from "@/lib/stripe-store";
@@ -100,10 +101,11 @@ async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
       if (dealId) captured = await capturePayment(dealId, "stripe", inv.id ?? "stripe-invoice");
       outcome = dealId ? (captured ? "deal_payment_captured" : "deal_already_captured") : "invoice_paid";
       if (dealId) mail = await mailSafely(() => mailPaymentSettled(inv));
+      outcome = (await registryInvoicePaid(inv)) ?? outcome;
       break;
     }
     case "invoice.payment_failed":
-      outcome = "invoice_payment_failed";
+      outcome = (await registryInvoiceFailed(event.data.object as Stripe.Invoice)) ?? "invoice_payment_failed";
       break;
     case "invoice.overdue":
       outcome = "invoice_overdue";

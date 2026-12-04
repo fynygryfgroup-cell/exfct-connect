@@ -15,6 +15,7 @@ vi.mock("@/lib/onboarding-advance", () => ({ capturePayment }));
 const completeRegistryPayment = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/lib/registry-payment", () => ({ completeRegistryPayment }));
 vi.mock("@/lib/registry-burst", () => ({ syncRegistryTier: vi.fn(async () => null) }));
+vi.mock("@/lib/registry-card-billing", () => ({ registryInvoiceFailed: vi.fn(async () => null), registryInvoicePaid: vi.fn(async () => null) }));
 vi.mock("@/lib/stripe-connect", () => ({ transfersStatus: vi.fn(async () => "pending") }));
 const mail = vi.hoisted(() => ({
   invoiceDealId: (inv: { metadata?: Record<string, string>; subscription_details?: { metadata?: Record<string, string> }; parent?: { subscription_details?: { metadata?: Record<string, string> } } }) =>

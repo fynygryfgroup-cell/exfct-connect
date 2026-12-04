@@ -162,6 +162,13 @@ function toOrder(r: Row): RegistryOrder {
   };
 }
 
+/** Card-paid orders (Business, monthly Enterprise): their payment reference is the Stripe subscription. */
+export async function paidCardOrders(): Promise<RegistryOrder[]> {
+  await ensureRegistryTables();
+  const rows = await prisma.$queryRaw<Row[]>`SELECT * FROM registry_orders WHERE state = 'paid' AND payment_ref LIKE 'sub_%'`;
+  return rows.map(toOrder);
+}
+
 export async function getRegistryOrder(id: string): Promise<RegistryOrder | null> {
   await ensureRegistryTables();
   const rows = await prisma.$queryRaw<Row[]>`SELECT * FROM registry_orders WHERE id = ${id}`;
