@@ -93,12 +93,14 @@ export default function RegistryCheckout(): JSX.Element {
                 <input type="radio" name="cadence" className="sr-only" checked={cadence === c.code} onChange={() => { setCadence(c.code); setForm({ ...form, accept: false }); }} />
                 <span className="block text-xs tracking-[0.2em]">{c.label.toUpperCase()}</span>
                 <span className="mt-1 block text-3xl">{dollars(c.amountCents)}</span>
-                <span className="block text-xs text-white/60">{c.code === "annual" ? "one invoice for the year" : "a month, invoiced monthly for 12 months"}</span>
+                <span className="block text-xs text-white/60">{c.code === "annual" ? "one ACH or bank-transfer invoice for the year" : "a month by card, for 12 months"}</span>
               </label>
             ))}
           </div>
           <p className="mt-4 text-xs text-white/60">
-            Paid by ACH debit or bank transfer on an invoice from FYNYGRYF GROUP LLC as billing agent for CIVITAS GROUP LLC, due in 30 days. Your key opens once the first invoice is paid.
+            {cadence === "annual"
+              ? "Paid by ACH debit or bank transfer on an invoice from FYNYGRYF GROUP LLC as billing agent for CIVITAS GROUP LLC, due in 30 days. Your key opens once the invoice is paid."
+              : "Charged by card each month through Stripe by FYNYGRYF GROUP LLC as billing agent for CIVITAS GROUP LLC. Your key is shown once the first payment clears. Taxes may apply."}
           </p>
           <p className="mt-2 text-xs text-white/60">
             Need more volume or custom terms? <a className="underline" href="https://regulation-registry.com/request-access/">Request a custom contract</a>.
@@ -137,7 +139,7 @@ export default function RegistryCheckout(): JSX.Element {
       {error && <p className="mt-6 text-center text-sm text-red-300">{error}</p>}
       <div className="mt-8 text-center">
         <button type="button" disabled={!ready || busy} onClick={submit} className="border border-white px-8 py-3 text-sm tracking-[0.2em] disabled:opacity-40">
-          {busy ? (enterprise ? "SENDING INVOICE…" : "OPENING PAYMENT…") : enterprise ? "AGREE AND REQUEST INVOICE" : "AGREE AND PAY"}
+          {busy ? (enterprise && cadence === "annual" ? "SENDING INVOICE…" : "OPENING PAYMENT…") : enterprise && cadence === "annual" ? "AGREE AND REQUEST INVOICE" : "AGREE AND PAY"}
         </button>
       </div>
     </main>

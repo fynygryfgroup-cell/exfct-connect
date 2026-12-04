@@ -13,10 +13,10 @@ const inv = (o: Partial<Invoice>): Invoice => ({
 });
 
 describe("standard Enterprise billing", () => {
-  it("bills $30,000 once a year or $2,500 on the same day each month, without drift", () => {
+  it("bills $30,000 once a year or $3,000 on the same day each month, without drift", () => {
     expect(feePeriod("annual", "2026-12-03", 1)).toEqual({ start: "2026-12-03", end: "2027-12-02", amountCents: 3_000_000 });
     expect(feePeriod("annual", "2026-12-03", 2).start).toBe("2027-12-03");
-    expect(feePeriod("monthly", "2026-12-03", 1)).toEqual({ start: "2026-12-03", end: "2027-01-02", amountCents: 250_000 });
+    expect(feePeriod("monthly", "2026-12-03", 1)).toEqual({ start: "2026-12-03", end: "2027-01-02", amountCents: 300_000 });
     expect(feePeriod("monthly", "2027-01-31", 2).start).toBe("2027-02-28");
     expect(feePeriod("monthly", "2027-01-31", 3).start).toBe("2027-03-31");
     expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
@@ -35,7 +35,7 @@ describe("standard Enterprise billing", () => {
   it("puts the cadence, fees and payment terms in the signed Order Form", () => {
     const form = enterpriseOrderForm({ company: "Acme", cadence: "annual", termStart: "2026-12-03" });
     expect(form).toContain("$30,000 for the 12-month term, invoiced upfront on 2026-12-03.");
-    expect(enterpriseOrderForm({ company: "Acme", cadence: "monthly", termStart: "2026-12-03" })).toContain("$2,500 a month");
+    expect(enterpriseOrderForm({ company: "Acme", cadence: "monthly", termStart: "2026-12-03" })).toContain("$3,000 a month");
     const copy = signedCopy("MSA", { signerName: "J", signerTitle: "CTO", company: "Acme", email: "j@acme.com", signedAt: "t", ip: "i", userAgent: "u", msaVersion: "1.0", msaSha256: "ab" }, "rr-1", form);
     expect(copy.indexOf("ORDER FORM")).toBeLessThan(copy.indexOf("ELECTRONIC SIGNATURE RECORD"));
     expect(copy).toContain("Order Form: included above");
