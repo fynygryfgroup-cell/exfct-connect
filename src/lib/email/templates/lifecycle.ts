@@ -99,6 +99,7 @@ export const EXPORT_WINDOW: EmailTemplate = {
     blocks: [
       { kind: "p", text: greet(f) },
       { kind: "p", text: `Your ${k.display} subscription ended on ${val(f, "ended-at")}. Under Schedule A section 5.1 you may request an export of your Records and chain-of-custody logs, in the Schedule E format, until ${val(f, "export-until")}.` },
+      { kind: "figure", figure: "90", label: "Days to export", text: `Request your export by ${val(f, "export-until")}. Your vault is not deleted when the service ends.` },
       { kind: "rows", rows: [["Ended", val(f, "ended-at")], ["Export until", val(f, "export-until")], ["Reference", val(f, "reference")]] },
       { kind: "list", items: [
         "Your vault is not deleted when the service ends.",
