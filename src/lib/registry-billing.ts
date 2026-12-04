@@ -8,7 +8,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { mercury } from "@/lib/mercury";
-import { getRegistryOrder, registryApi, type RegistryOrder } from "@/lib/registry-orders";
+import { claimLinkToken, connectUrl, getRegistryOrder, PORTAL_URL, registryApi, type RegistryOrder } from "@/lib/registry-orders";
 import { completeRegistryPayment } from "@/lib/registry-payment";
 import {
   addDays,
@@ -225,6 +225,8 @@ async function openPaidOrder(b: Billing, report: BillingReport): Promise<void> {
     await completeRegistryPayment(b.orderId, invoiceNumber(b.orderId, "F001"), b.cadence);
     await prisma.$executeRaw`UPDATE registry_billing SET portal_synced_at = ${new Date().toISOString()} WHERE order_id = ${b.orderId}`;
     b.portalSyncedAt = new Date().toISOString();
+    const order = await getRegistryOrder(b.orderId);
+    if (order && !order.keyId && !(await sendKeyReady(order))) report.errors.push(`${b.orderId}:key_ready_mail`);
   } catch (err) {
     report.errors.push(`${b.orderId}:portal:${err instanceof Error ? err.message : "failed"}`);
   }
@@ -256,10 +258,46 @@ const nextMonth = (month: string): string => {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
 };
 
-async function sendOverdueNotice(order: RegistryOrder, i: Invoice, overdue: number): Promise<boolean> {
+async function billingMail(event: "overdue_notice" | "key_ready", to: string, subject: string, text: string): Promise<boolean> {
   const url = process.env.REGISTRY_BILLING_MAIL_URL?.trim();
   const token = process.env.REGISTRY_BILLING_MAIL_TOKEN?.trim();
   if (!url || !token) return false;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ event, to, subject, text }),
+    });
+    await res.body?.cancel();
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function keyReadyText(order: RegistryOrder, link: string): string {
+  return `Invoice ${invoiceNumber(order.id, "F001")} is paid, and the API key for ${order.company} is ready.
+
+Open it here. The key is shown once, and this link works until it is opened:
+${link}
+
+Your signed agreement, keys and usage are in the client portal:
+${PORTAL_URL}
+Sign in with ${order.email}. First visit: create your account with that address at
+${PORTAL_URL}/account/signup
+
+Questions: support@regulation-registry.com
+`;
+}
+
+async function sendKeyReady(order: RegistryOrder): Promise<boolean> {
+  const token = await claimLinkToken(order.id);
+  if (!token) return false;
+  const link = `${connectUrl()}/registry/welcome?order=${order.id}#k=${token}`;
+  return billingMail("key_ready", order.email, "Your Regulation Registry Enterprise key is ready", keyReadyText(order, link));
+}
+
+async function sendOverdueNotice(order: RegistryOrder, i: Invoice, overdue: number): Promise<boolean> {
   const text = `Invoice ${i.number} for ${dollars(i.amountCents)} was due on ${i.dueDate} and is ${overdue} days overdue.
 
 Under section 5.5 of the Regulation Registry Master Services Agreement, the API keys on order ${order.id} may be set to read-only on ${addDays(isoDay(), DUNNING.readOnlyAfterNoticeDays)} and revoked on ${addDays(i.dueDate, DUNNING.revokeAfterDays + 1)} if it stays unpaid. Access is restored when the overdue amount is paid.
@@ -268,17 +306,7 @@ The invoice was emailed by Mercury on behalf of FYNYGRYF GROUP LLC, billing agen
 
 Questions: support@regulation-registry.com
 `;
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ event: "overdue_notice", to: order.email, subject: `Regulation Registry invoice ${i.number} is overdue`, text }),
-    });
-    await res.body?.cancel();
-    return res.ok;
-  } catch {
-    return false;
-  }
+  return billingMail("overdue_notice", order.email, `Regulation Registry invoice ${i.number} is overdue`, text);
 }
 
 async function setKeyStatus(orderId: string, status: KeyStatus, note: string): Promise<boolean> {

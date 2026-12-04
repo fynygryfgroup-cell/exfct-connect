@@ -25,3 +25,16 @@ describe("registry orders", () => {
     expect(copy).toContain(`Agreement sha256: ${"ab".repeat(32)}`);
   });
 });
+
+describe("registry claim link", () => {
+  it("derives a fixed per-order token only when the secret is set", async () => {
+    const { claimLinkToken } = await import("@/lib/registry-orders");
+    delete process.env.REGISTRY_CLAIM_LINK_SECRET;
+    expect(await claimLinkToken("rr-1")).toBeNull();
+    process.env.REGISTRY_CLAIM_LINK_SECRET = "s";
+    const a = await claimLinkToken("rr-1");
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(await claimLinkToken("rr-1")).toBe(a);
+    expect(await claimLinkToken("rr-2")).not.toBe(a);
+  });
+});
