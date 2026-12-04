@@ -79,7 +79,8 @@ async function chargeOverage(stripe: Stripe, o: RegistryOrder, month: string, un
       {
         customer,
         collection_method: "charge_automatically",
-        auto_advance: true,
+        // Finalized only below, once the item is on it: an empty invoice must never close the month.
+        auto_advance: false,
         pending_invoice_items_behavior: "exclude",
         ...(card ? { default_payment_method: card } : {}),
         description: `Regulation Registry overage, ${month} (order ${o.id})`,
@@ -100,7 +101,7 @@ async function chargeOverage(stripe: Stripe, o: RegistryOrder, month: string, un
       { idempotencyKey: `${key}:item` },
     );
   }
-  const final = await stripe.invoices.finalizeInvoice(inv.id ?? "", {}, { idempotencyKey: `${key}:finalize` });
+  const final = await stripe.invoices.finalizeInvoice(inv.id ?? "", { auto_advance: true }, { idempotencyKey: `${key}:finalize` });
   // A decline arrives as invoice.payment_failed, which holds the keys.
   if (final.status === "open") await stripe.invoices.pay(final.id ?? "").catch(() => null);
   return final.id ?? "";
