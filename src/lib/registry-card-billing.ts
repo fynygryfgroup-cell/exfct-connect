@@ -160,6 +160,10 @@ export async function setRegistryHold(orderId: string, held: boolean, reason: st
 export async function registryInvoiceFailed(inv: Stripe.Invoice): Promise<string | null> {
   const orderId = registryOrderOf(inv);
   if (!orderId) return null;
+  // Events can arrive out of order: a decline delivered after the invoice was paid must not hold the keys.
+  const stripe = getStripeClient();
+  if (!stripe) throw new Error("stripe_not_configured");
+  if (inv.id && (await stripe.invoices.retrieve(inv.id)).status === "paid") return "registry_hold_skipped_paid";
   if (!(await setRegistryHold(orderId, true, `card payment failed on Stripe invoice ${inv.number ?? inv.id}`))) throw new Error("registry_hold_failed");
   return "registry_key_held";
 }

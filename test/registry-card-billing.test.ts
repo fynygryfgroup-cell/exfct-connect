@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const stripe = vi.hoisted(() => ({ invoices: { list: vi.fn() } }));
+const stripe = vi.hoisted(() => ({ invoices: { list: vi.fn(), retrieve: vi.fn() } }));
 vi.mock("@/lib/stripe", () => ({ getStripeClient: () => stripe }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/registry-billing", () => ({ usageFor: vi.fn() }));
@@ -35,6 +35,7 @@ describe("card holds", () => {
       return new Response("{}");
     }));
     stripe.invoices.list.mockResolvedValue({ data: [] });
+    stripe.invoices.retrieve.mockResolvedValue({ status: "open" });
   });
 
   it("finds the order on overage invoices and on subscription renewals", () => {
@@ -46,6 +47,12 @@ describe("card holds", () => {
   it("holds the keys when a card payment fails", async () => {
     expect(await registryInvoiceFailed(inv({ number: "A-1", metadata: { registry_order_id: "ro-1" } }))).toBe("registry_key_held");
     expect(calls[0]).toMatchObject({ url: "https://api.test/v1/provision/keys/hold", body: { billing_ref: "ro-1", held: true } });
+  });
+
+  it("does not hold the keys when a late decline arrives for an invoice already paid", async () => {
+    stripe.invoices.retrieve.mockResolvedValueOnce({ status: "paid" });
+    expect(await registryInvoiceFailed(inv({ metadata: { registry_order_id: "ro-1" } }))).toBe("registry_hold_skipped_paid");
+    expect(calls).toHaveLength(0);
   });
 
   it("throws so Stripe redelivers when the Registry cannot be reached", async () => {
