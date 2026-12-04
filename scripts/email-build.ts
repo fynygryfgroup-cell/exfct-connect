@@ -9,9 +9,9 @@ const ROOT = join(__dirname, "..");
 const sample = (name: string) => `{{${name}}}`;
 const URLS: Record<string, string> = {
   "booking-url": "https://civitasllc.com/contact", "discovery-brief-url": "https://civitasllc.com/contact",
-  "portal-url": "https://portal.rtfct.net", "checkout-url": "https://checkout.stripe.com", "access-url": "https://connect.rtfct.net/access",
-  "action-url": "https://portal.rtfct.net", "invoice-url": "https://invoice.stripe.com",
-  "receipt-url": "https://invoice.stripe.com", "export-url": "https://portal.rtfct.net",
+  "portal-url": "https://portal.exfct.com", "checkout-url": "https://checkout.stripe.com", "access-url": "https://connect.exfct.com/access",
+  "action-url": "https://portal.exfct.com", "invoice-url": "https://invoice.stripe.com",
+  "receipt-url": "https://invoice.stripe.com", "export-url": "https://portal.exfct.com",
 };
 
 async function main() {
