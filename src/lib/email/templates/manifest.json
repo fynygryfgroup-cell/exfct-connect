@@ -225,12 +225,12 @@
         {
           "name": "portal-host",
           "required": false,
-          "description": "Portal host, e.g. portal.rtfct.net"
+          "description": "Portal host, e.g. portal.exfct.com"
         },
         {
           "name": "connect-host",
           "required": false,
-          "description": "Connect host, e.g. connect.rtfct.net"
+          "description": "Connect host, e.g. connect.exfct.com"
         }
       ]
     },

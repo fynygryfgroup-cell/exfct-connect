@@ -13,8 +13,8 @@ export const WELCOME_PACKET: EmailTemplate = {
     field("tenant-id", "Connect tenant id"),
     field("vault-bucket", "Client R2 vault bucket (<client-slug>-vlt)"),
     field("vault-status", "provisioned | pending"),
-    field("portal-host", "Portal host, e.g. portal.rtfct.net"),
-    field("connect-host", "Connect host, e.g. connect.rtfct.net"),
+    field("portal-host", "Portal host, e.g. portal.exfct.com"),
+    field("connect-host", "Connect host, e.g. connect.exfct.com"),
   ],
   build: (f, k) => {
     const pending = val(f, "vault-status") === "pending";

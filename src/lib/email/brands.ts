@@ -42,22 +42,22 @@ const sigil = (key: string, alt: string, width = 48, height = 48) => ({ src: `${
 
 export const EMAIL_BRAND_KITS: Record<EmailBrand, EmailBrandKit> = {
   "civitas-group": {
-    slug: "civitas-group", display: "CIVITAS GROUP", site: "civitasllc.com", portalHost: "portal.civitasllc.com", connectHost: "connect.rtfct.net",
+    slug: "civitas-group", display: "CIVITAS GROUP", site: "civitasllc.com", portalHost: "portal.exfct.com", connectHost: "connect.exfct.com",
     sigil: sigil("new-sigil/civitas-llc-sigil-sm.png", "CIVITAS GROUP"), palette: BUILT_HORIZON,
   },
   rtfct: {
-    slug: "rtfct", display: "EXFCT", site: "exfct.com", portalHost: "portal.rtfct.net", connectHost: "connect.rtfct.net",
+    slug: "rtfct", display: "EXFCT", site: "exfct.com", portalHost: "portal.exfct.com", connectHost: "connect.exfct.com",
     sigil: sigil("new-sigil/rtfct-sigil-sm.png", "EXFCT"),
     palette: { primary: "#050505", structure: "#050505", onStructure: "#F0F0F0", accent: "#C9A227", onAccent: "#050505", ground: WHITE, ink: "#090909", muted: "#6B6560" },
   },
   "regulation-registry": {
-    slug: "regulation-registry", display: "REGULATION REGISTRY", site: "regulation-registry.com", portalHost: "portal.regulation-registry.com", connectHost: "connect.rtfct.net",
+    slug: "regulation-registry", display: "REGULATION REGISTRY", site: "regulation-registry.com", portalHost: "portal.regulation-registry.com", connectHost: "connect.regulation-registry.com",
     // Stand-in sigil: the fyn-cite VERIFY badge until a Registry sigil is supplied.
     sigil: sigil("t00-00-14-brand-center/regulation-registry/fyn-cite-sigil.png", "fyn-cite VERIFY", 148, 20),
     palette: { primary: "#050505", structure: "#1A2730", onStructure: "#E6E6E6", accent: "#8A7020", onAccent: "#FFFFFF", ground: WHITE, ink: "#050505", muted: "#3E4E5A" },
   },
   "civitas-heart": {
-    slug: "civitas-heart", display: "CIVITAS HEART", site: "civitasheart.com", portalHost: "portal.civitasheart.com", connectHost: "connect.rtfct.net",
+    slug: "civitas-heart", display: "CIVITAS HEART", site: "civitasheart.com", portalHost: "portal.exfct.com", connectHost: "connect.exfct.com",
     sigil: sigil("new-sigil/civitas-heart-sigil-sm.png", "CIVITAS HEART"), palette: BUILT_HORIZON,
     standIn: "STAND-IN PALETTE: CIVITAS GROUP BUILT HORIZON until the CIVITAS HEART kit is supplied",
   },
