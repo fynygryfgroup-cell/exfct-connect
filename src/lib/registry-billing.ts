@@ -243,7 +243,7 @@ export async function syncOrder(orderId: string): Promise<BillingReport> {
   return report;
 }
 
-async function usageFor(orderId: string, month: string): Promise<number | null> {
+export async function usageFor(orderId: string, month: string): Promise<number | null> {
   const token = process.env.REGISTRY_PROVISION_TOKEN?.trim();
   if (!token) return null;
   const res = await fetch(`${registryApi()}/v1/provision/keys?billing_ref=${orderId}&month=${month}`, { headers: { authorization: `Bearer ${token}` } }).catch(() => null);

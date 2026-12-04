@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { constantTimeEqual } from "@/lib/accounts/crypto";
 import { runRegistryBilling } from "@/lib/registry-billing";
+import { runCardOverage } from "@/lib/registry-card-billing";
 
 export const runtime = "edge";
 
@@ -14,6 +15,8 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const report = await runRegistryBilling();
-  if (report.errors.length) console.error("registry_billing_errors", report.errors.join(" | "));
-  return NextResponse.json(report, { headers: { "cache-control": "no-store" } });
+  const card = await runCardOverage();
+  const errors = [...report.errors, ...card.errors];
+  if (errors.length) console.error("registry_billing_errors", errors.join(" | "));
+  return NextResponse.json({ ...report, card }, { headers: { "cache-control": "no-store" } });
 }
