@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { capturePayment } from "@/lib/onboarding-advance";
 import { invoiceDealId, mailInvoiceOverdue, mailPaymentSettled, mailSubscriptionEnded, mailUsageThreshold } from "@/lib/lifecycle-mail";
 import { syncRegistryTier } from "@/lib/registry-burst";
-import { registryInvoiceFailed, registryInvoicePaid } from "@/lib/registry-card-billing";
+import { registryInvoiceFailed, registryInvoicePaid, registrySubscriptionEnded } from "@/lib/registry-card-billing";
 import { completeRegistryPayment } from "@/lib/registry-payment";
 import { transfersStatus } from "@/lib/stripe-connect";
 import { claimStripeEvent, releaseStripeEvent, setStripeEventOutcome, updateConnectedAccountStatus, upsertSubscription } from "@/lib/stripe-store";
@@ -115,10 +115,14 @@ async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
       outcome = "usage_threshold";
       mail = await mailSafely(() => mailUsageThreshold(event.data.object as Stripe.Billing.AlertTriggered));
       break;
-    case "customer.subscription.deleted":
-      outcome = await onSubscription(event.data.object as Stripe.Subscription);
-      mail = await mailSafely(() => mailSubscriptionEnded(event.data.object as Stripe.Subscription));
+    case "customer.subscription.deleted": {
+      const ended = event.data.object as Stripe.Subscription;
+      outcome = await onSubscription(ended);
+      const revoked = await registrySubscriptionEnded(ended);
+      if (revoked) outcome = `${outcome}:${revoked}`;
+      mail = await mailSafely(() => mailSubscriptionEnded(ended));
       break;
+    }
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.paused":
