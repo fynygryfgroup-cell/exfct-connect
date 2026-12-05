@@ -137,8 +137,11 @@ export async function setRegistrySession(id: string, sessionId: string): Promise
   await prisma.$executeRaw`UPDATE registry_orders SET stripe_session_id = ${sessionId} WHERE id = ${id}`;
 }
 
-type Row = Record<string, string | null>;
-function toOrder(r: Row): RegistryOrder {
+type Row = Record<string, unknown>;
+/** The D1 adapter hands ISO-timestamp TEXT columns back from $queryRaw as Date objects; keep them as ISO strings. */
+export const textOf = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : String(v));
+export function toOrder(raw: Row): RegistryOrder {
+  const r: Record<string, string | null> = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, textOf(v)]));
   return {
     id: r.id ?? "",
     plan: (r.plan ?? "business") as RegistryPlan,
