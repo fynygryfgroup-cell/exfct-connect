@@ -8,7 +8,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { mercury } from "@/lib/mercury";
-import { claimLinkToken, connectUrl, getRegistryOrder, PORTAL_URL, registryApi, type RegistryOrder } from "@/lib/registry-orders";
+import { claimLinkToken, connectUrl, getRegistryOrder, PORTAL_URL, registryApi, textOf, type RegistryOrder } from "@/lib/registry-orders";
 import { completeRegistryPayment } from "@/lib/registry-payment";
 import {
   addDays,
@@ -64,8 +64,8 @@ export async function ensureBillingTables(): Promise<void> {
     UNIQUE (order_id, kind, seq))`);
 }
 
-type Row = Record<string, string | number | null>;
-const s = (v: unknown): string => (v == null ? "" : String(v));
+type Row = Record<string, string | number | Date | null>;
+const s = (v: unknown): string => textOf(v) ?? "";
 const toBilling = (r: Row): Billing => ({
   orderId: s(r.order_id),
   cadence: s(r.cadence) as Cadence,
