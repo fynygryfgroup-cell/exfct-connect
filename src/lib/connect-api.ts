@@ -71,7 +71,7 @@ export type SetConnectComplianceInput = {
 
 function connectBaseUrl(): string {
   const raw = process.env.CONNECT_BASE_URL?.trim();
-  return raw ? raw.replace(/\/$/, "") : "https://connect.rtfct.net";
+  return raw ? raw.replace(/\/$/, "") : "https://connect.exfct.com";
 }
 
 function adminBearerToken(): string {
