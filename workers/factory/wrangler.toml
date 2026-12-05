@@ -8,6 +8,8 @@
 # Secrets (set via `wrangler secret put`, never committed):
 #   FACTORY_KEY  — must equal Connect's and eco-portal's RTFCT_FACTORY_KEY
 #   CF_API_TOKEN — CIVITAS LLC token with Workers R2 Storage:Edit and D1:Edit
+#   REPLICATION_AUTH_TOKEN — must equal the rtfct-replication Worker's (rtfct-website
+#     workers/replication); every sealed record is handed to it for off-account copies
 name = "rtfct-factory"
 main = "src/index.ts"
 compatibility_date = "2024-09-23"
@@ -16,6 +18,8 @@ account_id = "90bd574cbe84d19abaf9823540c2a65f"
 [vars]
 CF_ACCOUNT_ID = "a68c761a76c1510d93e855b68a989f9f"
 BATCH = "200"
+REPLICATION_URL = "https://rtfct-replication.rtfct.workers.dev"
+CORE_DB_ID = "503cab42-40f2-4bdd-b170-663742c5f62e"
 
 [triggers]
 crons = ["* * * * *"]

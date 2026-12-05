@@ -1,4 +1,5 @@
 import { cloudflarePlane } from "./cf";
+import { replicate, type ReplicationConfig } from "./replicate";
 import { BUCKET, HOLD_REF, TENANT, TENANT_DB, copyRecords, lockRules, parsePeriod, type ArtifactRow, type Plane, type Vault } from "./factory";
 
 export interface Env {
@@ -8,6 +9,17 @@ export interface Env {
   CF_API_TOKEN?: string;
   CF_ACCOUNT_ID: string;
   BATCH?: string;
+  /** rtfct-replication Worker; unset = no off-account replication. */
+  REPLICATION_URL?: string;
+  REPLICATION_AUTH_TOKEN?: string;
+  /** rtfct-core D1 (CIVITAS LLC), where failed hand-offs are logged. */
+  CORE_DB_ID?: string;
+}
+
+function replication(env: Env): ReplicationConfig | null {
+  return env.REPLICATION_URL && env.REPLICATION_AUTH_TOKEN && env.CORE_DB_ID
+    ? { url: env.REPLICATION_URL, token: env.REPLICATION_AUTH_TOKEN, coreDbId: env.CORE_DB_ID }
+    : null;
 }
 
 function json(body: unknown, status = 200): Response {
@@ -49,7 +61,12 @@ async function applyLock(env: Env, plane: Plane, v: Pick<Vault, "tenant" | "buck
 }
 
 /** One pass over every registered tenant, oldest cursor first, within the batch budget. */
-export async function run(env: Env, plane: Plane): Promise<{ tenant: string; copied: number; error: string | null }[]> {
+export async function run(
+  env: Env,
+  plane: Plane,
+  defer: (p: Promise<unknown>) => void = () => {},
+): Promise<{ tenant: string; copied: number; error: string | null }[]> {
+  const repl = replication(env);
   let budget = Math.max(Number(env.BATCH ?? "200") || 200, 1);
   const { results: vaults } = await env.STATE.prepare(
     "SELECT tenant, bucket, tenantdb, tenantdbid, retentiondays, cursor, lastsha256, copied FROM vault ORDER BY lastrun ASC",
@@ -62,7 +79,15 @@ export async function run(env: Env, plane: Plane): Promise<{ tenant: string; cop
     )
       .bind(v.tenant, v.cursor, budget)
       .all<ArtifactRow>();
-    const r = rows.length ? await copyRecords(plane, v, rows) : { copied: 0, cursor: v.cursor, lastSha256: v.lastsha256, error: null };
+    const r = rows.length ? await copyRecords(plane, v, rows) : { copied: 0, cursor: v.cursor, lastSha256: v.lastsha256, error: null, sealed: [] };
+    // fire-and-forget: the primary copy is done; replication runs after the cursor moves
+    if (repl && r.sealed.length) {
+      defer(
+        replicate(repl, plane, v.tenant, v.bucket, r.sealed).then((x) => {
+          if (x.failed) console.error("factory replication", v.tenant, `${x.failed} not handed off`);
+        }),
+      );
+    }
     budget -= Math.max(rows.length, 1);
     await env.STATE.prepare("UPDATE vault SET cursor = ?, lastsha256 = ?, copied = copied + ?, lastrun = ?, lasterror = ? WHERE tenant = ?")
       .bind(r.cursor, r.lastSha256, r.copied, now(), r.error, v.tenant)
@@ -169,6 +194,6 @@ export default {
   },
   async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const p = plane(env);
-    if (p) ctx.waitUntil(run(env, p).then((r) => r.filter((x) => x.error).forEach((x) => console.error("factory copy", x.tenant, x.error))));
+    if (p) ctx.waitUntil(run(env, p, (q) => ctx.waitUntil(q)).then((r) => r.filter((x) => x.error).forEach((x) => console.error("factory copy", x.tenant, x.error))));
   },
 };

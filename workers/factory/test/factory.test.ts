@@ -95,7 +95,7 @@ describe("copyRecords", () => {
   it("does not advance when the tenant index fails", async () => {
     const { plane } = fakePlane({ failQuery: true });
     const r = await copyRecords(plane, { ...VAULT, cursor: 7, lastsha256: "x" }, [row(8)]);
-    expect(r).toEqual({ copied: 0, cursor: 7, lastSha256: "x", error: "tenant_db_index_failed" });
+    expect(r).toEqual({ sealed: [], copied: 0, cursor: 7, lastSha256: "x", error: "tenant_db_index_failed" });
   });
 });
 
