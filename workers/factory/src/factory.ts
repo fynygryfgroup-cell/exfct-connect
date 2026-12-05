@@ -101,7 +101,10 @@ export interface Plane {
   dbIdByName(name: string): Promise<string | null>;
 }
 
-export type CopyResult = { copied: number; cursor: number; lastSha256: string | null; error: string | null };
+/** A record now stored in the client's VLT and indexed in its tenant D1. */
+export type Sealed = { row: ArtifactRow; key: string; sha256: string };
+
+export type CopyResult = { copied: number; cursor: number; lastSha256: string | null; error: string | null; sealed: Sealed[] };
 
 /**
  * Copies `rows` (ascending seq, all > vault.cursor) into the VLT, then indexes them.
@@ -135,6 +138,7 @@ export async function copyRecords(plane: Plane, vault: Vault, rows: ArtifactRow[
   const done = stored.slice(0, indexed);
   const last = done.at(-1);
   return {
+    sealed: done.map((d, i) => ({ row: rows[i]!, key: d.r2Key, sha256: d.sha256 })),
     copied: done.length,
     cursor: last ? rows[done.length - 1]!.seq : vault.cursor,
     lastSha256: last ? last.sha256 : vault.lastsha256,
