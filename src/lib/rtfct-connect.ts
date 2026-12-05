@@ -250,7 +250,7 @@ export async function recordFaultLineTrendEvent(input: {
 
 function connectPersistenceBaseUrl(): string {
   const raw = process.env.CONNECT_BASE_URL?.trim();
-  return raw ? raw.replace(/\/$/, "") : "https://connect.rtfct.net";
+  return raw ? raw.replace(/\/$/, "") : "https://connect.exfct.com";
 }
 
 function connectAdminBearerToken(): string {

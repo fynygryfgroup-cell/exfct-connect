@@ -362,7 +362,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
 
 const ACCESS_LINK_DAYS = 14;
 
-const connectBaseUrl = () => process.env.CONNECT_BASE_URL?.trim().replace(/\/+$/, "") || "https://connect.rtfct.net";
+const connectBaseUrl = () => process.env.CONNECT_BASE_URL?.trim().replace(/\/+$/, "") || "https://connect.exfct.com";
 
 /** Emails a one-time link; only its hash is stored, and the key itself is issued when the link is opened. */
 export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vaultBucket: string | null = provisionedInfra(deal.provisionResponse ?? "").bucket): Promise<boolean> {
