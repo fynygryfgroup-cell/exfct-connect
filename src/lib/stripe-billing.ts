@@ -42,7 +42,8 @@ export async function subscriptionCheckout(input: {
     ...(input.clientReferenceId ? { client_reference_id: input.clientReferenceId } : {}),
     line_items: [{ price: price.id, quantity: 1 }],
     automatic_tax: { enabled: automaticTaxOn() },
-    tax_id_collection: { enabled: true },
+    // Business tax ID required wherever Checkout supports one (not US), so cross-border B2B sales reverse-charge.
+    tax_id_collection: { enabled: true, required: "if_supported" },
     billing_address_collection: "required",
     metadata: meta,
     subscription_data: {
