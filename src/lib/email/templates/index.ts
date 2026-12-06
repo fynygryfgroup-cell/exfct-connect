@@ -11,6 +11,7 @@ import { EXPORT_WINDOW, PAYMENT_SETTLED, SUSPENSION_NOTICE, USAGE_THRESHOLD } fr
 import { NUDGE_MILESTONE, NUDGE_RENEWAL, NUDGE_SIGNATURE } from "@/lib/email/templates/nudge";
 import { PAYMENT_CONFIRMATION } from "@/lib/email/templates/payment-confirmation";
 import { PROPOSAL_TRANSMITTAL } from "@/lib/email/templates/proposal-transmittal";
+import { REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY } from "@/lib/email/templates/registry";
 import { field, type EmailTemplate, type Fields } from "@/lib/email/templates/types";
 import { WELCOME_PACKET } from "@/lib/email/templates/welcome-packet";
 
@@ -18,7 +19,7 @@ export type { EmailTemplate, Fields } from "@/lib/email/templates/types";
 
 export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   INQUIRY_ACK, PROPOSAL_TRANSMITTAL, WELCOME_PACKET, NUDGE_SIGNATURE, NUDGE_MILESTONE, NUDGE_RENEWAL, PAYMENT_CONFIRMATION,
-  PAYMENT_SETTLED, SUSPENSION_NOTICE, EXPORT_WINDOW, USAGE_THRESHOLD,
+  PAYMENT_SETTLED, SUSPENSION_NOTICE, EXPORT_WINDOW, USAGE_THRESHOLD, REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY,
 ];
 
 /** Tracking fields every template accepts; missing ones print as "unassigned". */

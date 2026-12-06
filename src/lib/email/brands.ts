@@ -32,6 +32,8 @@ export interface EmailBrandKit {
   portalHost: string;
   connectHost: string;
   sigil: { src: string; width: number; height: number; alt: string };
+  /** Wordmark image for the header band; brands without one show `display` as text. */
+  wordmark?: { src: string; width: number; height: number; alt: string };
   palette: EmailPalette;
   standIn?: string;
 }
@@ -54,6 +56,7 @@ export const EMAIL_BRAND_KITS: Record<EmailBrand, EmailBrandKit> = {
     slug: "regulation-registry", display: "REGULATION REGISTRY", site: "regulation-registry.com", portalHost: "portal.regulation-registry.com", connectHost: "connect.regulation-registry.com",
     // Stand-in sigil: the fyn-cite VERIFY badge until a Registry sigil is supplied.
     sigil: sigil("t00-00-14-brand-center/regulation-registry/fyn-cite-sigil.png", "fyn-cite VERIFY", 148, 20),
+    wordmark: sigil("t00-00-14-brand-center/regulation-registry/registry-wordmark-v02.png", "REGULATION REGISTRY", 180, 47),
     palette: { primary: "#050505", structure: "#1A2730", onStructure: "#E6E6E6", accent: "#8A7020", onAccent: "#FFFFFF", ground: WHITE, ink: "#050505", muted: "#3E4E5A" },
   },
   "civitas-heart": {
