@@ -6,20 +6,23 @@
 import { EMAIL_BRANDS, EMAIL_BRAND_KITS, FONT_STACK, isEmailBrand, type EmailBrand } from "@/lib/email/brands";
 import { renderLayout } from "@/lib/email/layout";
 import { TRACKING_HEADER_NAME, UNASSIGNED, slugify, trackingHeader } from "@/lib/email/tracking";
+import { ACCOUNT_INVITE, ACCOUNT_RESET, ACCOUNT_VERIFY } from "@/lib/email/templates/account";
 import { INQUIRY_ACK } from "@/lib/email/templates/inquiry-ack";
 import { EXPORT_WINDOW, PAYMENT_SETTLED, SUSPENSION_NOTICE, USAGE_THRESHOLD } from "@/lib/email/templates/lifecycle";
 import { NUDGE_MILESTONE, NUDGE_RENEWAL, NUDGE_SIGNATURE } from "@/lib/email/templates/nudge";
 import { PAYMENT_CONFIRMATION } from "@/lib/email/templates/payment-confirmation";
 import { PROPOSAL_TRANSMITTAL } from "@/lib/email/templates/proposal-transmittal";
-import { REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY } from "@/lib/email/templates/registry";
+import { REGISTRY_INVOICE, REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY } from "@/lib/email/templates/registry";
 import { field, type EmailTemplate, type Fields } from "@/lib/email/templates/types";
+import { BRIEFING_FORWARD, SIGNATURE_COMPLETED, SIGNATURE_REQUEST, WIRE_INTAKE } from "@/lib/email/templates/transactional";
 import { WELCOME_PACKET } from "@/lib/email/templates/welcome-packet";
 
 export type { EmailTemplate, Fields } from "@/lib/email/templates/types";
 
 export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   INQUIRY_ACK, PROPOSAL_TRANSMITTAL, WELCOME_PACKET, NUDGE_SIGNATURE, NUDGE_MILESTONE, NUDGE_RENEWAL, PAYMENT_CONFIRMATION,
-  PAYMENT_SETTLED, SUSPENSION_NOTICE, EXPORT_WINDOW, USAGE_THRESHOLD, REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY,
+  PAYMENT_SETTLED, SUSPENSION_NOTICE, EXPORT_WINDOW, USAGE_THRESHOLD, REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY, REGISTRY_INVOICE,
+  ACCOUNT_VERIFY, ACCOUNT_RESET, ACCOUNT_INVITE, SIGNATURE_REQUEST, SIGNATURE_COMPLETED, WIRE_INTAKE, BRIEFING_FORWARD,
 ];
 
 /** Tracking fields every template accepts; missing ones print as "unassigned". */

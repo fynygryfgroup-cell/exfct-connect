@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
+import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import {
-  BRIEFING_FROM,
   briefingPdfUrl,
   isEmail,
   normalizeBriefingRecipients,
@@ -25,39 +25,19 @@ async function sendBriefingEmail(input: {
   message: string | null;
   briefingUrl: string;
 }): Promise<"sent" | "dev_not_configured"> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) return "dev_not_configured";
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      from: BRIEFING_FROM,
-      to: [input.to],
-      subject: "RTFCT Substrate Briefing Dossier",
-      html: `
-        <p>Your colleague, ${input.requesterName}, requested you review this AI compliance infrastructure briefing.</p>
-        ${input.message ? `<p><strong>Message:</strong> ${input.message}</p>` : ""}
-        <p><a href="${input.briefingUrl}">Open the secure Substrate Briefing Dossier</a></p>
-        <p style="color:#64748b;font-size:12px;">Requested by ${input.requesterEmail}. Sent by RTFCT from briefings@rtfct.net.</p>
-      `,
-      text: [
-        `Your colleague, ${input.requesterName}, requested you review this AI compliance infrastructure briefing.`,
-        input.message ? `Message: ${input.message}` : "",
-        `Secure briefing link: ${input.briefingUrl}`,
-        `Requested by ${input.requesterEmail}.`,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-    }),
+  const r = await sendBrandedEmail({
+    event: "briefing_forward",
+    to: input.to,
+    template: "briefing-forward",
+    brand: brandForHost(new URL(input.briefingUrl).host),
+    replyTo: input.requesterEmail,
+    fields: { "requester-name": input.requesterName, "requester-email": input.requesterEmail, "briefing-url": input.briefingUrl, message: input.message ?? "" },
   });
-
-  if (!response.ok) throw new Error(`resend_failed:${response.status}`);
+  if (r === "not_configured") return "dev_not_configured";
+  if (r !== "sent") throw new Error(`mail_${r}`);
   return "sent";
 }
+
 
 export async function POST(request: Request): Promise<Response> {
   let body: ForwardBody;

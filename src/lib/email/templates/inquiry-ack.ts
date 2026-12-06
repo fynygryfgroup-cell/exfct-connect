@@ -9,7 +9,7 @@ export const INQUIRY_ACK: EmailTemplate = {
     field("contact-name", "Recipient first name", true),
     field("company", "Organisation name"),
     field("inquiry-topic", "What they asked about"),
-    field("booking-url", "Discovery-call booking link (https)", true),
+    field("booking-url", "Discovery-call booking link (https); without it the principal replies to arrange the call"),
     field("discovery-brief-url", "Optional link to the discovery brief form"),
   ],
   build: (f, k) => ({
@@ -28,7 +28,7 @@ export const INQUIRY_ACK: EmailTemplate = {
         "Your decision timeline and who signs",
       ] },
       ...(val(f, "discovery-brief-url") ? [{ kind: "button" as const, label: "Complete the brief", href: val(f, "discovery-brief-url") }] : []),
-      { kind: "button", label: "Book the discovery call", href: val(f, "booking-url") },
+      ...(val(f, "booking-url") ? [{ kind: "button" as const, label: "Book the discovery call", href: val(f, "booking-url") }] : []),
     ],
   }),
 };

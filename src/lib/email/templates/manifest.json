@@ -123,8 +123,8 @@
         },
         {
           "name": "booking-url",
-          "required": true,
-          "description": "Discovery-call booking link (https)"
+          "required": false,
+          "description": "Discovery-call booking link (https); without it the principal replies to arrange the call"
         },
         {
           "name": "discovery-brief-url",
@@ -736,6 +736,265 @@
           "name": "activate-link",
           "required": true,
           "description": "One-time trial activation link (https)"
+        }
+      ]
+    },
+    {
+      "id": "registry-invoice",
+      "title": "Regulation Registry: invoice issued",
+      "description": "Enterprise fee or overage invoice, with the Mercury pay link (ACH debit or bank transfer).",
+      "trigger": "Connect Registry billing run, invoice created in Mercury (invoice_issued)",
+      "fields": [
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "invoice-id",
+          "required": true,
+          "description": "Mercury invoice number"
+        },
+        {
+          "name": "amount",
+          "required": true,
+          "description": "Formatted amount due"
+        },
+        {
+          "name": "due-date",
+          "required": true,
+          "description": "Due date"
+        },
+        {
+          "name": "description",
+          "required": false,
+          "description": "What the invoice covers"
+        },
+        {
+          "name": "pay-url",
+          "required": false,
+          "description": "Mercury pay page (https)"
+        },
+        {
+          "name": "order-id",
+          "required": false,
+          "description": "Registry order id"
+        }
+      ]
+    },
+    {
+      "id": "account-verify",
+      "title": "Account: confirm email",
+      "description": "Confirms the email address on a new portal or Connect account.",
+      "trigger": "Portal and Connect account sign-up (verify_email)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Organisation the account belongs to"
+        },
+        {
+          "name": "link",
+          "required": true,
+          "description": "One-time link (https)"
+        },
+        {
+          "name": "expires-at",
+          "required": false,
+          "description": "When the link expires"
+        }
+      ]
+    },
+    {
+      "id": "account-reset",
+      "title": "Account: reset password",
+      "description": "Password reset link; using it signs out every device.",
+      "trigger": "Portal and Connect password reset (reset_password)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Organisation the account belongs to"
+        },
+        {
+          "name": "link",
+          "required": true,
+          "description": "One-time link (https)"
+        },
+        {
+          "name": "expires-at",
+          "required": false,
+          "description": "When the link expires"
+        }
+      ]
+    },
+    {
+      "id": "account-invite",
+      "title": "Account: invitation",
+      "description": "Invitation to join an organisation's account; the link sets the password.",
+      "trigger": "Portal and Connect member invitation (invite)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Organisation the account belongs to"
+        },
+        {
+          "name": "link",
+          "required": true,
+          "description": "One-time link (https)"
+        },
+        {
+          "name": "expires-at",
+          "required": false,
+          "description": "When the link expires"
+        }
+      ]
+    },
+    {
+      "id": "signature-request",
+      "title": "Signature request",
+      "description": "Asks a signatory to review and sign an agreement through a secure link.",
+      "trigger": "Connect signature route (MSA review); n8n CIVITAS-ENGAGEMENT for DocuSeal submissions",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": false,
+          "description": "Signatory name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "agreement",
+          "required": true,
+          "description": "Agreement title, e.g. Master Services Agreement"
+        },
+        {
+          "name": "sign-url",
+          "required": true,
+          "description": "Secure signing link (https)"
+        },
+        {
+          "name": "requester-name",
+          "required": false,
+          "description": "Who asked for the signature"
+        },
+        {
+          "name": "requester-email",
+          "required": false,
+          "description": "Requester email"
+        },
+        {
+          "name": "tier-name",
+          "required": false,
+          "description": "Plan or schedule"
+        },
+        {
+          "name": "message",
+          "required": false,
+          "description": "Note from the requester"
+        }
+      ]
+    },
+    {
+      "id": "signature-completed",
+      "title": "Agreement signed",
+      "description": "Confirms every party has signed and links the executed copy.",
+      "trigger": "n8n CIVITAS-ENGAGEMENT on DocuSeal submission.completed",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": false,
+          "description": "Signatory name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "agreement",
+          "required": true,
+          "description": "Agreement title"
+        },
+        {
+          "name": "documents-url",
+          "required": false,
+          "description": "Executed copy (https)"
+        },
+        {
+          "name": "reference",
+          "required": false,
+          "description": "Engagement or deal id"
+        }
+      ]
+    },
+    {
+      "id": "wire-intake",
+      "title": "Provisioning request received",
+      "description": "Confirms a wire-funded provisioning request; treasury follows with the invoice.",
+      "trigger": "Connect wire provisioning request",
+      "fields": [
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "request-id",
+          "required": true,
+          "description": "Provisioning request id"
+        },
+        {
+          "name": "tier-name",
+          "required": false,
+          "description": "Plan"
+        }
+      ]
+    },
+    {
+      "id": "briefing-forward",
+      "title": "Briefing shared by a colleague",
+      "description": "A colleague shared the briefing dossier.",
+      "trigger": "Connect briefing forward",
+      "fields": [
+        {
+          "name": "requester-name",
+          "required": true,
+          "description": "Colleague who shared it"
+        },
+        {
+          "name": "requester-email",
+          "required": false,
+          "description": "Colleague email"
+        },
+        {
+          "name": "briefing-url",
+          "required": true,
+          "description": "Briefing link (https)"
+        },
+        {
+          "name": "message",
+          "required": false,
+          "description": "Their note"
         }
       ]
     }
