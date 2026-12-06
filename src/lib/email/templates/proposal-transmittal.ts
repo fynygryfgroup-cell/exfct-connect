@@ -28,6 +28,7 @@ export const PROPOSAL_TRANSMITTAL: EmailTemplate = {
         ["Term", val(f, "term-summary", "As stated on the Order Form")],
         ["Valid until", val(f, "valid-until")],
       ] },
+      { kind: "figure", figure: "14", label: "Days valid", text: `This quote is valid until ${val(f, "valid-until")}. Unsigned after that date, it lapses and a new one is issued.` },
       { kind: "h", text: "Terms summary" },
       { kind: "list", items: [
         "Governed by the CIVITAS GROUP LLC Master Services Agreement Version 2.6 and the schedules the plan attaches",

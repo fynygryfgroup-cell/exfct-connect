@@ -78,3 +78,32 @@ export const REGISTRY_TRIAL_VERIFY: EmailTemplate = {
     ],
   }),
 };
+
+/** Mercury invoice issued: Connect sends this instead of Mercury's own email; the button opens Mercury's pay page. */
+export const REGISTRY_INVOICE: EmailTemplate = {
+  id: "registry-invoice",
+  title: "Regulation Registry: invoice issued",
+  description: "Enterprise fee or overage invoice, with the Mercury pay link (ACH debit or bank transfer).",
+  trigger: "Connect Registry billing run, invoice created in Mercury (invoice_issued)",
+  fields: [
+    field("company", "Client legal name", true),
+    field("invoice-id", "Mercury invoice number", true),
+    field("amount", "Formatted amount due", true),
+    field("due-date", "Due date", true),
+    field("description", "What the invoice covers"),
+    field("pay-url", "Mercury pay page (https)"),
+    field("order-id", "Registry order id"),
+  ],
+  build: (f) => ({
+    subject: `Regulation Registry invoice ${val(f, "invoice-id")}`,
+    preheader: `${val(f, "amount")} due ${val(f, "due-date")}.`,
+    title: "Invoice issued",
+    blocks: [
+      { kind: "p", text: `Invoice ${val(f, "invoice-id")} for ${val(f, "company")} is issued.` },
+      { kind: "rows", rows: [["Invoice", val(f, "invoice-id")], ...(val(f, "description") ? [["For", val(f, "description")] as [string, string]] : []), ["Amount", val(f, "amount")], ["Due", val(f, "due-date")], ...(val(f, "order-id") ? [["Order", val(f, "order-id")] as [string, string]] : [])] },
+      ...(val(f, "pay-url") ? [{ kind: "button" as const, label: "View and pay the invoice", href: val(f, "pay-url") }] : []),
+      { kind: "note", text: "Pay by ACH debit or bank transfer. Payment is processed by Mercury for FYNYGRYF GROUP LLC, billing agent for CIVITAS GROUP LLC." },
+      { kind: "p", text: SUPPORT },
+    ],
+  }),
+};

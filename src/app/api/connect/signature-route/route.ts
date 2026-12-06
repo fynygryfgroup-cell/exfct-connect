@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import { isEmail } from "@/lib/briefing";
 import { getWebClientBaseUrl, recordConnectEvent, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect";
 import { getRtfctConnectTier, parseAdmin, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
@@ -12,15 +13,6 @@ type SignatureRouteBody = {
   message?: unknown;
 };
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 async function sendSignatureRouteEmail(input: {
   to: string;
   requesterName: string;
@@ -30,47 +22,27 @@ async function sendSignatureRouteEmail(input: {
   message: string | null;
   executionUrl: string;
 }): Promise<"sent" | "dev_not_configured"> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) return "dev_not_configured";
-
-  const messageHtml = input.message
-    ? `<blockquote style="border-left:3px solid #e6ce7e;margin:16px 0;padding:12px 16px;color:#0f1f2a;background:#f5f5f0;">${escapeHtml(input.message)}</blockquote>`
-    : "";
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
+  const r = await sendBrandedEmail({
+    event: "signature_request",
+    to: input.to,
+    template: "signature-request",
+    brand: brandForHost(new URL(input.executionUrl).host),
+    replyTo: input.requesterEmail,
+    fields: {
+      company: input.company,
+      agreement: "Master Services Agreement",
+      "sign-url": input.executionUrl,
+      "requester-name": input.requesterName,
+      "requester-email": input.requesterEmail,
+      "tier-name": input.tierName,
+      message: input.message ?? "",
     },
-    body: JSON.stringify({
-      from: "RTFCT Legal <briefings@rtfct.net>",
-      to: [input.to],
-      subject: `RTFCT Connect MSA review requested by ${input.company}`,
-      html: `
-        <p>${escapeHtml(input.requesterName)} requested your legal review and execution of the RTFCT Connect MSA.</p>
-        ${messageHtml}
-        <p><strong>Company:</strong> ${escapeHtml(input.company)}</p>
-        <p><strong>Tier:</strong> ${escapeHtml(input.tierName)}</p>
-        <p><a href="${input.executionUrl}">Open secure MSA execution link</a></p>
-        <p style="color:#64748b;font-size:12px;">Requested by ${escapeHtml(input.requesterEmail)}. CIVITAS GROUP LLC is the contracting service entity.</p>
-      `,
-      text: [
-        `${input.requesterName} requested your legal review and execution of the RTFCT Connect MSA.`,
-        input.message ? `Message from requester:\n"${input.message}"` : "",
-        `Company: ${input.company}`,
-        `Tier: ${input.tierName}`,
-        `Secure MSA execution link: ${input.executionUrl}`,
-        `Requested by ${input.requesterEmail}.`,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-    }),
   });
-
-  if (!response.ok) throw new Error(`resend_failed:${response.status}`);
+  if (r === "not_configured") return "dev_not_configured";
+  if (r !== "sent") throw new Error(`mail_${r}`);
   return "sent";
 }
+
 
 export async function POST(request: Request): Promise<Response> {
   let body: SignatureRouteBody;

@@ -149,7 +149,10 @@ function lineItem(i: Invoice): { name: string; unitPrice: number; quantity: numb
       };
 }
 
-type MercuryInvoice = { id: string; status?: string; invoiceNumber?: string };
+type MercuryInvoice = { id: string; status?: string; invoiceNumber?: string; slug?: string };
+
+/** Mercury's public pay page for an invoice slug. */
+export const mercuryPayUrl = (slug: string | undefined): string => (slug && /^[a-z0-9]+$/i.test(slug) ? `https://app.mercury.com/pay/${slug}` : "");
 
 async function findByNumber(number: string): Promise<MercuryInvoice | null> {
   const r = await mercury<{ invoices?: MercuryInvoice[] }>("GET", "/ar/invoices?limit=1000&order=desc");
@@ -179,7 +182,8 @@ async function sendInvoice(i: Invoice, order: RegistryOrder, billing: Billing): 
     creditCardEnabled: false,
     achDebitEnabled: true,
     useRealAccountNumber: false,
-    sendEmailOption: "SendNow",
+    // Connect sends the branded Registry invoice email instead of Mercury's own.
+    sendEmailOption: "DontSend",
     payerMemo: `Regulation Registry order ${order.id}. Pay by ACH debit or bank transfer.`,
     internalNote: `Connect ${order.id} ${i.kind} ${i.seq}`,
   });
@@ -192,6 +196,17 @@ async function sendInvoice(i: Invoice, order: RegistryOrder, billing: Billing): 
   await prisma.$executeRaw`UPDATE registry_invoices SET status = 'sent', mercury_invoice_id = ${created.body.id} WHERE invoice_number = ${i.number} AND status = 'pending'`;
   i.status = "sent";
   i.mercuryId = created.body.id;
+  const line = lineItem(i);
+  const { html, text, subject } = renderEmail("registry-invoice", "regulation-registry", {
+    company: order.company,
+    "invoice-id": i.number,
+    amount: `USD ${((line.unitPrice * line.quantity)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    "due-date": i.dueDate,
+    description: line.name,
+    "pay-url": mercuryPayUrl(created.body.slug),
+    "order-id": order.id,
+  });
+  await billingMail("invoice_issued", order.email, subject, text, html);
   return { ok: true };
 }
 
@@ -259,7 +274,7 @@ const nextMonth = (month: string): string => {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
 };
 
-async function billingMail(event: "overdue_notice" | "key_ready", to: string, subject: string, text: string, html: string): Promise<boolean> {
+async function billingMail(event: "overdue_notice" | "key_ready" | "invoice_issued", to: string, subject: string, text: string, html: string): Promise<boolean> {
   const url = process.env.REGISTRY_BILLING_MAIL_URL?.trim();
   const token = process.env.REGISTRY_BILLING_MAIL_TOKEN?.trim();
   if (!url || !token) return false;

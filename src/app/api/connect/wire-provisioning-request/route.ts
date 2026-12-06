@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import { isEmail } from "@/lib/briefing";
 import {
   getRtfctConnectTier,
@@ -17,68 +18,25 @@ type Body = {
   msaCheckoutId?: unknown;
 };
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 async function sendWireIntakeConfirmation(input: {
   to: string;
   requestId: string;
   entityName: string;
   tierName: string;
+  host: string | null;
 }): Promise<"sent" | "dev_not_configured"> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) return "dev_not_configured";
-
-  const subject = `CIVITAS GROUP LLC — Provisioning request ${input.requestId.slice(0, 8)}… (awaiting treasury)`;
-  const text = [
-    "Provisioning request received. Treasury will follow with formal invoice and wire instructions.",
-    "",
-    `Request ID: ${input.requestId}`,
-    `Entity: ${input.entityName}`,
-    `Tier: ${input.tierName}`,
-    "",
-    "This message confirms intake only. Do not remit funds until you receive CIVITAS GROUP LLC wire instructions on company letterhead.",
-  ].join("\n");
-
-  const html = `
-    <p style="font-family:IBM Plex Mono,monospace;font-size:12px;color:#0f1f2a;">
-      Provisioning request received. Treasury clearance pending.
-    </p>
-    <p style="font-family:IBM Plex Mono,monospace;font-size:11px;">
-      Request ID: <code>${escapeHtml(input.requestId)}</code><br/>
-      Entity: ${escapeHtml(input.entityName)}<br/>
-      Tier: ${escapeHtml(input.tierName)}
-    </p>
-    <p style="font-family:IBM Plex Mono,monospace;font-size:11px;color:#355663;">
-      Wire instructions and invoice are issued separately by CIVITAS GROUP LLC treasury. Do not transfer funds until you receive those documents.
-    </p>
-    <p style="font-size:10px;color:#64748b;">${RTFCT_CONNECT_ENTITY}</p>
-  `;
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      from: "RTFCT Connect Treasury <briefings@rtfct.net>",
-      to: [input.to],
-      subject,
-      html,
-      text,
-    }),
+  const r = await sendBrandedEmail({
+    event: "wire_intake",
+    to: input.to,
+    template: "wire-intake",
+    brand: brandForHost(input.host),
+    fields: { company: input.entityName, "request-id": input.requestId, "tier-name": input.tierName },
   });
-
-  if (!response.ok) throw new Error(`resend_failed:${response.status}`);
+  if (r === "not_configured") return "dev_not_configured";
+  if (r !== "sent") throw new Error(`mail_${r}`);
   return "sent";
 }
+
 
 export async function POST(request: Request): Promise<Response> {
   let body: Body;
@@ -141,6 +99,7 @@ export async function POST(request: Request): Promise<Response> {
       requestId: record.id,
       entityName,
       tierName: tier.name,
+      host: new URL(request.url).host,
     });
   } catch (error) {
     console.error("wire_intake_confirmation_email_failed", error);

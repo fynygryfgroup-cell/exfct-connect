@@ -23,6 +23,10 @@ export interface EmailPalette {
   ground: string;
   ink: string;
   muted: string;
+  /** Approved print baselines (brand-center CollateralPalette.layout): graphic = EXFCT, editorial = CIVITAS. */
+  layout?: "graphic" | "editorial";
+  /** Body ground under a layout family. */
+  page?: string;
 }
 
 export interface EmailBrandKit {
@@ -39,7 +43,7 @@ export interface EmailBrandKit {
 }
 
 const WHITE = "#FFFFFF";
-const BUILT_HORIZON: EmailPalette = { primary: "#2E3D57", structure: "#2E3D57", onStructure: "#F2EFE6", accent: "#B87333", onAccent: "#FFFFFF", ground: WHITE, ink: "#1C2533", muted: "#6B6560" };
+const BUILT_HORIZON: EmailPalette = { primary: "#2E3D57", structure: "#2E3D57", onStructure: "#F2EFE6", accent: "#B87333", onAccent: "#FFFFFF", ground: WHITE, ink: "#1C2533", muted: "#6B6560", layout: "editorial", page: "#F2EFE6" };
 const sigil = (key: string, alt: string, width = 48, height = 48) => ({ src: `${BRAND_ASSETS}/${key}`, width, height, alt });
 
 export const EMAIL_BRAND_KITS: Record<EmailBrand, EmailBrandKit> = {
@@ -50,7 +54,7 @@ export const EMAIL_BRAND_KITS: Record<EmailBrand, EmailBrandKit> = {
   rtfct: {
     slug: "rtfct", display: "EXFCT", site: "exfct.com", portalHost: "portal.exfct.com", connectHost: "connect.exfct.com",
     sigil: sigil("new-sigil/rtfct-sigil-sm.png", "EXFCT"),
-    palette: { primary: "#050505", structure: "#050505", onStructure: "#F0F0F0", accent: "#C9A227", onAccent: "#050505", ground: WHITE, ink: "#090909", muted: "#6B6560" },
+    palette: { primary: "#050505", structure: "#050505", onStructure: "#F0F0F0", accent: "#C9A227", onAccent: "#050505", ground: WHITE, ink: "#090909", muted: "#6B6560", layout: "graphic", page: "#F0F0F0" },
   },
   "regulation-registry": {
     slug: "regulation-registry", display: "REGULATION REGISTRY", site: "regulation-registry.com", portalHost: "portal.regulation-registry.com", connectHost: "connect.regulation-registry.com",

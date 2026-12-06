@@ -1,9 +1,9 @@
+import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
+import { ACCOUNT_TEMPLATE } from "@/lib/email/templates/account";
+
 export type AccountMailKind = "verify_email" | "reset_password" | "invite";
 
-/**
- * Connect writes the message; the n8n workflow behind RTFCT_ACCOUNT_WEBHOOK_URL only
- * relays it through Stalwart. Links carry one-time tokens, so nothing here is logged.
- */
+/** Branded account mail for the brand of the link's host, relayed by n8n through Stalwart. Links carry one-time tokens, so nothing here is logged. */
 export async function sendAccountMail(input: {
   kind: AccountMailKind;
   to: string;
@@ -12,23 +12,20 @@ export async function sendAccountMail(input: {
   link: string;
   expiresAt: string;
 }): Promise<boolean> {
-  const url = process.env.RTFCT_ACCOUNT_WEBHOOK_URL?.trim();
-  if (!url) return false;
-  const secret = process.env.RTFCT_ACCESS_WEBHOOK_SECRET?.trim() || process.env.BEARER_TOKEN?.trim();
-  const headers: Record<string, string> = { "content-type": "application/json" };
-  if (secret) headers.authorization = `Bearer ${secret}`;
-  const { subject, text } = compose(input);
+  let host = "";
   try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ event: input.kind, to: input.to, subject, text }),
-    });
-    await res.body?.cancel();
-    return res.ok;
+    host = new URL(input.link).host;
   } catch {
     return false;
   }
+  const r = await sendBrandedEmail({
+    event: input.kind,
+    to: input.to,
+    template: ACCOUNT_TEMPLATE[input.kind],
+    brand: brandForHost(host),
+    fields: { "contact-name": input.name, company: input.company, link: input.link, "expires-at": new Date(input.expiresAt).toUTCString() },
+  });
+  return r === "sent";
 }
 
 export function compose(input: { kind: AccountMailKind; name: string; company: string; link: string; expiresAt: string }): {

@@ -39,6 +39,17 @@ function servicePeriod(inv: Stripe.Invoice): string {
   return `${day(start * 1000)} to ${day(end * 1000)}`;
 }
 
+/** invoice.finalized on a send_invoice invoice: the branded invoice email replaces Stripe's own. */
+export function mailInvoiceIssued(inv: Stripe.Invoice): Promise<string> {
+  if (inv.collection_method !== "send_invoice") return Promise.resolve("not_send_invoice");
+  return send("invoice_created", "payment-confirmation", invoiceDealId(inv), {
+    status: "invoice-issued",
+    "invoice-id": inv.number ?? inv.id ?? "",
+    amount: money(inv.amount_due, inv.currency),
+    "invoice-url": https(inv.hosted_invoice_url),
+  });
+}
+
 /** invoice.paid: receipt (payment-settled). */
 export function mailPaymentSettled(inv: Stripe.Invoice): Promise<string> {
   const paidAt = inv.status_transitions?.paid_at;
