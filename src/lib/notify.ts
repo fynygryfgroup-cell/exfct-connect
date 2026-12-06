@@ -60,6 +60,7 @@ function amountUsd(amountCents: number): string {
   });
 }
 
+/** Records the invoice for n8n and CRM; the customer email is sent on Stripe invoice.finalized (mailInvoiceIssued) so it carries the payment link. */
 export async function notifyInvoiceCreated(input: InvoiceNotificationInput): Promise<void> {
   const baseEvent = {
     dealId: input.dealId,
@@ -92,15 +93,6 @@ export async function notifyInvoiceCreated(input: InvoiceNotificationInput): Pro
     amount_cents: input.amountCents,
     contact_email: input.contactEmail,
     at,
-    email: invoiceEmail({
-      dealId: input.dealId,
-      company: input.company,
-      contactName: input.contactName,
-      planName: input.planName,
-      planCode: input.planCode,
-      amount: `USD ${amountUsd(input.amountCents)}`,
-      brand: input.brand,
-    }),
   };
 
   try {
@@ -206,7 +198,7 @@ export async function notifyAccessReady(input: AccessNotificationInput): Promise
   return ok;
 }
 
-export type LifecycleEvent = "payment_settled" | "invoice_overdue" | "subscription_ended" | "usage_threshold";
+export type LifecycleEvent = "invoice_created" | "payment_settled" | "invoice_overdue" | "subscription_ended" | "usage_threshold";
 
 export type LifecycleNotificationInput = {
   event: LifecycleEvent;

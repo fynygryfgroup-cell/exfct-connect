@@ -72,7 +72,7 @@ describe("email templates", () => {
     expect(committed.templates.find((t: { id: string }) => t.id === "nudge-renewal").sequence.map((s: { day: number }) => s.day)).toEqual([0, 3, 7]);
   });
 
-  it("access_ready and invoice_created webhooks carry the rendered email", async () => {
+  it("access_ready carries the rendered email; invoice_created leaves the email to invoice.finalized", async () => {
     const bodies: Record<string, unknown>[] = [];
     vi.stubGlobal("fetch", vi.fn(async (_u: string, init: { body: string }) => {
       bodies.push(JSON.parse(init.body));
@@ -96,9 +96,10 @@ describe("email templates", () => {
     expect(access.email.tracking).toContain("VLT tenant-t1-vault/08-VLT");
     expect(access.email.text).toContain("https://connect.rtfct.net/access#t=abc");
     expect(access.email.tracking).toContain("CRM d1");
-    expect(invoice.email.template).toBe("payment-confirmation");
-    expect(invoice.email.text).toContain("USD 4,000.00");
-    expect(invoice.email.text).toContain("Pay the Stripe invoice by card or ACH");
+    expect((invoice as { email?: unknown }).email).toBeUndefined();
+    const issued = renderEmail("payment-confirmation", "rtfct", { "contact-name": "Ada", company: "Acme", status: "invoice-issued", reference: "d1", amount: "USD 4,000.00", "invoice-url": "https://invoice.stripe.com/i/x" });
+    expect(issued.html).toContain("https://invoice.stripe.com/i/x");
+    expect(issued.text).toContain("USD 4,000.00");
   });
 });
 
