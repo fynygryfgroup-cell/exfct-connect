@@ -101,3 +101,34 @@ describe("email templates", () => {
     expect(invoice.email.text).toContain("Pay the Stripe invoice by card or ACH");
   });
 });
+
+describe("registry templates", () => {
+  const link = "https://connect.regulation-registry.com/registry/welcome?order=rr-00000000-0000-0000-0000-000000000000#k=" + "a".repeat(64);
+  it("key-ready carries the one-time link, portal signup and Anthony's wordmark", () => {
+    const m = renderEmail("registry-key-ready", "regulation-registry", {
+      company: "Acme LLC", "invoice-id": "RR-00000000-0000-F001", "key-link": link, email: "a@acme.com", "portal-url": "https://portal.regulation-registry.com",
+    });
+    expect(m.subject).toBe("Your Regulation Registry Enterprise key is ready");
+    expect(m.html).toContain(link.replace("#", "#"));
+    expect(m.html).toContain("https://portal.regulation-registry.com/account/signup");
+    expect(m.html).toContain("registry-wordmark-v02.png");
+  });
+  it("overdue keeps the MSA 5.5 dates and billing-agent line", () => {
+    const m = renderEmail("registry-overdue", "regulation-registry", {
+      "invoice-id": "RR-1-F002", amount: "$2,500.00", "due-date": "2027-01-01", "days-overdue": "5", "order-id": "rr-1", "read-only-on": "2027-01-16", "revoke-on": "2027-01-31",
+    });
+    expect(m.subject).toBe("Regulation Registry invoice RR-1-F002 is overdue");
+    expect(m.text).toContain("section 5.5");
+    expect(m.text).toContain("2027-01-31");
+    expect(m.text).toContain("FYNYGRYF GROUP LLC, billing agent for CIVITAS GROUP LLC");
+  });
+  it("trial-verify carries the activation link", () => {
+    const t = "https://regulation-registry.com/trial/?t=rrv-" + "b".repeat(48);
+    const m = renderEmail("registry-trial-verify", "regulation-registry", { "activate-link": t });
+    expect(m.subject).toBe("ACTIVATE YOUR REGULATION REGISTRY TRIAL");
+    expect(m.html).toContain(t);
+  });
+  it("brands without a wordmark keep the text header", () => {
+    expect(EMAIL_BRAND_KITS.rtfct.wordmark).toBeUndefined();
+  });
+});

@@ -6,6 +6,7 @@
  * invoice series and no invoice-paid event, so n8n calls runRegistryBilling on a schedule
  * and the Mercury transaction webhook triggers an extra sync.
  */
+import { renderEmail } from "@/lib/email/templates";
 import { prisma } from "@/lib/prisma";
 import { mercury } from "@/lib/mercury";
 import { claimLinkToken, connectUrl, getRegistryOrder, PORTAL_URL, registryApi, textOf, type RegistryOrder } from "@/lib/registry-orders";
@@ -258,7 +259,7 @@ const nextMonth = (month: string): string => {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
 };
 
-async function billingMail(event: "overdue_notice" | "key_ready", to: string, subject: string, text: string): Promise<boolean> {
+async function billingMail(event: "overdue_notice" | "key_ready", to: string, subject: string, text: string, html: string): Promise<boolean> {
   const url = process.env.REGISTRY_BILLING_MAIL_URL?.trim();
   const token = process.env.REGISTRY_BILLING_MAIL_TOKEN?.trim();
   if (!url || !token) return false;
@@ -266,7 +267,7 @@ async function billingMail(event: "overdue_notice" | "key_ready", to: string, su
     const res = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ event, to, subject, text }),
+      body: JSON.stringify({ event, to, subject, text, html }),
     });
     await res.body?.cancel();
     return res.ok;
@@ -294,19 +295,28 @@ async function sendKeyReady(order: RegistryOrder): Promise<boolean> {
   const token = await claimLinkToken(order.id);
   if (!token) return false;
   const link = `${connectUrl()}/registry/welcome?order=${order.id}#k=${token}`;
-  return billingMail("key_ready", order.email, "Your Regulation Registry Enterprise key is ready", keyReadyText(order, link));
+  const { html } = renderEmail("registry-key-ready", "regulation-registry", {
+    company: order.company, "invoice-id": invoiceNumber(order.id, "F001"), "key-link": link, email: order.email, "portal-url": PORTAL_URL,
+  });
+  return billingMail("key_ready", order.email, "Your Regulation Registry Enterprise key is ready", keyReadyText(order, link), html);
 }
 
 async function sendOverdueNotice(order: RegistryOrder, i: Invoice, overdue: number): Promise<boolean> {
+  const readOnlyOn = addDays(isoDay(), DUNNING.readOnlyAfterNoticeDays);
+  const revokeOn = addDays(i.dueDate, DUNNING.revokeAfterDays + 1);
   const text = `Invoice ${i.number} for ${dollars(i.amountCents)} was due on ${i.dueDate} and is ${overdue} days overdue.
 
-Under section 5.5 of the Regulation Registry Master Services Agreement, the API keys on order ${order.id} may be set to read-only on ${addDays(isoDay(), DUNNING.readOnlyAfterNoticeDays)} and revoked on ${addDays(i.dueDate, DUNNING.revokeAfterDays + 1)} if it stays unpaid. Access is restored when the overdue amount is paid.
+Under section 5.5 of the Regulation Registry Master Services Agreement, the API keys on order ${order.id} may be set to read-only on ${readOnlyOn} and revoked on ${revokeOn} if it stays unpaid. Access is restored when the overdue amount is paid.
 
 The invoice was emailed by Mercury on behalf of FYNYGRYF GROUP LLC, billing agent for CIVITAS GROUP LLC. If you have already paid, please disregard this notice.
 
 Questions: support@regulation-registry.com
 `;
-  return billingMail("overdue_notice", order.email, `Regulation Registry invoice ${i.number} is overdue`, text);
+  const { html } = renderEmail("registry-overdue", "regulation-registry", {
+    "invoice-id": i.number, amount: dollars(i.amountCents), "due-date": i.dueDate, "days-overdue": String(overdue),
+    "order-id": order.id, "read-only-on": readOnlyOn, "revoke-on": revokeOn,
+  });
+  return billingMail("overdue_notice", order.email, `Regulation Registry invoice ${i.number} is overdue`, text, html);
 }
 
 async function setKeyStatus(orderId: string, status: KeyStatus, note: string): Promise<boolean> {

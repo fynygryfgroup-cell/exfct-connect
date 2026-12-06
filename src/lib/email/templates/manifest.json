@@ -649,6 +649,95 @@
           "description": "Usage page in the client portal (https)"
         }
       ]
+    },
+    {
+      "id": "registry-key-ready",
+      "title": "Regulation Registry: Enterprise key ready",
+      "description": "One-time link to open the Enterprise API key, plus Portal sign-in steps.",
+      "trigger": "Connect Registry billing run, first Enterprise invoice paid (key_ready)",
+      "fields": [
+        {
+          "name": "company",
+          "required": true,
+          "description": "Client legal name"
+        },
+        {
+          "name": "invoice-id",
+          "required": true,
+          "description": "Paid Mercury invoice number"
+        },
+        {
+          "name": "key-link",
+          "required": true,
+          "description": "One-time Connect link that opens the key (https)"
+        },
+        {
+          "name": "email",
+          "required": true,
+          "description": "Signer email, used to sign in to the Portal"
+        },
+        {
+          "name": "portal-url",
+          "required": true,
+          "description": "Client portal base URL"
+        }
+      ]
+    },
+    {
+      "id": "registry-overdue",
+      "title": "Regulation Registry: invoice overdue",
+      "description": "Dunning notice under MSA section 5.5: read-only and revocation dates if the invoice stays unpaid.",
+      "trigger": "Connect Registry billing run, invoice past due (overdue_notice)",
+      "fields": [
+        {
+          "name": "invoice-id",
+          "required": true,
+          "description": "Mercury invoice number"
+        },
+        {
+          "name": "amount",
+          "required": true,
+          "description": "Formatted amount due"
+        },
+        {
+          "name": "due-date",
+          "required": true,
+          "description": "Invoice due date"
+        },
+        {
+          "name": "days-overdue",
+          "required": true,
+          "description": "Days past due"
+        },
+        {
+          "name": "order-id",
+          "required": true,
+          "description": "Registry order id"
+        },
+        {
+          "name": "read-only-on",
+          "required": true,
+          "description": "Date keys may be set to read-only"
+        },
+        {
+          "name": "revoke-on",
+          "required": true,
+          "description": "Date keys may be revoked"
+        }
+      ]
+    },
+    {
+      "id": "registry-trial-verify",
+      "title": "Regulation Registry: activate trial",
+      "description": "Email verification for the 30-day trial; opening the link issues the Business key.",
+      "trigger": "n8n REGISTRY-TRIAL-MAIL, from the regulation-registry.com trial form",
+      "fields": [
+        {
+          "name": "activate-link",
+          "required": true,
+          "description": "One-time trial activation link (https)"
+        }
+      ]
     }
   ]
 }

@@ -93,7 +93,7 @@ export function renderLayout(k: EmailBrandKit, content: EmailContent, tracking: 
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#FFFFFF;border:1px solid ${c.structure};">
 <tr><td style="padding:10px 32px 0 32px;"><p style="${small}font-size:9px;letter-spacing:0.5px;">${escapeHtml(tracking)}</p></td></tr>
 <tr><td style="background:${c.primary};padding:18px 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td style="font-family:${FONT_STACK};font-weight:200;font-size:18px;letter-spacing:5px;text-transform:uppercase;color:${c.onStructure};">${escapeHtml(k.display)}</td>
+${k.wordmark ? `<td><img src="${escapeHtml(k.wordmark.src)}" width="${k.wordmark.width}" height="${k.wordmark.height}" alt="${escapeHtml(k.wordmark.alt)}" style="display:block;border:0;"></td>` : `<td style="font-family:${FONT_STACK};font-weight:200;font-size:18px;letter-spacing:5px;text-transform:uppercase;color:${c.onStructure};">${escapeHtml(k.display)}</td>`}
 <td align="right"><img src="${escapeHtml(k.sigil.src)}" width="${k.sigil.width}" height="${k.sigil.height}" alt="${escapeHtml(k.sigil.alt)}" style="display:block;border:0;"></td>
 </tr></table></td></tr>
 <tr><td style="padding:28px 32px 8px 32px;">
