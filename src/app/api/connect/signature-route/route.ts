@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import { isEmail } from "@/lib/briefing";
 import { getWebClientBaseUrl, recordConnectEvent, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect";
-import { getRtfctConnectTier, parseAdmin, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
+import { getRtfctConnectTier, tierIdToUrlParam } from "@/lib/rtfct-connect-tiers";
+import { verifiedSender } from "@/lib/accounts/session";
 
 export const runtime = "edge";
 
 type SignatureRouteBody = {
   tierId?: unknown;
-  admin?: unknown;
   signatoryEmail?: unknown;
   message?: unknown;
 };
@@ -45,6 +45,9 @@ async function sendSignatureRouteEmail(input: {
 
 
 export async function POST(request: Request): Promise<Response> {
+  const admin = await verifiedSender(request);
+  if (!admin) return NextResponse.json({ error: "sign_in_required" }, { status: 401 });
+
   let body: SignatureRouteBody;
   try {
     body = (await request.json()) as SignatureRouteBody;
@@ -53,8 +56,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const tier = getRtfctConnectTier(body.tierId);
-  const admin = parseAdmin(body.admin);
-  if (!tier || !admin || !isEmail(body.signatoryEmail)) {
+  if (!tier || !isEmail(body.signatoryEmail)) {
     return NextResponse.json({ error: "validation_failed" }, { status: 400 });
   }
 

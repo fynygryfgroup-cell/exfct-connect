@@ -2,16 +2,14 @@ import { NextResponse } from "next/server";
 import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import {
   briefingPdfUrl,
-  isEmail,
   normalizeBriefingRecipients,
   recordBriefingLead,
 } from "@/lib/briefing";
+import { verifiedSender } from "@/lib/accounts/session";
 
 export const runtime = "edge";
 
 type ForwardBody = {
-  requesterEmail?: unknown;
-  requesterName?: unknown;
   colleagueEmail?: unknown;
   colleagueEmails?: unknown;
   message?: unknown;
@@ -40,6 +38,9 @@ async function sendBriefingEmail(input: {
 
 
 export async function POST(request: Request): Promise<Response> {
+  const sender = await verifiedSender(request);
+  if (!sender) return NextResponse.json({ error: "sign_in_required" }, { status: 401 });
+
   let body: ForwardBody;
   try {
     body = (await request.json()) as ForwardBody;
@@ -52,11 +53,8 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "valid_colleague_emails_required" }, { status: 400 });
   }
 
-  const requesterEmail = isEmail(body.requesterEmail) ? body.requesterEmail.trim().toLowerCase() : "briefings@rtfct.net";
-  const requesterName =
-    typeof body.requesterName === "string" && body.requesterName.trim()
-      ? body.requesterName.trim()
-      : requesterEmail.split("@")[0] || "your colleague";
+  const requesterEmail = sender.email;
+  const requesterName = sender.name || (requesterEmail.split("@")[0] ?? requesterEmail);
   const message = typeof body.message === "string" && body.message.trim() ? body.message.trim() : null;
   const briefingUrl = briefingPdfUrl(request, requesterEmail);
 
