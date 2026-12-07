@@ -1,8 +1,8 @@
 import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { randomToken, sha256Hex } from "@/lib/accounts/crypto";
-import { cookieDomain } from "@/lib/accounts/http";
-import { userById, type AccountUser } from "@/lib/accounts/store";
+import { cookieDomain, sameOriginJson } from "@/lib/accounts/http";
+import { orgById, userById, type AccountUser } from "@/lib/accounts/store";
 
 export { sameOriginJson } from "@/lib/accounts/http";
 
@@ -57,4 +57,16 @@ export async function endSession(): Promise<void> {
 
 export async function endAllSessions(userId: string): Promise<void> {
   await prisma.$executeRaw`DELETE FROM account_sessions WHERE user_id = ${userId}`;
+}
+
+export type VerifiedSender = { name: string; email: string; company: string };
+
+/** Mail sent in a person's name needs that person signed in with a verified address. */
+export async function verifiedSender(request: Request): Promise<VerifiedSender | null> {
+  if (!sameOriginJson(request)) return null;
+  const session = await currentSession();
+  if (!session?.user.emailVerifiedAt) return null;
+  const org = await orgById(session.user.orgId);
+  if (!org) return null;
+  return { name: session.user.name, email: session.user.email, company: org.name };
 }
