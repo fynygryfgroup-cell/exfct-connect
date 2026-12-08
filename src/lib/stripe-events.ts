@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { clearOverageNotice } from "@/lib/portal-infra";
 import { capturePayment, recordCheckoutSubscription } from "@/lib/onboarding-advance";
 import { invoiceDealId, mailInvoiceIssued, mailInvoiceOverdue, mailPaymentSettled, mailSubscriptionEnded, mailUsageThreshold } from "@/lib/lifecycle-mail";
 import { syncRegistryTier } from "@/lib/registry-burst";
@@ -103,6 +104,7 @@ async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
       const inv = event.data.object as Stripe.Invoice;
       const dealId = invoiceDealId(inv);
       if (dealId) captured = await capturePayment(dealId, "stripe", inv.id ?? "stripe-invoice");
+      if (dealId) await clearOverageNotice(dealId);
       outcome = dealId ? (captured ? "deal_payment_captured" : "deal_already_captured") : "invoice_paid";
       if (dealId) mail = await mailSafely(() => mailPaymentSettled(inv));
       outcome = (await registryInvoicePaid(inv)) ?? outcome;

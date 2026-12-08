@@ -107,7 +107,12 @@ export async function activateSandbox(token: string, now = new Date()): Promise<
   if (claimed === 0) return { ok: false, error: "link_used_or_expired" };
   const release = () => prisma.$executeRaw`UPDATE sandbox_trials SET state = 'pending' WHERE id = ${row.id} AND state = 'activating'`;
   const tenantId = await sandboxTenantId(row.domain);
-  const tenant = await ensureTenant(tenantId, `${row.company} (Sandbox)`);
+  // Sandbox caps: at 100 % of any meter Clearance alerts and Connect pauses the tenant (read-only).
+  const tenant = await ensureTenant(tenantId, `${row.company} (Sandbox)`, undefined, false, {
+    requests: SANDBOX.includedRequests,
+    tokens: SANDBOX.includedTokens,
+    registry: SANDBOX.includedRegistryChecks,
+  });
   const issued = tenant.ok ? await issueTenantKey(tenantId) : null;
   if (!issued?.ok) {
     await release();

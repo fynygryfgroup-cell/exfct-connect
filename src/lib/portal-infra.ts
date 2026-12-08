@@ -3,6 +3,7 @@
  * provisioner results, the 80% / 150% usage alerts, and the non-destructive
  * 30-day suspension.
  */
+import { suspendTenant } from "@/lib/interceptor-tenant";
 import { prisma } from "@/lib/prisma";
 
 export const SUSPENSION_GRACE_DAYS = 30;
@@ -35,10 +36,35 @@ export async function recordProvisionedInfra(dealId: string, responseText: strin
     WHERE deal_id = ${dealId}`;
 }
 
-/** Status only: the data plane queues new requests and no Record is touched. Holds are never overridden. */
+/** Clearance reported usage above 150 % of a limit: starts the 30-day notice (kept if already running). */
+export async function startOverageNotice(dealId: string, now = new Date()): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE engagements SET overage_150_since = COALESCE(overage_150_since, ${now.toISOString()}), updated_at = datetime('now')
+    WHERE deal_id = ${dealId}`;
+}
+
+/** A paid invoice ends the unpaid overage notice. */
+export async function clearOverageNotice(dealId: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE engagements SET overage_150_since = NULL, updated_at = datetime('now')
+    WHERE deal_id = ${dealId} AND overage_150_since IS NOT NULL`;
+}
+
+/**
+ * Over 150 % and 30 days unpaid: Clearance pauses the tenant (requests get 423) and the
+ * engagement is marked suspended. Nothing is deleted. Holds are never overridden.
+ */
 export async function suspendLapsedOverages(now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - SUSPENSION_GRACE_DAYS * 86400000).toISOString();
-  return prisma.$executeRaw`
-    UPDATE engagements SET status = 'SUSPENDED', updated_at = datetime('now')
-    WHERE status = 'ACTIVE' AND overage_150_since IS NOT NULL AND overage_150_since <= ${cutoff}`;
+  const lapsed = await prisma.$queryRaw<{ id: string; tenant: string | null }[]>`
+    SELECT e.id AS id, d.interceptor_tenant_id AS tenant FROM engagements e
+    LEFT JOIN onboarding_deals d ON d.id = e.deal_id
+    WHERE e.status = 'ACTIVE' AND e.overage_150_since IS NOT NULL AND e.overage_150_since <= ${cutoff}`;
+  let suspended = 0;
+  for (const row of lapsed) {
+    if (row.tenant && !(await suspendTenant(row.tenant)).ok) continue;
+    suspended += Number(await prisma.$executeRaw`
+      UPDATE engagements SET status = 'SUSPENDED', updated_at = datetime('now') WHERE id = ${row.id} AND status = 'ACTIVE'`);
+  }
+  return suspended;
 }
