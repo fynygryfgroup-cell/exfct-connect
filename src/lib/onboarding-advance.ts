@@ -154,7 +154,7 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
 /** Branded "agreement signed" email; the executed copy is kept in the client's portal Vault. */
 function mailAgreementSigned(deal: OnboardingDeal): Promise<string> {
   const brand = brandForHost(new URL(connectBaseUrl()).host);
-  const portal = process.env.RTFCT_PORTAL_BASE_URL?.trim().replace(/\/+$/, "") || `https://${EMAIL_BRAND_KITS[brand].portalHost}`;
+  const portal = portalBaseUrl();
   return sendBrandedEmail({
     event: "signature_completed",
     to: deal.contactEmail,
@@ -386,6 +386,14 @@ const ACCESS_LINK_DAYS = 14;
 
 const connectBaseUrl = () => process.env.CONNECT_BASE_URL?.trim().replace(/\/+$/, "") || "https://connect.exfct.com";
 
+/** The client portal for this Connect host's brand (the test bed sets RTFCT_PORTAL_BASE_URL). */
+export function portalBaseUrl(): string {
+  return process.env.RTFCT_PORTAL_BASE_URL?.trim().replace(/\/+$/, "") || `https://${EMAIL_BRAND_KITS[brandForHost(new URL(connectBaseUrl()).host)].portalHost}`;
+}
+
+/** Portal sign-up for the signer: the signed order already made them the organization's owner there. */
+export const portalSignupUrl = (email: string): string => `${portalBaseUrl()}/account/signup?email=${encodeURIComponent(email)}`;
+
 /** Emails a one-time link; only its hash is stored, and the key itself is issued when the link is opened. */
 export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vaultBucket: string | null = provisionedInfra(deal.provisionResponse ?? "").bucket): Promise<boolean> {
   const base = connectBaseUrl();
@@ -401,6 +409,7 @@ export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vau
     amountCents: deal.amountCents,
     tenantId,
     accessUrl: `${base}/access#t=${token}`,
+    portalUrl: portalSignupUrl(deal.contactEmail),
     expiresAt,
     vaultBucket,
   });

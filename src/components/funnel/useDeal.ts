@@ -14,6 +14,8 @@ export type DealView = {
   invoiced: boolean;
   stripe: boolean;
   paymentCaptured: boolean;
+  /** Portal sign-up for the signer, once the agreement is signed. */
+  portalUrl?: string | null;
   error: string | null;
 };
 

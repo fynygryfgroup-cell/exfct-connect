@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { scheduleById } from "@/lib/legal";
 import { libreSignConfig, signerUrl } from "@/lib/libresign";
-import { advance } from "@/lib/onboarding-advance";
+import { advance, portalSignupUrl } from "@/lib/onboarding-advance";
 import { getDeal } from "@/lib/onboarding-store";
 import { stripeConfigured } from "@/lib/stripe";
 
@@ -40,6 +40,7 @@ export async function GET(_request: Request, ctx: { params: { dealId: string } }
       invoiced: Boolean(current.stripeSubscriptionId || current.lagoSubscriptionId),
       stripe: stripeConfigured(),
       paymentCaptured: Boolean(current.paymentCapturedAt),
+      portalUrl: current.state === "plan_configured" || current.state === "schedules_assembled" ? null : portalSignupUrl(current.contactEmail),
       error: current.error,
     },
     { headers: NO_STORE },

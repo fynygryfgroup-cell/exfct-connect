@@ -14,6 +14,7 @@ export const WELCOME_PACKET: EmailTemplate = {
     field("vault-bucket", "Client R2 vault bucket (<client-slug>-vlt)"),
     field("vault-status", "provisioned | pending"),
     field("portal-host", "Portal host, e.g. portal.exfct.com"),
+    field("portal-url", "Portal sign-up link for the recipient (https)"),
     field("connect-host", "Connect host, e.g. connect.exfct.com"),
   ],
   build: (f, k) => {
@@ -34,6 +35,9 @@ export const WELCOME_PACKET: EmailTemplate = {
         ] },
         { kind: "button", label: "Open your access link", href: val(f, "access-url") },
         { kind: "note", text: "If the link has expired or was opened by someone else, reply to this email and we will reissue it. We never send API keys by email." },
+        { kind: "h", text: "Portal" },
+        { kind: "p", text: `Your signed agreement, invoices, action items and meters are in the ${k.display} client portal. Create your login with this email address; your organization is already set up there.` },
+        { kind: "button", label: "Open your client portal", href: val(f, "portal-url", `https://${val(f, "portal-host", k.portalHost)}/account/signup`) },
         { kind: "h", text: "Vault" },
         { kind: "rows", rows: [
           ["R2 vault", val(f, "vault-bucket", "Reported in the portal")],

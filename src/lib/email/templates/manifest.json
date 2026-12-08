@@ -228,6 +228,11 @@
           "description": "Portal host, e.g. portal.exfct.com"
         },
         {
+          "name": "portal-url",
+          "required": false,
+          "description": "Portal sign-up link for the recipient (https)"
+        },
+        {
           "name": "connect-host",
           "required": false,
           "description": "Connect host, e.g. connect.exfct.com"
