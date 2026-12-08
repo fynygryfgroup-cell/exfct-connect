@@ -261,13 +261,13 @@ export function signerUrl(cfg: LibreSignConfig, uuid: string): string {
   return `${cfg.baseUrl}/apps/libresign/p/sign/${uuid}`;
 }
 
-/** Downloads the signed PDF of a fully-signed document (authenticated `/apps/libresign/pdf/{uuid}`). */
+/** Downloads the signed PDF of a fully-signed document by file uuid (`/apps/libresign/p/pdf/{uuid}`; `/pdf/{uuid}` wants a sign-request uuid). */
 export async function downloadSignedPdf(
   cfg: LibreSignConfig,
   uuid: string,
 ): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${cfg.baseUrl}/index.php/apps/libresign/pdf/${uuid}`, { headers: authHeaders(cfg) });
+    const res = await fetch(`${cfg.baseUrl}/index.php/apps/libresign/p/pdf/${uuid}`, { headers: authHeaders(cfg) });
     if (!res.ok) return { ok: false, error: `libresign_pdf:${res.status}` };
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (bytes.byteLength < 5 || String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") {

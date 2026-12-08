@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useBrandChrome } from "@/components/BrandChromeProvider";
 import { FRAME, HAIRLINE } from "@/lib/frame";
 
@@ -27,6 +28,9 @@ export function ConnectFrame(props: { exitHref: string }): JSX.Element {
   const pathname = usePathname();
   const router = useRouter();
   const { step, back } = funnelPosition(pathname);
+  useEffect(() => {
+    if (window.top && window.top !== window.self) window.top.location.replace(window.location.href);
+  }, []);
   const showBack = step === -1 || back !== null;
 
   return (
