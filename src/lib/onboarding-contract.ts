@@ -131,6 +131,24 @@ export function buildOrderFormText(input: OrderFormInput): string {
   return lines.join("\n");
 }
 
+export interface PacketDocument {
+  id: string;
+  title: string;
+  text: string;
+}
+
+/** The packet as separate documents for review, in the order they appear in the signing PDF. */
+export function packetDocuments(orderFormText: string, schedules: readonly string[]): PacketDocument[] {
+  return [
+    { id: "order-form", title: "Order Form", text: orderFormText.replace(/\n-{20,}\nMASTER SERVICES AGREEMENT[^\n]*\n-{20,}\n*$/, "\n") },
+    { id: "msa-v26", title: "Master Services Agreement v2.6", text: MSA_V26_MASTER_TEXT_EXCERPT },
+    ...schedules.flatMap((id) => {
+      const schedule = scheduleById(id);
+      return schedule ? [{ id, title: schedule.title, text: schedule.text }] : [];
+    }),
+  ];
+}
+
 /** Order Form + MSA v2.6 + every selected schedule, in packet order. */
 export function buildPacketText(input: OrderFormInput): { text: string; schedules: ScheduleId[] } {
   const schedules = schedulesForDeal(input);

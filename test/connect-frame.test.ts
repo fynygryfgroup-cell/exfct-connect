@@ -7,8 +7,9 @@ describe("funnelPosition", () => {
   it("marks each funnel step and its BACK target", () => {
     expect(funnelPosition("/order")).toEqual({ step: 0, back: null });
     expect(funnelPosition(`/legal/${DEAL}`)).toEqual({ step: 1, back: "/order" });
-    expect(funnelPosition(`/checkout/${DEAL}`)).toEqual({ step: 2, back: `/legal/${DEAL}` });
-    expect(funnelPosition("/access")).toEqual({ step: 3, back: null });
+    expect(funnelPosition(`/sign/${DEAL}`)).toEqual({ step: 2, back: `/legal/${DEAL}` });
+    expect(funnelPosition(`/checkout/${DEAL}`)).toEqual({ step: 3, back: `/legal/${DEAL}` });
+    expect(funnelPosition("/access")).toEqual({ step: 4, back: null });
   });
 
   it("treats legal documents and account pages as off-funnel", () => {
