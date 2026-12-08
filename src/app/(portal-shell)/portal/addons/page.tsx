@@ -22,7 +22,7 @@ export default function AddonsPage(): JSX.Element {
         ))}
       </div>
       <p className="text-xs text-bone/50">
-        Add-ons are priced under Pricing Schedule Version 2026.1 and attach as riders.{" "}
+        Add-ons are priced under Pricing Schedule Version 2026.2 and attach as riders.{" "}
         <Link href="/order" className="underline">Configure an order</Link>.
       </p>
     </div>

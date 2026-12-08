@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planDisplayName, resolveOnboardingPlan, resolveTribunalAddOn } from "@/lib/onboarding-plans";
+import { planDisplayName, resolveAddOn, resolveOnboardingPlan, resolveTribunalAddOn } from "@/lib/onboarding-plans";
 
 describe("onboarding plans", () => {
   it("resolves the 2026 catalogue (dash codes) onto Connect tiers", () => {
@@ -32,5 +32,21 @@ describe("onboarding plans", () => {
     expect(resolveOnboardingPlan("sovereign-monthly")?.tribunalIncluded).toBe(true);
     expect(resolveOnboardingPlan("sovereign-plus-yearly")?.tribunalIncluded).toBe(true);
     expect(resolveOnboardingPlan("firm-plus-monthly")?.tribunalIncluded).toBe(false);
+  });
+
+  it("sells the 2026.2 add-on SKUs on their eligible tiers, on the plan's interval", () => {
+    const firm = resolveOnboardingPlan("firm-monthly")!;
+    const enterprise = resolveOnboardingPlan("enterprise-plus-yearly")!;
+    const practice = resolveOnboardingPlan("practice-monthly")!;
+    const emergent = resolveOnboardingPlan("emergent-monthly")!;
+    expect(resolveTribunalAddOn("tribunal-std-monthly", firm)).toBe("tribunal-std-monthly");
+    expect(resolveTribunalAddOn("tribunal-deep-monthly", firm)).toBeNull();
+    expect(resolveTribunalAddOn("tribunal-deep-yearly", enterprise)).toBe("tribunal-deep-yearly");
+    expect(resolveAddOn("forensic-monthly", firm)?.name).toBe("FORENSIC DISCOVERY MODULE");
+    expect(resolveAddOn("forensic-yearly", enterprise)).toBeNull();
+    expect(resolveAddOn("dedicated-infra-yearly", enterprise)?.sku).toBe("dedicated-infra");
+    expect(resolveAddOn("internal-branding-monthly", practice)?.code).toBe("internal-branding-monthly");
+    expect(resolveAddOn("internal-branding-monthly", emergent)).toBeNull();
+    expect(resolveAddOn("internal-branding-yearly", practice)).toBeNull();
   });
 });

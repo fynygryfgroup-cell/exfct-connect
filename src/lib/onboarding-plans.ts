@@ -83,7 +83,41 @@ export function planDisplayName(plan: ResolvedOnboardingPlan): string {
   return `${base} — ${plan.interval === "yearly" ? "Yearly" : "Monthly"}`;
 }
 
+const PRACTICE_AND_UP = ["practice", "practice-plus", "firm", "firm-plus", "enterprise", "enterprise-plus", "sovereign", "sovereign-plus"];
+
+/**
+ * Separately billed add-on SKUs, the plan bases each can be bought on, and the
+ * name printed on the Order Form. Prices come from the public catalogue.
+ */
+const ADDONS: Readonly<Record<string, { name: string; eligible: ReadonlySet<string> }>> = {
+  // Pricing Schedule 2026.1 single Tribunal SKU, kept so older checkouts still resolve.
+  tribunal: { name: "TRIBUNAL", eligible: TRIBUNAL_ELIGIBLE },
+  "tribunal-std": { name: "TRIBUNAL OBSERVE", eligible: new Set(["firm", "firm-plus"]) },
+  "tribunal-deep": { name: "TRIBUNAL ENFORCE", eligible: new Set(["enterprise", "enterprise-plus"]) },
+  forensic: { name: "FORENSIC DISCOVERY MODULE", eligible: new Set(["firm", "firm-plus"]) },
+  "dedicated-infra": { name: "DEDICATED SINGLE-TENANT INFRASTRUCTURE", eligible: new Set(["enterprise", "enterprise-plus"]) },
+  "internal-branding": { name: "CUSTOM INTERNAL BRANDING", eligible: new Set(PRACTICE_AND_UP) },
+};
+
+export interface ResolvedAddOn {
+  code: string;
+  sku: string;
+  name: string;
+}
+
+/** An add-on code (`<sku>-<interval>`) sold on this plan, on the plan's interval; null otherwise. */
+export function resolveAddOn(code: unknown, plan: Pick<ResolvedOnboardingPlan, "base" | "interval">): ResolvedAddOn | null {
+  if (typeof code !== "string") return null;
+  const [, sku, interval] = /^(.*)-(monthly|yearly)$/.exec(code) ?? [];
+  const addon = sku ? ADDONS[sku] : undefined;
+  if (!sku || !addon || interval !== plan.interval || !addon.eligible.has(plan.base)) return null;
+  return { code, sku, name: addon.name };
+}
+
+export const isTribunalSku = (sku: string): boolean => sku === "tribunal" || sku.startsWith("tribunal-");
+
 /** The TRIBUNAL add-on is sold on Firm and Enterprise plans, on the base plan's interval. */
 export function resolveTribunalAddOn(code: unknown, plan: Pick<ResolvedOnboardingPlan, "base" | "interval">): string | null {
-  return TRIBUNAL_ELIGIBLE.has(plan.base) && code === `tribunal-${plan.interval}` ? code : null;
+  const addon = resolveAddOn(code, plan);
+  return addon && isTribunalSku(addon.sku) ? addon.code : null;
 }

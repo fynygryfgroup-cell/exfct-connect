@@ -41,7 +41,7 @@ export async function seedEngagementKnowledge(input: {
     kind: "AGREEMENT",
     title: "Executed agreement",
     sourceRoute: "/portal/vault",
-    body: `The executed agreement for order ${input.dealId} attaches ${input.schedules.join(", ") || "MSA 2.6"} under Pricing Schedule Version 2026.1.`,
+    body: `The executed agreement for order ${input.dealId} attaches ${input.schedules.join(", ") || "MSA 2.6"} under Pricing Schedule Version 2026.2.`,
     billing: false,
   });
   await put(scope, "retention", {
@@ -62,7 +62,7 @@ export async function seedEngagementKnowledge(input: {
     kind: "ORDER",
     title: "Order summary",
     sourceRoute: "/portal/meters",
-    body: `Plan code ${input.planCode}, billed ${input.interval}. Fees are those stated for this plan code in Pricing Schedule Version 2026.1.`,
+    body: `Plan code ${input.planCode}, billed ${input.interval}. Fees are those stated for this plan code in Pricing Schedule Version 2026.2.`,
     billing: true,
   });
   await put(scope, "first-call", {

@@ -4,7 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { recordFunnelEvent } from "@/lib/funnel";
-import { planDisplayName, resolveOnboardingPlan, resolveTribunalAddOn } from "@/lib/onboarding-plans";
+import { isTribunalSku, planDisplayName, resolveAddOn, resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { buildSignableContractPdf, parseDealOptions, schedulesForDeal } from "@/lib/onboarding-contract";
 import { placeholderSchedules } from "@/lib/legal";
 import { createSignatureRequest, libreSignConfig, notifySigners, signingUrl } from "@/lib/libresign";
@@ -24,7 +24,7 @@ export type InitiateBody = {
   contactName?: unknown;
   contactEmail?: unknown;
   lead?: unknown;
-  /** At most one: the TRIBUNAL add-on, `{ code: "tribunal-<interval>", amountCents }`. */
+  /** Add-ons as `{ code: "<sku>-<interval>", amountCents }`, at most one TRIBUNAL. */
   addons?: unknown;
   /** Configurator selections: `{ bundle, forensic, dedicatedInfra, retentionDays }`. */
   options?: unknown;
@@ -53,11 +53,19 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
   const contactEmail = str(body.contactEmail).toLowerCase();
   const planName = str(body.planName) || plan?.planCode || "";
   const amountCents = typeof body.amountCents === "number" ? body.amountCents : NaN;
-  const addons = Array.isArray(body.addons) ? (body.addons as { code?: unknown; amountCents?: unknown }[]) : [];
-  const tribunal = plan && addons[0] ? resolveTribunalAddOn(addons[0].code, plan) : null;
-  const tribunalCents = typeof addons[0]?.amountCents === "number" ? addons[0].amountCents : NaN;
+  const requested = Array.isArray(body.addons) ? (body.addons as { code?: unknown; amountCents?: unknown }[]) : [];
+  const addons = plan
+    ? requested.map((a) => ({ addon: resolveAddOn(a.code, plan), amountCents: typeof a.amountCents === "number" ? a.amountCents : NaN }))
+    : [];
+  const tribunalAddons = addons.filter((a) => a.addon && isTribunalSku(a.addon.sku));
   const addonsValid =
-    addons.length === 0 || (addons.length === 1 && tribunal !== null && Number.isInteger(tribunalCents) && tribunalCents > 0);
+    addons.every((a) => a.addon !== null && Number.isInteger(a.amountCents) && a.amountCents > 0) &&
+    new Set(addons.map((a) => a.addon?.sku)).size === addons.length &&
+    tribunalAddons.length <= 1;
+  const contractAddons = addons.flatMap((a) => (a.addon ? [{ name: a.addon.name, code: a.addon.code, amountCents: a.amountCents }] : []));
+  const tribunal = contractAddons.find((a) => isTribunalSku(a.code.replace(/-(monthly|yearly)$/, ""))) ?? null;
+  const otherAddons = contractAddons.filter((a) => a !== tribunal);
+  const hasSku = (sku: string) => contractAddons.some((a) => a.code.replace(/-(monthly|yearly)$/, "") === sku);
 
   if (
     !plan ||
@@ -104,15 +112,15 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     });
     return NextResponse.json({ error: billable.error }, { status: 409 });
   }
-  if (tribunal) {
-    const addonBillable = await verifyStripePlan(tribunal, tribunalCents);
+  for (const addon of contractAddons) {
+    const addonBillable = await verifyStripePlan(addon.code, addon.amountCents);
     if (addonBillable.configured && !addonBillable.ok) {
       await recordFunnelEvent({
         kind: "initiate_rejected",
-        planCode: tribunal,
+        planCode: addon.code,
         company,
         contactEmail,
-        amountCents: tribunalCents,
+        amountCents: addon.amountCents,
         detail: { reason: addonBillable.error },
       });
       return NextResponse.json({ error: addonBillable.error }, { status: 409 });
@@ -137,8 +145,12 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     if (promo.configured) promotionCodeId = promo.id;
   }
 
-  const options = parseDealOptions(body.options);
-  const contractAddons = tribunal ? [{ name: "TRIBUNAL", code: tribunal, amountCents: tribunalCents }] : [];
+  const parsedOptions = parseDealOptions(body.options);
+  const options = {
+    ...parsedOptions,
+    forensic: Boolean(parsedOptions.forensic) || hasSku("forensic"),
+    dedicatedInfra: Boolean(parsedOptions.dedicatedInfra) || hasSku("dedicated-infra"),
+  };
   const schedules = schedulesForDeal({ planCode: plan.planCode, interval: plan.interval, addons: contractAddons, options });
   // Binding schedule text is operator-supplied; never send placeholders for signature in production.
   const unfinished = placeholderSchedules(schedules);
@@ -185,9 +197,13 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     contactName,
     contactEmail,
     leadJson,
-    optionsJson: JSON.stringify(promotionCodeId ? { ...options, promotionCodeId } : options),
+    optionsJson: JSON.stringify({
+      ...options,
+      ...(otherAddons.length ? { addons: otherAddons.map((a) => ({ code: a.code, amountCents: a.amountCents })) } : {}),
+      ...(promotionCodeId ? { promotionCodeId } : {}),
+    }),
   });
-  if (tribunal) await setDealTribunal(dealId, tribunal, tribunalCents);
+  if (tribunal) await setDealTribunal(dealId, tribunal.code, tribunal.amountCents);
   await recordFunnelEvent({
     dealId,
     kind: "deal_created",

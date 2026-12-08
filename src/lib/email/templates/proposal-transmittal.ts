@@ -32,7 +32,7 @@ export const PROPOSAL_TRANSMITTAL: EmailTemplate = {
       { kind: "h", text: "Terms summary" },
       { kind: "list", items: [
         "Governed by the CIVITAS GROUP LLC Master Services Agreement Version 2.6 and the schedules the plan attaches",
-        "Fees are set by the Pricing Schedule Version 2026.1 and the Order Form",
+        "Fees are set by the Pricing Schedule Version 2026.2 and the Order Form",
         "Sales tax, VAT and GST are calculated by Stripe Tax and added at checkout or on the invoice",
         "Pay by card or ACH through Stripe, or by ACH or wire to Mercury against the invoice",
         "Unsigned after the validity date, the quote lapses and a new one is issued",

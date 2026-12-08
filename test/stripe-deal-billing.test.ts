@@ -4,6 +4,7 @@ import type { OnboardingDeal } from "@/lib/onboarding-store";
 const prices: Record<string, { id: string; unit_amount: number; recurring: object | null }> = {
   "firm-monthly": { id: "price_firm", unit_amount: 250000, recurring: { interval: "month" } },
   "tribunal-monthly": { id: "price_trib", unit_amount: 50000, recurring: { interval: "month" } },
+  "forensic-monthly": { id: "price_forensic", unit_amount: 200000, recurring: { interval: "month" } },
 };
 const stripe = vi.hoisted(() => ({
   prices: { list: vi.fn() },
@@ -48,6 +49,12 @@ describe("deal billing on Stripe", () => {
       metadata: { deal_id: "deal-1", entity: "rtfct", plan_code: "firm-monthly", product_line: "exfct" },
       transfer_data: { destination: "acct_rtfct" },
     });
+  });
+
+  it("bills the deal's other add-ons as items on the same subscription", async () => {
+    await billing.createDealSubscription({ ...deal, optionsJson: JSON.stringify({ addons: [{ code: "forensic-monthly", amountCents: 200000 }, { code: "Bad Code" }] }) });
+    expect(stripe.subscriptions.create.mock.calls[0]![0].items).toEqual([{ price: "price_firm" }, { price: "price_trib" }, { price: "price_forensic" }]);
+    expect(billing.dealAddOnCodes("not json")).toEqual([]);
   });
 
   it("applies the order's promotion code to the subscription", async () => {

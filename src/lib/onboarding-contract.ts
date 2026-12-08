@@ -97,7 +97,7 @@ export function buildOrderFormText(input: OrderFormInput): string {
     `  Fees:     ${formatUsd(input.amountCents)} ${cadence}`,
     ...(input.addons ?? []).flatMap((a) => [
       `  Add-on:   ${a.name} (${a.code})`,
-      `            ${formatUsd(a.amountCents)} ${cadence}, billed as a separate subscription`,
+      `            ${formatUsd(a.amountCents)} ${cadence}, billed on the same invoice as the plan`,
     ]),
     `  Term:     36-month relationship; billed via monthly invoice with wire`,
     "            instructions unless otherwise agreed in writing.",
