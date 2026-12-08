@@ -4,8 +4,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { BrandChromeProvider } from "@/components/BrandChromeProvider";
 import { SiteShell } from "@/components/SiteShell";
-import { loadBrand } from "@/lib/brand-theme";
-import { storefrontForHost } from "@/lib/storefront";
+import { loadConnectBrand } from "@/lib/brand-theme";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -19,11 +18,10 @@ const montserrat = Montserrat({
 
 export const runtime = "edge";
 
-/** Brand Center identity for the storefront serving this host; the storefront name wins over the feed's. */
+/** Brand Center identity for this host: its live storefront, or the feed brand whose connect host it is. */
 async function hostBrand() {
-  const storefront = storefrontForHost(headers().get("host"));
-  const { chrome } = await loadBrand(storefront.key);
-  return { ...chrome, name: storefront.brandName, exitHref: storefront.salesUrl || chrome.bottomHref };
+  const { chrome, salesUrl } = await loadConnectBrand(headers().get("host"));
+  return { ...chrome, exitHref: salesUrl };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
