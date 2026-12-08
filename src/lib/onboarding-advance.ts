@@ -43,6 +43,8 @@ import {
 import { getRtfctConnectTier, RTFCT_CONNECT_ENTITY } from "@/lib/rtfct-connect-tiers";
 import { orgByDomain, setOrgTenant } from "@/lib/accounts/store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
+import { EMAIL_BRAND_KITS } from "@/lib/email/brands";
+import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 
 async function recordStageError(
   deal: OnboardingDeal,
@@ -137,6 +139,7 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
   });
   if (!portal.ok) return recordStageError(deal, portal.error, "schedules_assembled");
   await markLibresignExecuted(deal.id);
+  const mailed = await mailAgreementSigned(deal);
   await recordFunnelEvent({
     dealId: deal.id,
     kind: "libresign_executed",
@@ -144,7 +147,26 @@ async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
     company: deal.company,
     contactEmail: deal.contactEmail,
     amountCents: deal.amountCents,
-    detail: { sha256, schedules: deal.schedules },
+    detail: { sha256, schedules: deal.schedules, mailed },
+  });
+}
+
+/** Branded "agreement signed" email; the executed copy is kept in the client's portal Vault. */
+function mailAgreementSigned(deal: OnboardingDeal): Promise<string> {
+  const brand = brandForHost(new URL(connectBaseUrl()).host);
+  const portal = process.env.RTFCT_PORTAL_BASE_URL?.trim().replace(/\/+$/, "") || `https://${EMAIL_BRAND_KITS[brand].portalHost}`;
+  return sendBrandedEmail({
+    event: "signature_completed",
+    to: deal.contactEmail,
+    template: "signature-completed",
+    brand,
+    fields: {
+      "contact-name": deal.contactName,
+      company: deal.company,
+      agreement: "Order Form and Master Services Agreement",
+      "documents-url": `${portal}/portal/vault`,
+      reference: deal.id,
+    },
   });
 }
 

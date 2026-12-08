@@ -7,7 +7,9 @@ import { recordFunnelEvent } from "@/lib/funnel";
 import { planDisplayName, resolveOnboardingPlan, resolveTribunalAddOn } from "@/lib/onboarding-plans";
 import { buildSignableContractPdf, parseDealOptions, schedulesForDeal } from "@/lib/onboarding-contract";
 import { placeholderSchedules } from "@/lib/legal";
-import { createSignatureRequest, libreSignConfig } from "@/lib/libresign";
+import { createSignatureRequest, libreSignConfig, notifySigners, signingUrl } from "@/lib/libresign";
+import { EMAIL_BRAND_KITS } from "@/lib/email/brands";
+import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import { loadPdfFonts } from "@/lib/pdf";
 import { verifyStripePlan } from "@/lib/stripe-deal-billing";
 import { insertDeal, markSchedulesAssembled, setDealError, setDealTribunal } from "@/lib/onboarding-store";
@@ -191,14 +193,41 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
       options,
       createdAt,
     }, fonts);
+    const brand = brandForHost(new URL(origin).host);
     const ref = await createSignatureRequest(cfg, {
-      name: `RTFCT Agreement — ${company} (${planDisplayName(plan)})`,
+      name: `${EMAIL_BRAND_KITS[brand].display} Agreement — ${company} (${planDisplayName(plan)})`,
       pdfBase64,
       signatureBox,
       signerEmail: contactEmail,
       signerName: contactName,
     });
     await markSchedulesAssembled(dealId, ref.fileId, ref.uuid, ref.signRequestUuid, attached);
+    const mailed = ref.signRequestUuid
+      ? await sendBrandedEmail({
+          event: "signature_request",
+          to: contactEmail,
+          template: "signature-request",
+          brand,
+          fields: {
+            "contact-name": contactName,
+            company,
+            agreement: "Order Form and Master Services Agreement",
+            "sign-url": signingUrl(cfg, ref.signRequestUuid),
+            "tier-name": planName,
+          },
+        })
+      : "not_configured";
+    // Never leave the signer without a link: fall back to LibreSign's own email.
+    const fallback = mailed === "sent" ? false : await notifySigners(cfg, ref.fileId, contactEmail);
+    await recordFunnelEvent({
+      dealId,
+      kind: mailed === "sent" ? "signature_request_sent" : "signature_request_fallback",
+      planCode: plan.planCode,
+      company,
+      contactEmail,
+      amountCents,
+      detail: { mailed, fallback },
+    });
     await recordFunnelEvent({
       dealId,
       kind: "schedules_assembled",

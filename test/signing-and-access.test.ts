@@ -71,6 +71,8 @@ describe("createSignatureRequest", () => {
       },
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [, create] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(create.body)).signers[0].notify).toBe(0);
     const [, patch] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(patch.method).toBe("PATCH");
     const body = JSON.parse(String(patch.body));

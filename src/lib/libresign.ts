@@ -89,6 +89,8 @@ export async function createSignatureRequest(
         {
           identifyMethods: [{ method: "email", value: input.signerEmail }],
           displayName: input.signerName,
+          // Connect sends the branded signing email itself; LibreSign's own mail is unbranded.
+          notify: 0,
         },
       ],
     }),
@@ -171,6 +173,10 @@ async function fetchSignRequestUuid(cfg: LibreSignConfig, uuid: string): Promise
     return null;
   }
 }
+
+/** The signer's page on LibreSign, from the sign request uuid. */
+export const signingUrl = (cfg: LibreSignConfig, signRequestUuid: string) =>
+  `${cfg.baseUrl}/apps/libresign/p/sign/${encodeURIComponent(signRequestUuid)}`;
 
 export async function notifySigners(
   cfg: LibreSignConfig,
