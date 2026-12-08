@@ -15,6 +15,7 @@ import { PROPOSAL_TRANSMITTAL } from "@/lib/email/templates/proposal-transmittal
 import { REGISTRY_INVOICE, REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY } from "@/lib/email/templates/registry";
 import { field, type EmailTemplate, type Fields } from "@/lib/email/templates/types";
 import { BRIEFING_FORWARD, SIGNATURE_COMPLETED, SIGNATURE_REQUEST, WIRE_INTAKE } from "@/lib/email/templates/transactional";
+import { SANDBOX_VERIFY } from "@/lib/email/templates/sandbox";
 import { WELCOME_PACKET } from "@/lib/email/templates/welcome-packet";
 
 export type { EmailTemplate, Fields } from "@/lib/email/templates/types";
@@ -23,6 +24,7 @@ export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   INQUIRY_ACK, PROPOSAL_TRANSMITTAL, WELCOME_PACKET, NUDGE_SIGNATURE, NUDGE_MILESTONE, NUDGE_RENEWAL, PAYMENT_CONFIRMATION,
   PAYMENT_SETTLED, SUSPENSION_NOTICE, EXPORT_WINDOW, USAGE_THRESHOLD, REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY, REGISTRY_INVOICE,
   ACCOUNT_VERIFY, ACCOUNT_RESET, ACCOUNT_INVITE, SIGNATURE_REQUEST, SIGNATURE_COMPLETED, WIRE_INTAKE, BRIEFING_FORWARD,
+  SANDBOX_VERIFY,
 ];
 
 /** Tracking fields every template accepts; missing ones print as "unassigned". */

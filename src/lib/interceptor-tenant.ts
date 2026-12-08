@@ -104,6 +104,22 @@ export async function issueTenantKey(tenantId: string): Promise<{ ok: true; key:
   return { ok: false, error: last };
 }
 
+/** Suspended tenants' keys stop passing traffic; their sealed records are untouched. */
+export async function suspendTenant(tenantId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const cfg = config();
+  if (!cfg) return { ok: false, error: "interceptor_not_configured" };
+  try {
+    const res = await fetch(`${cfg.url}/v1/rtfct/admin/tenants/${encodeURIComponent(tenantId)}/suspend`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${cfg.adminKey}` },
+    });
+    await res.body?.cancel();
+    return res.ok ? { ok: true } : { ok: false, error: `interceptor:${res.status}` };
+  } catch (err) {
+    return { ok: false, error: `interceptor:${err instanceof Error ? err.message : "network"}` };
+  }
+}
+
 export function newClaimToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

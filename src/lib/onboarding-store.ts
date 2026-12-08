@@ -298,6 +298,15 @@ export async function markLibresignExecuted(id: string): Promise<void> {
   `;
 }
 
+/** Self-serve (Builder) clickwrap sealed: same post-signature state as an executed LibreSign packet. */
+export async function markClickwrapExecuted(id: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals
+    SET state = 'libresign_executed', error = NULL, updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'plan_configured'
+  `;
+}
+
 /** Stripe customer + subscription raised; the deal stays in libresign_executed awaiting payment. */
 export async function setStripeSubscription(id: string, customerId: string, subscriptionId: string): Promise<void> {
   await prisma.$executeRaw`
