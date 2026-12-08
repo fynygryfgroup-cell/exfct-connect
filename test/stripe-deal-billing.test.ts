@@ -7,6 +7,7 @@ const prices: Record<string, { id: string; unit_amount: number; recurring: objec
 };
 const stripe = vi.hoisted(() => ({
   prices: { list: vi.fn() },
+  promotionCodes: { list: vi.fn() },
   customers: { create: vi.fn() },
   subscriptions: { create: vi.fn(), retrieve: vi.fn() },
   invoices: { finalizeInvoice: vi.fn() },
@@ -47,6 +48,23 @@ describe("deal billing on Stripe", () => {
       metadata: { deal_id: "deal-1", entity: "rtfct", plan_code: "firm-monthly", product_line: "exfct" },
       transfer_data: { destination: "acct_rtfct" },
     });
+  });
+
+  it("applies the order's promotion code to the subscription", async () => {
+    await billing.createDealSubscription({ ...deal, optionsJson: JSON.stringify({ retentionDays: 1095, promotionCodeId: "promo_123" }) });
+    expect(stripe.subscriptions.create.mock.calls[0]![0]).toMatchObject({ discounts: [{ promotion_code: "promo_123" }] });
+    await billing.createDealSubscription({ ...deal, optionsJson: "{}" });
+    expect(stripe.subscriptions.create.mock.calls[1]![0].discounts).toBeUndefined();
+  });
+
+  it("accepts only an active, unexpired, unspent promotion code", async () => {
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    stripe.promotionCodes.list.mockResolvedValueOnce({ data: [{ id: "promo_ok", expires_at: future, max_redemptions: 1, times_redeemed: 0 }] });
+    expect(await billing.resolvePromotionCode("LAUNCH")).toEqual({ configured: true, ok: true, id: "promo_ok" });
+    stripe.promotionCodes.list.mockResolvedValueOnce({ data: [{ id: "promo_used", expires_at: future, max_redemptions: 1, times_redeemed: 1 }] });
+    expect(await billing.resolvePromotionCode("LAUNCH")).toMatchObject({ ok: false, error: "promotion_code_invalid" });
+    stripe.promotionCodes.list.mockResolvedValueOnce({ data: [] });
+    expect(await billing.resolvePromotionCode("NOPE")).toMatchObject({ ok: false, error: "promotion_code_invalid" });
   });
 
   it("fails closed before touching Stripe objects when rtfct cannot receive transfers", async () => {

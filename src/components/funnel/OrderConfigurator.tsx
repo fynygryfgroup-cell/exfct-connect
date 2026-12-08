@@ -19,6 +19,7 @@ const ORDER_ERRORS: Record<string, string> = {
   signing_not_configured: "Online signing is offline right now. Your order was not placed. Contact sales@rtfct.net or try again later.",
   signing_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
   signing_request_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
+  promotion_code_invalid: "That promotion code is not valid or has expired. Check it, or clear the field to order without it.",
   signature_request_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
 };
 
@@ -36,6 +37,7 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
   const [company, setCompany] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [promotionCode, setPromotionCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +63,7 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
         addons: tribunal && addon ? [{ code: addon.code }] : [],
         options: { bundle: false, forensic, dedicatedInfra, retentionDays },
         lead: { source: "connect-order" },
+        ...(promotionCode.trim() ? { promotionCode: promotionCode.trim() } : {}),
       }),
     });
     const body = (await res.json().catch(() => ({}))) as { dealId?: string; error?: string };
@@ -147,6 +150,16 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
               </label>
             ))}
           </div>
+          <label className="mt-3 flex w-full flex-col text-xs uppercase tracking-institutional text-bone/50 md:w-1/3">
+            Promotion code (optional)
+            <input
+              type="text"
+              autoComplete="off"
+              value={promotionCode}
+              onChange={(e) => setPromotionCode(e.target.value)}
+              className="mt-1 border border-bone/30 bg-transparent px-3 py-2 text-sm normal-case tracking-normal text-bone"
+            />
+          </label>
         </section>
       </div>
       <aside className={`${box} flex flex-col bg-obsidian`}>

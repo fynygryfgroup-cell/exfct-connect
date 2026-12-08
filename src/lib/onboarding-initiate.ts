@@ -11,7 +11,7 @@ import { createSignatureRequest, libreSignConfig, notifySigners, signingUrl } fr
 import { EMAIL_BRAND_KITS } from "@/lib/email/brands";
 import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import { loadPdfFonts } from "@/lib/pdf";
-import { verifyStripePlan } from "@/lib/stripe-deal-billing";
+import { verifyStripePlan, resolvePromotionCode } from "@/lib/stripe-deal-billing";
 import { insertDeal, markSchedulesAssembled, setDealError, setDealTribunal } from "@/lib/onboarding-store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
@@ -28,6 +28,8 @@ export type InitiateBody = {
   addons?: unknown;
   /** Configurator selections: `{ bundle, forensic, dedicatedInfra, retentionDays }`. */
   options?: unknown;
+  /** Optional Stripe promotion code the customer typed; applied to the subscription once signed. */
+  promotionCode?: unknown;
 };
 
 function str(value: unknown): string {
@@ -117,6 +119,24 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     }
   }
 
+  const promoCode = typeof body.promotionCode === "string" ? body.promotionCode.trim().slice(0, 64) : "";
+  let promotionCodeId: string | null = null;
+  if (promoCode) {
+    const promo = await resolvePromotionCode(promoCode);
+    if (promo.configured && !promo.ok) {
+      await recordFunnelEvent({
+        kind: "initiate_rejected",
+        planCode: plan.planCode,
+        company,
+        contactEmail,
+        amountCents,
+        detail: { reason: promo.error },
+      });
+      return NextResponse.json({ error: promo.error }, { status: 400 });
+    }
+    if (promo.configured) promotionCodeId = promo.id;
+  }
+
   const options = parseDealOptions(body.options);
   const contractAddons = tribunal ? [{ name: "TRIBUNAL", code: tribunal, amountCents: tribunalCents }] : [];
   const schedules = schedulesForDeal({ planCode: plan.planCode, interval: plan.interval, addons: contractAddons, options });
@@ -165,7 +185,7 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     contactName,
     contactEmail,
     leadJson,
-    optionsJson: JSON.stringify(options),
+    optionsJson: JSON.stringify(promotionCodeId ? { ...options, promotionCodeId } : options),
   });
   if (tribunal) await setDealTribunal(dealId, tribunal, tribunalCents);
   await recordFunnelEvent({
