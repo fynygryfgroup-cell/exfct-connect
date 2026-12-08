@@ -3,7 +3,7 @@ import { BUILDER_LIMITS, planLimits } from "@/lib/clearance-limits";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { BUILDER } from "@/lib/builder";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
-import { downloadSignedPdf, getSignatureStatus, libreSignConfig } from "@/lib/libresign";
+import { downloadSignedPdf, fetchSignRequestUuid, getSignatureStatus, libreSignConfig } from "@/lib/libresign";
 import { executedAgreementKey, putExecutedPacket, readR2AgreementsEnv } from "@/lib/agreements-r2";
 import { sha256HexFromArrayBuffer } from "@/lib/edge-crypto";
 import { PRICING_SCHEDULE_VERSION } from "@/lib/legal";
@@ -38,6 +38,7 @@ import {
   setStripeSubscription,
   type PaymentMethod,
   setInterceptorTenant,
+  setSignRequestUuid,
   setDealError,
   type OnboardingDeal,
   type OnboardingState,
@@ -453,6 +454,10 @@ export async function advance(deal: OnboardingDeal): Promise<void> {
     if (!cfg || !deal.libresignUuid) {
       await recordStageError(deal, "libresign_not_configured", "schedules_assembled");
       return;
+    }
+    if (!deal.libresignSignRequestUuid) {
+      const signRequestUuid = await fetchSignRequestUuid(cfg, deal.libresignUuid);
+      if (signRequestUuid) await setSignRequestUuid(deal.id, signRequestUuid);
     }
     const status = await getSignatureStatus(cfg, deal.libresignUuid);
     if (status.signed) await sealExecutedPacket(deal);

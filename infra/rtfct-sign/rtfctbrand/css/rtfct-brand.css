@@ -35,10 +35,10 @@ a[href*="nextcloud.com"] {
 	--color-primary-element-light-text: #050505 !important;
 }
 
-/* RTFCT lockup in place of the LibreSign logo. */
+/* EXFCT lockup in place of the LibreSign logo. */
 img[src*="libresign"][src*="logo"],
 img[src*="libresign"][src*="Logo"] {
-	content: url('/custom_apps/rtfctbrand/img/rtfct-wordmark.svg');
+	content: url('/custom_apps/rtfctbrand/img/exfct-wordmark.svg');
 	max-height: 96px;
 	width: auto;
 }

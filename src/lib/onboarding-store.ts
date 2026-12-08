@@ -289,6 +289,14 @@ export async function markSchedulesAssembled(
   `;
 }
 
+/** Backfills the signer's sign request uuid when LibreSign withheld it at create time. */
+export async function setSignRequestUuid(id: string, signRequestUuid: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals SET libresign_sign_request_uuid = ${signRequestUuid}, updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'schedules_assembled' AND libresign_sign_request_uuid IS NULL
+  `;
+}
+
 /** Signed packet sealed (executed_agreements row written first). */
 export async function markLibresignExecuted(id: string): Promise<void> {
   await prisma.$executeRaw`

@@ -3,9 +3,9 @@
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
   <id>rtfctbrand</id>
   <name>RTFCT Brand</name>
-  <summary>RTFCT look for the signing host and hand-off to Connect after signing.</summary>
+  <summary>RTFCT look for the signing host, hand-off to Connect after signing, and sign request lookup for document owners.</summary>
   <description>Montserrat type, RTFCT colours, no Nextcloud chrome on public signing pages, and a redirect to Connect once a document is signed.</description>
-  <version>1.0.5</version>
+  <version>1.0.6</version>
   <licence>agpl</licence>
   <author>CIVITAS GROUP LLC</author>
   <namespace>RtfctBrand</namespace>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BuildInterstitial } from "@/components/funnel/BuildInterstitial";
 import { useDeal } from "@/components/funnel/useDeal";
 
 /** Assembled packet contents and the LibreSign signer, embedded. */
@@ -36,7 +37,7 @@ export function LegalPacket(props: { dealId: string }): JSX.Element {
         ) : deal.signUrl ? (
           <iframe title="Sign agreement" src={deal.signUrl} className="h-[80vh] w-full border-0 bg-bone" />
         ) : (
-          <p className="p-6 text-sm text-bone/70">The signing session is being prepared.</p>
+          <BuildInterstitial contact="sales@exfct.com" />
         )}
       </section>
     </div>

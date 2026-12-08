@@ -161,14 +161,21 @@ async function placeSignatureField(
 }
 
 /**
- * The create response does not always carry the signer's uuid, so read it back
- * from the document. A missing uuid costs us the signing link we can show in the
- * status page; notification delivery is handled separately, so this is not fatal.
+ * LibreSign only returns a sign request uuid to the signer, never to the document
+ * owner, so read it from the rtfctbrand app on the signing host when the document
+ * view lacks it. A missing uuid costs us the signing link; not fatal.
  */
-async function fetchSignRequestUuid(cfg: LibreSignConfig, uuid: string): Promise<string | null> {
+export async function fetchSignRequestUuid(cfg: LibreSignConfig, uuid: string): Promise<string | null> {
   try {
     const doc = await fetchDocument(cfg, uuid);
-    return doc?.signers?.[0]?.sign_request_uuid ?? null;
+    const own = doc?.signers?.[0]?.sign_request_uuid;
+    if (own) return own;
+    const res = await fetch(`${cfg.baseUrl}/ocs/v2.php/apps/rtfctbrand/api/v1/sign-request/${encodeURIComponent(uuid)}`, {
+      headers: authHeaders(cfg),
+    });
+    const json = (await res.json().catch(() => null)) as OcsEnvelope<{ signers?: SignerRow[] }> | null;
+    if (!res.ok || json?.ocs?.meta?.statuscode !== 200) return null;
+    return json.ocs?.data?.signers?.[0]?.sign_request_uuid ?? null;
   } catch {
     return null;
   }

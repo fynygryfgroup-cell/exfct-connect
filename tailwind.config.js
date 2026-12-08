@@ -29,9 +29,20 @@ const config = {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.55" },
         },
+        "ghost-flash": {
+          "0%, 100%": { opacity: "0.08" },
+          "45%": { opacity: "0.45" },
+          "55%": { opacity: "0.3" },
+        },
+        "ghost-sweep": {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(300%)" },
+        },
       },
       animation: {
         "execute-pulse": "execute-pulse 1.4s ease-in-out infinite",
+        "ghost-flash": "ghost-flash 2.4s ease-in-out infinite",
+        "ghost-sweep": "ghost-sweep 1.6s linear infinite",
       },
     },
   },
