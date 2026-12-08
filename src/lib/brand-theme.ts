@@ -137,6 +137,16 @@ export function salesUrlFromFeed(feed: unknown, slug: string): string | null {
  * lists as another brand's connect site gets that brand's frame with `storefront: null`: the funnel
  * shows it is not taking orders yet instead of selling EXFCT under another brand. Anything else is EXFCT.
  */
+/**
+ * Feed slug of a brand whose connect host this is but that has no live storefront: the funnel must not
+ * run for it at all (middleware rewrites to /not-taking-orders before any page renders or fetches plans).
+ */
+export async function closedConnectSlug(host: string | null | undefined, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  if (liveStorefrontForHost(host)) return null;
+  const slug = slugFromFeed(await readFeed(fetchImpl), host);
+  return slug && !STOREFRONTS.some((s) => s.status === "live" && s.key === slug) ? slug : null;
+}
+
 export type ConnectBrand = Brand & { slug: string; storefront: Storefront | null; salesUrl: string };
 
 export async function loadConnectBrand(host: string | null | undefined, fetchImpl: typeof fetch = fetch): Promise<ConnectBrand> {

@@ -1,13 +1,18 @@
 import { headers } from "next/headers";
-import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { loadConnectBrand } from "@/lib/brand-theme";
 
 export const runtime = "edge";
 
-/** A brand's connect host shows the funnel only once it has a live storefront; until then it never sells another brand's plans. */
-export default async function PublicFunnelLayout(props: { children: ReactNode }): Promise<JSX.Element> {
+export async function generateMetadata(): Promise<{ title: string }> {
+  const { name } = await loadConnectBrand(headers().get("host"));
+  return { title: `${name} Connect` };
+}
+
+/** Shown (via middleware) on a brand's connect host until the brand has a live storefront. */
+export default async function NotTakingOrdersPage(): Promise<JSX.Element> {
   const { name, storefront, salesUrl } = await loadConnectBrand(headers().get("host"));
-  if (storefront) return <>{props.children}</>;
+  if (storefront) redirect("/order");
   return (
     <div className="mx-auto w-full max-w-3xl py-8">
       <p className="text-xs uppercase tracking-institutional text-bone/50">{name} Connect</p>
