@@ -118,7 +118,7 @@ export async function createDealSubscription(deal: OnboardingDeal): Promise<Deal
         collection_method: "send_invoice",
         days_until_due: NET_DAYS,
         automatic_tax: { enabled: automaticTaxOn() },
-        payment_settings: { payment_method_types: ["card", "us_bank_account", "customer_balance"] },
+        payment_settings: { payment_method_types: ["card", "us_bank_account"] },
         metadata: meta,
         ...(promotionCode ? { discounts: [{ promotion_code: promotionCode }] } : {}),
         ...(dest.destination ? { transfer_data: { destination: dest.destination } } : {}),
