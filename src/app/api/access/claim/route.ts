@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { claimTokenHash, interceptorBaseUrl, issueTenantKey } from "@/lib/interceptor-tenant";
 import { recordFunnelEvent } from "@/lib/funnel";
+import { portalBaseUrl } from "@/lib/onboarding-advance";
 import { reopenAccessClaim, spendAccessClaim } from "@/lib/onboarding-store";
 
 export const runtime = "edge";
@@ -28,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   await recordFunnelEvent({ dealId: claim.dealId, kind: "access_claimed", detail: { tenantId: claim.tenantId } });
   return NextResponse.json(
-    { tenantId: claim.tenantId, key: issued.key, baseUrl: interceptorBaseUrl(), mode: "AUDIT", tribunal: claim.tribunal },
+    { tenantId: claim.tenantId, key: issued.key, baseUrl: interceptorBaseUrl(), mode: "AUDIT", tribunal: claim.tribunal, portalUrl: `${portalBaseUrl()}/account/login` },
     { headers: NO_STORE },
   );
 }

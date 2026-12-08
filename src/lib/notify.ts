@@ -128,6 +128,8 @@ export type AccessNotificationInput = {
   amountCents: number;
   tenantId: string;
   accessUrl: string;
+  /** Portal sign-up link for the signer's email. */
+  portalUrl?: string | undefined;
   expiresAt: string;
   /** Vault bucket the provisioner reported; null while it is still provisioning. */
   vaultBucket?: string | null | undefined;
@@ -142,6 +144,7 @@ export function welcomeEmail(input: AccessNotificationInput): EmailPayload | nul
       "contact-name": input.contactName?.trim() || input.company,
       company: input.company,
       "access-url": input.accessUrl,
+      ...(input.portalUrl ? { "portal-url": input.portalUrl } : {}),
       "expires-at": input.expiresAt,
       "tenant-id": input.tenantId,
       "vault-bucket": input.vaultBucket ?? "",

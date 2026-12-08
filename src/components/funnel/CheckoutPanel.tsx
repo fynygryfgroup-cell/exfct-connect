@@ -23,6 +23,16 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
         <p className="mt-3 text-sm text-bone/70">
           {deal.state === "provisioned" ? "Your environment is provisioned. Your access link is on its way by email." : "Your environment is being provisioned."}
         </p>
+        {deal.portalUrl ? (
+          <>
+            <p className="mt-6 text-sm text-bone/70">
+              Your signed agreement, invoice and next steps are in your client portal. Create your login with the email you signed with.
+            </p>
+            <a href={deal.portalUrl} className="mt-4 inline-block border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional hover:bg-accent-gold hover:text-obsidian">
+              Open your client portal
+            </a>
+          </>
+        ) : null}
       </div>
     );
   }

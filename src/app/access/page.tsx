@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { EXFCT_STOREFRONT, storefrontForHost } from "@/lib/storefront";
 
-type Issued = { tenantId: string; key: string; baseUrl: string | null; mode: string; tribunal?: boolean };
+type Issued = { tenantId: string; key: string; baseUrl: string | null; mode: string; tribunal?: boolean; portalUrl?: string };
 
 const ERRORS: Record<string, string> = {
   invalid_link: "This link is not valid. Check that you opened the full link from the email.",
@@ -84,6 +84,17 @@ export default function AccessPage(): JSX.Element {
                   The same key reports your agents&apos; tool, data, API and memory actions. Each one is sealed into Record with its causal chain. The RTFCT Python SDK does this in the background; this is the raw call it makes.
                 </p>
                 <pre className="mt-4 overflow-x-auto border border-bone/20 p-4 text-xs leading-relaxed text-bone/80">{tribunalExample}</pre>
+              </>
+            ) : null}
+            {issued.portalUrl ? (
+              <>
+                <h2 className="mt-10 text-xs font-medium uppercase tracking-institutional text-bone/60">Next: your client portal</h2>
+                <p className="mt-4 text-sm leading-relaxed text-bone/80">
+                  Your signed agreement, invoices, meters and the first-record check are in the portal. Sign in, or create your login with the email you signed with.
+                </p>
+                <a href={issued.portalUrl} className="mt-6 inline-block border border-bone/30 px-6 py-3 text-xs uppercase tracking-institutional hover:border-bone">
+                  Continue to your portal
+                </a>
               </>
             ) : null}
           </>
