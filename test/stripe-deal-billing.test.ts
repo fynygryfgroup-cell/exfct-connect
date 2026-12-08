@@ -40,7 +40,7 @@ describe("deal billing on Stripe", () => {
     expect(await billing.createDealSubscription(deal)).toEqual({ configured: true, ok: true, customerId: "cus_1", subscriptionId: "sub_1" });
     expect(stripe.customers.create.mock.calls[0]![1]).toEqual({ idempotencyKey: "deal-deal-1-customer" });
     const [params, opts] = stripe.subscriptions.create.mock.calls[0]!;
-    expect(opts).toEqual({ idempotencyKey: "deal-deal-1-subscription" });
+    expect(opts.idempotencyKey).toMatch(/^deal-deal-1-subscription-[0-9a-f]{12}$/);
     expect(params).toMatchObject({
       customer: "cus_1",
       items: [{ price: "price_firm" }, { price: "price_trib" }],
