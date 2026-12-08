@@ -120,7 +120,7 @@ export function buildOrderFormText(input: OrderFormInput): string {
     "",
     "SIGNATURE",
     "  Execution of this document constitutes the last signature contemplated by",
-    "  the Agreement's \"Effective Date\" definition. Provisioning of the RTFCT",
+    "  the Agreement's \"Effective Date\" definition. Provisioning of the EXFCT",
     "  Substrate begins only after this Order Form and the Agreement are signed.",
     "",
     "----------------------------------------------------------------------------",

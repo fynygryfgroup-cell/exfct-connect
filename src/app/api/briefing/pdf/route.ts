@@ -7,11 +7,11 @@ function pdfEscape(value: string): string {
 export async function GET(request: Request): Promise<Response> {
   const ref = new URL(request.url).searchParams.get("ref");
   const lines = [
-    "RTFCT Substrate Briefing Dossier",
+    "EXFCT Substrate Briefing Dossier",
     "WATERMARK: SECURE REVIEW COPY",
     ref ? `Released to: ${ref}` : "Released via secure briefing route",
     "",
-    "RTFCT is the cryptographic evidence substrate for enterprise AI compliance.",
+    "EXFCT is the cryptographic evidence substrate for enterprise AI compliance.",
     "This dossier summarizes active enforcement, VLT retention posture, and acquisition routing.",
   ];
   const text = lines.map(pdfEscape).join(") Tj\n0 -20 Td\n(");
@@ -28,7 +28,7 @@ export async function GET(request: Request): Promise<Response> {
   return new Response(pdf, {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": 'attachment; filename="RTFCT-Substrate-Briefing-Dossier.pdf"',
+      "content-disposition": 'attachment; filename="EXFCT-Substrate-Briefing-Dossier.pdf"',
     },
   });
 }

@@ -3,7 +3,7 @@ import "server-only";
 import type { RtfctConnectAdmin } from "@/lib/rtfct-connect-tiers";
 
 /**
- * Server-only HTTP facade for RTFCT Connect tenant onboarding operations.
+ * Server-only HTTP facade for EXFCT Connect tenant onboarding operations.
  * Exposes documented request/response fields only — no sovereign substrate internals.
  */
 
@@ -149,7 +149,7 @@ export function defaultStandardCompliancePayload(admin: RtfctConnectAdmin): SetC
       firm: admin.company,
       email: admin.email,
     },
-    notes: "Provisioned during RTFCT Connect checkout (standard track).",
+    notes: "Provisioned during EXFCT Connect checkout (standard track).",
   };
 }
 

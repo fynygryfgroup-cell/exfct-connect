@@ -3,7 +3,7 @@ import { PragueLegalShell } from "@/components/legal/PragueLegalShell";
 
 export const metadata: Metadata = {
   title: "Texas Mandate Alignment",
-  description: "Texas TRAIGA alignment disclosure — CIVITAS LLC / RTFCT.",
+  description: "Texas TRAIGA alignment disclosure — CIVITAS GROUP LLC / EXFCT.",
 };
 
 export default function LegalTxPage(): JSX.Element {
@@ -12,11 +12,11 @@ export default function LegalTxPage(): JSX.Element {
       title="Texas · prohibited uses & deception"
       metaLine='JURIS-JURISDICTION-TX-2026 · TRAIGA / Chapter 271 §§ / AI governance instrument · May 2026'
       pdfHref="/api/legal/pdf/tx"
-      pdfFileName="CIVITAS-RTFCT-tx.pdf"
+      pdfFileName="CIVITAS-EXFCT-tx.pdf"
     >
       <p className="mt-0">
         Texas law restricts certain algorithmic manipulations, deception, and discriminatory deployment pipelines.{" "}
-        <strong>RTFCT</strong> encodes policy gates so that counsel-authored prohibitions can be evaluated asynchronously
+        <strong>EXFCT</strong> encodes policy gates so that counsel-authored prohibitions can be evaluated asynchronously
         prior to reliance on model output; evidentiary exports memorialize dispositions for regulatory defense.
       </p>
       <p>

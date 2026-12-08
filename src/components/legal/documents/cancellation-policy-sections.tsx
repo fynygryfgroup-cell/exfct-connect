@@ -85,12 +85,12 @@ export function CancellationPolicySections(props: { primitives: CancellationPrim
         <LeadH2>Critical enterprise distinction: MSA supremacy</LeadH2>
         <DocP>
           <Strong>Please Note:</Strong> This Cancellation Policy applies strictly to general software-as-a-service (SaaS)
-          subscriptions, physical hardware (if applicable), and public interactions managed through the RTFCT Connect
+          subscriptions, physical hardware (if applicable), and public interactions managed through the EXFCT Connect
           portal.
         </DocP>
         <DocP>
           For Enterprise, Mid-Market, and Sovereign-tier clients, the cancellation, termination, and data-extraction
-          procedures for the RTFCT Substrate (The Forge and The VLT) are strictly governed by your{" "}
+          procedures for the EXFCT Substrate (The Forge and The VLT) are strictly governed by your{" "}
           <Strong>Master Services Agreement (MSA)</Strong>. Due to the mathematically immutable nature of dual-master
           encrypted cryptographic logs, Vault provisioning fees are generally non-refundable once the Vault architecture has
           been successfully instantiated. In the event of any conflict between this public policy and your executed MSA,
@@ -102,7 +102,7 @@ export function CancellationPolicySections(props: { primitives: CancellationPrim
 
       <section className="space-y-4">
         <DocP>
-          Thank you for utilizing <Strong>CIVITAS LLC</Strong> (doing business as <Strong>RTFCT</Strong>). We hope you are
+          Thank you for utilizing <Strong>CIVITAS GROUP LLC</Strong> (doing business as <Strong>EXFCT</Strong>). We hope you are
           satisfied with your enterprise infrastructure. Please review below for more information on our cancellation and
           return policies.
         </DocP>
@@ -111,7 +111,7 @@ export function CancellationPolicySections(props: { primitives: CancellationPrim
       <section className="mt-12 space-y-4">
         <SectionH2>1. SUBSCRIPTION CANCELLATIONS</SectionH2>
         <DocP>
-          You can cancel your standard monthly or annual SaaS subscription at any time by logging into your RTFCT Connect
+          You can cancel your standard monthly or annual SaaS subscription at any time by logging into your EXFCT Connect
           account. Your cancellation will take effect at the end of the current paid billing term.
         </DocP>
         <DocP>
@@ -183,7 +183,7 @@ export function CancellationPolicySections(props: { primitives: CancellationPrim
           After receiving an RMA number, place the item securely in its original packaging along with your{" "}
           <Strong>Proof of Purchase and Return Form</Strong>, and mail your return to the following address:
         </DocP>
-        <AddressBlock><p className="font-semibold text-bone">CIVITAS LLC</p>
+        <AddressBlock><p className="font-semibold text-bone">CIVITAS GROUP LLC</p>
           <p>Attn: Returns (RMA #_____)</p>
           <p>1501 Tulane St</p>
           <p>Houston, TX 77008</p>
@@ -221,7 +221,7 @@ export function CancellationPolicySections(props: { primitives: CancellationPrim
       <section className="mt-12 space-y-4">
         <SectionH2>7. CONTACT US</SectionH2>
         <DocP>If you have any questions concerning our return or cancellation policy, please contact us at:</DocP>
-        <AddressBlock><p className="font-semibold text-bone">CIVITAS LLC</p>
+        <AddressBlock><p className="font-semibold text-bone">CIVITAS GROUP LLC</p>
           <p>
             Phone:{" "}
             <a className={linkClass} href="tel:+17205466367">

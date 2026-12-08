@@ -231,7 +231,7 @@ export function PrivacyPolicyPrintArticle(): JSX.Element {
   const primitives = createPrivacyPrimitives("print");
   return (
     <PrintLegalArticle
-      footerMeta="CIVITAS LLC (RTFCT) · Privacy notice · GC-grade printable · May 15, 2026"
+      footerMeta="CIVITAS GROUP LLC (EXFCT) · Privacy notice · GC-grade printable · May 15, 2026"
       metaLine="Privacy policy · Last updated May 15, 2026 · Printable routing"
     >
       <PrivacyPolicySections primitives={primitives} />

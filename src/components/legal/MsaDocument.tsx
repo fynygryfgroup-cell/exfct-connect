@@ -47,7 +47,7 @@ function CanonicalBody(props: { printSurface: boolean }): JSX.Element {
     const line = raw.trim();
     if (!line) continue;
 
-    if (line.startsWith("CIVITAS LLC MASTER SERVICES AGREEMENT")) {
+    if (line.startsWith("CIVITAS GROUP LLC MASTER SERVICES AGREEMENT")) {
       nodes.push(
         <h1 key={`l-${ki++}`} className={h1Cls}>
           {line}

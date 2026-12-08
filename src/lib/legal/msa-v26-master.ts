@@ -8,7 +8,7 @@ This Master Services Agreement ("Agreement") is made and entered into as of the 
 
 SERVICES & SOVEREIGN DOCTRINE
 
-1.1. Provision of Services. Subject to the terms of this Agreement, CIVITAS will provide Client with access to its proprietary RTFCT Substrate, a predictive evidence management infrastructure ("Services"), as further detailed in the applicable Service Schedule(s).
+1.1. Provision of Services. Subject to the terms of this Agreement, CIVITAS will provide Client with access to its proprietary EXFCT Substrate, a predictive evidence management infrastructure ("Services"), as further detailed in the applicable Service Schedule(s).
 
 1.2. Architectural Isolation. Client acknowledges and agrees that CIVITAS is the sole contracting entity. Any upstream development partners, including but not limited to GRYFFON GROUP, are non-parties to this Agreement and shall have no direct legal relationship, duty, or liability to Client.
 
@@ -22,7 +22,7 @@ NEUTRAL STORAGE & ZERO-TELEMETRY
 
 2.3. Legal Architecture. Client is solely responsible for the "Logic Gates" and policies ingested into the FORGE. CIVITAS provides the infrastructure; Client provides the legal architecture. CIVITAS shall not be liable for the legal sufficiency or consequences of Client's chosen policies.
 
-2.4. Enforcement Limitations. The RTFCT Substrate is a deterministic enforcement engine and does not guarantee against all unauthorized AI interactions, zero-day vulnerabilities, or intentional employee circumvention. The Substrate is a component of Client's compliance framework, not a replacement for it.
+2.4. Enforcement Limitations. The EXFCT Substrate is a deterministic enforcement engine and does not guarantee against all unauthorized AI interactions, zero-day vulnerabilities, or intentional employee circumvention. The Substrate is a component of Client's compliance framework, not a replacement for it.
 
 SECURITY & INCIDENT RESPONSE
 
@@ -90,7 +90,7 @@ GENERAL PROVISIONS
 
 9.8. Client Security Obligations. Client agrees to implement and maintain industry-standard security practices, including but not limited to secure management of encryption keys. CIVITAS will not be liable for any breach resulting from Client's failure to properly secure its decryption keys or other access credentials.
 
-9.9. Trade Secrets & Evidentiary Production. The underlying architecture, codebase, database schemas, storage silo configurations, and proprietary enforcement algorithms of the RTFCT Substrate constitute protected Trade Secrets of CIVITAS. In the event of any subpoena, investigation, or legal dispute involving Client or its Sub-Vault end-users, CIVITAS will produce only the cryptographically signed, encrypted payload artifacts comprising the VLT Records and associated Chain of Custody access logs. CIVITAS will not produce, and Client agrees not to seek or compel the production of, CIVITAS' source code, technical schematics, or infrastructure configurations under any circumstances.
+9.9. Trade Secrets & Evidentiary Production. The underlying architecture, codebase, database schemas, storage silo configurations, and proprietary enforcement algorithms of the EXFCT Substrate constitute protected Trade Secrets of CIVITAS. In the event of any subpoena, investigation, or legal dispute involving Client or its Sub-Vault end-users, CIVITAS will produce only the cryptographically signed, encrypted payload artifacts comprising the VLT Records and associated Chain of Custody access logs. CIVITAS will not produce, and Client agrees not to seek or compel the production of, CIVITAS' source code, technical schematics, or infrastructure configurations under any circumstances.
 
 Client agrees to indemnify and hold CIVITAS harmless against any costs, expenses, or legal fees incurred in defending against any attempt to compel disclosure of CIVITAS' Trade Secrets, whether arising from an action involving Client or its Sub-Vault end-users. In the event CIVITAS is served with any subpoena, discovery request, or court order seeking disclosure of its Trade Secrets, Client will, at its own expense, take all necessary steps to defend against such request and obtain a protective order or other assurance that CIVITAS' Trade Secrets will be protected from disclosure.
 
@@ -102,12 +102,12 @@ Client agrees to indemnify and hold CIVITAS harmless against any costs, expenses
 
 9.13. Intellectual Property Indemnification. CIVITAS' indemnification obligations under Section 6.1 extend only to Client, not to any Sub-Vault end-users. Client will indemnify and hold CIVITAS harmless against any intellectual property infringement claims brought by its Sub-Vault end-users.
 
-9.14. No Service Level Agreement. Unless otherwise agreed in writing, CIVITAS provides the RTFCT Substrate "as is" and makes no guarantees regarding uptime, availability, or fitness for a particular purpose. Any service level agreements must be negotiated separately and incorporated into this Agreement via an addendum signed by both parties.
+9.14. No Service Level Agreement. Unless otherwise agreed in writing, CIVITAS provides the EXFCT Substrate "as is" and makes no guarantees regarding uptime, availability, or fitness for a particular purpose. Any service level agreements must be negotiated separately and incorporated into this Agreement via an addendum signed by both parties.
 
-9.15. Third-Party Integrations. Client is solely responsible for any integrations of the RTFCT Substrate with third-party applications or services. CIVITAS will have no liability for any errors, failures, or damages arising from such integrations. Client will indemnify and hold CIVITAS harmless against any claims related to Client's third-party integrations.
+9.15. Third-Party Integrations. Client is solely responsible for any integrations of the EXFCT Substrate with third-party applications or services. CIVITAS will have no liability for any errors, failures, or damages arising from such integrations. Client will indemnify and hold CIVITAS harmless against any claims related to Client's third-party integrations.
 
 9.16. Data Retention. CIVITAS' data retention obligations are limited to the term of this Agreement plus a period of 90 days post-termination. Any long-term data preservation beyond this period is the sole responsibility of Client. Extended retention periods may be available for an additional fee, subject to a separate written agreement.
 
-9.17. Right to Modify Services. CIVITAS reserves the right to modify, upgrade, or deprecate features, reporting capabilities, and service level commitments of the RTFCT Substrate at any time, provided such modifications do not materially degrade the core functionality of the Sovereign Vault tier as described in Service Schedule A. Specific operational details, including reporting frequencies and SLAs, shall be set forth in the applicable Order Form or Service Level Addendum, which may be updated from time to time at CIVITAS' discretion.
+9.17. Right to Modify Services. CIVITAS reserves the right to modify, upgrade, or deprecate features, reporting capabilities, and service level commitments of the EXFCT Substrate at any time, provided such modifications do not materially degrade the core functionality of the Sovereign Vault tier as described in Service Schedule A. Specific operational details, including reporting frequencies and SLAs, shall be set forth in the applicable Order Form or Service Level Addendum, which may be updated from time to time at CIVITAS' discretion.
 
 9.18. Limitation of Personal Liability. No director, officer, employee, or agent of either party will be personally liable to the other party for any action or failure to act under this Agreement, except in cases of intentional misconduct or gross negligence. Each party agrees to look solely to the other party, and not to any individual, for satisfaction of any claims arising out of this Agreement. The parties will include in any agreements with their Sub-Vault end-users a substantially similar limitation of personal liability applicable to CIVITAS and its personnel.`;

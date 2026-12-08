@@ -3,7 +3,7 @@ import { PragueLegalShell } from "@/components/legal/PragueLegalShell";
 
 export const metadata: Metadata = {
   title: "Colorado Mandate Alignment",
-  description: "Colorado SB 24-205 alignment disclosure — CIVITAS LLC / RTFCT.",
+  description: "Colorado SB 24-205 alignment disclosure — CIVITAS GROUP LLC / EXFCT.",
 };
 
 export default function LegalCoPage(): JSX.Element {
@@ -12,7 +12,7 @@ export default function LegalCoPage(): JSX.Element {
       title="Colorado · high-risk automation"
       metaLine='JURIS-JURISDICTION-CO-2026 · SB 24-205 classifier · Consequential automation · Impact documentation · May 2026'
       pdfHref="/api/legal/pdf/co"
-      pdfFileName="CIVITAS-RTFCT-co.pdf"
+      pdfFileName="CIVITAS-EXFCT-co.pdf"
     >
       <p className="mt-0">
         Colorado&apos;s high-risk AI framework requires deployers to evidence reasonable care across consequential decisions.

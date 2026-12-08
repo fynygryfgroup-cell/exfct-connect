@@ -34,21 +34,21 @@ export function compose(input: { kind: AccountMailKind; name: string; company: s
 } {
   const until = new Date(input.expiresAt).toUTCString();
   const hello = `Hello ${input.name},`;
-  const foot = "\n\nIf you did not expect this email, ignore it; nothing changes.\n\nRTFCT · CIVITAS GROUP LLC";
+  const foot = "\n\nIf you did not expect this email, ignore it; nothing changes.\n\nEXFCT · CIVITAS GROUP LLC";
   if (input.kind === "verify_email") {
     return {
-      subject: "RTFCT: confirm your email",
-      text: `${hello}\n\nConfirm your email to finish creating the RTFCT account for ${input.company}:\n\n${input.link}\n\nThe link works once and expires ${until}.${foot}`,
+      subject: "EXFCT: confirm your email",
+      text: `${hello}\n\nConfirm your email to finish creating the EXFCT account for ${input.company}:\n\n${input.link}\n\nThe link works once and expires ${until}.${foot}`,
     };
   }
   if (input.kind === "reset_password") {
     return {
-      subject: "RTFCT: reset your password",
-      text: `${hello}\n\nSet a new password for your RTFCT account:\n\n${input.link}\n\nThe link works once and expires ${until}. Every signed-in device is signed out when you use it.${foot}`,
+      subject: "EXFCT: reset your password",
+      text: `${hello}\n\nSet a new password for your EXFCT account:\n\n${input.link}\n\nThe link works once and expires ${until}. Every signed-in device is signed out when you use it.${foot}`,
     };
   }
   return {
-    subject: `RTFCT: you're invited to ${input.company}`,
-    text: `${hello}\n\nYou've been added to ${input.company} on RTFCT. Set your password to sign in:\n\n${input.link}\n\nThe link works once and expires ${until}.${foot}`,
+    subject: `EXFCT: you're invited to ${input.company}`,
+    text: `${hello}\n\nYou've been added to ${input.company} on EXFCT. Set your password to sign in:\n\n${input.link}\n\nThe link works once and expires ${until}.${foot}`,
   };
 }

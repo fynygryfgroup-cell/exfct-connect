@@ -29,7 +29,7 @@ export const RTFCT_CONNECT_TIERS: readonly RtfctConnectTier[] = [
     amountCents: 300000,
     interval: "month",
     stripeMode: "subscription",
-    summary: "Managed RTFCT Connect access for a single institutional team.",
+    summary: "Managed EXFCT Connect access for a single institutional team.",
     capabilities: ["Portal activation", "Standard VLT object workflow", "Monthly Credit Card or ACH Billing"],
   },
   {

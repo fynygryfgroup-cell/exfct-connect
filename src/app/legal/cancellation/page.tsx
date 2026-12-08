@@ -3,19 +3,19 @@ import { PragueLegalShell } from "@/components/legal/PragueLegalShell";
 
 export const metadata: Metadata = {
   title: "Return & Cancellation Policy",
-  description: "Return and cancellation policy for CIVITAS LLC (doing business as RTFCT).",
+  description: "Return and cancellation policy for CIVITAS GROUP LLC (doing business as EXFCT).",
 };
 
 export default function CancellationPolicyPage(): JSX.Element {
   return (
     <PragueLegalShell
       title="Return & Cancellation Policy"
-      metaLine='POL-CANCEL-CIV-2026 · Procurement instrument · Applies to RTFCT Connect originated orders · Courier distribution'
+      metaLine='POL-CANCEL-CIV-2026 · Procurement instrument · Applies to EXFCT Connect originated orders · Courier distribution'
       pdfHref="/api/legal/pdf/cancellation"
-      pdfFileName="CIVITAS-RTFCT-cancellation.pdf"
+      pdfFileName="CIVITAS-EXFCT-cancellation.pdf"
     >
       <p className="mt-0">
-        <strong>CIVITAS LLC</strong> issues infrastructure and license access under Order Forms that reference this policy
+        <strong>CIVITAS GROUP LLC</strong> issues infrastructure and license access under Order Forms that reference this policy
         where Sovereign commercial terms do not supersede with executed schedules.
       </p>
       <p>

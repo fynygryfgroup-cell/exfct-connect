@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 
-export const BRIEFING_FROM = "RTFCT Briefings <briefings@rtfct.net>";
+export const BRIEFING_FROM = "EXFCT Briefings <briefings@exfct.com>";
 export const BRIEFING_PATH = "/api/briefing/pdf";
 
 export async function ensureBriefingTables(): Promise<void> {
