@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { capturePayment } from "@/lib/onboarding-advance";
+import { capturePayment, recordCheckoutSubscription } from "@/lib/onboarding-advance";
 import { invoiceDealId, mailInvoiceIssued, mailInvoiceOverdue, mailPaymentSettled, mailSubscriptionEnded, mailUsageThreshold } from "@/lib/lifecycle-mail";
 import { syncRegistryTier } from "@/lib/registry-burst";
 import { registryInvoiceFailed, registryInvoicePaid, registrySubscriptionEnded } from "@/lib/registry-card-billing";
@@ -88,6 +88,10 @@ async function runStripeEvent(event: Stripe.Event): Promise<Handled> {
       }
       const dealId = s.metadata?.deal_id ?? (s.mode === "payment" ? s.client_reference_id : null) ?? "";
       if (dealId && s.payment_status === "paid") {
+        // Self-serve (Builder) checkout creates the deal's subscription; record it before capture.
+        if (s.mode === "subscription" && s.customer && s.subscription) {
+          await recordCheckoutSubscription(dealId, String(typeof s.customer === "string" ? s.customer : s.customer.id), String(typeof s.subscription === "string" ? s.subscription : s.subscription.id));
+        }
         captured = await capturePayment(dealId, "stripe", String(s.payment_intent ?? s.id));
         outcome = captured ? "deal_payment_captured" : "deal_already_captured";
       } else {

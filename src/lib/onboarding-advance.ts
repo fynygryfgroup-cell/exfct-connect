@@ -1,5 +1,6 @@
 import { hmacSha256Hex } from "@/lib/edge-crypto";
 import { recordFunnelEvent } from "@/lib/funnel";
+import { BUILDER } from "@/lib/builder";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { downloadSignedPdf, getSignatureStatus, libreSignConfig } from "@/lib/libresign";
 import { executedAgreementKey, putExecutedPacket, readR2AgreementsEnv } from "@/lib/agreements-r2";
@@ -274,6 +275,12 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     if (org && !org.interceptorTenantId) await setOrgTenant(org.id, tenantId);
   }
 
+  // Builder: Clearance tenant and portal only; no provisioner vault, so no WORM retention lock.
+  if (plan?.selfServe) {
+    await completeProvisioning(deal, domain, tenantId, 200, "", null, BUILDER.retentionDays);
+    return;
+  }
+
   const retentionDays = retentionDaysFromOptions(deal.optionsJson);
   const payload = {
     entity: RTFCT_CONNECT_ENTITY,
@@ -334,6 +341,19 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     await recordStageError(deal, vault.error, ...PROVISION_STATES);
     return;
   }
+  await completeProvisioning(deal, domain, tenantId, status, responseText, infra.bucket, retentionDays);
+}
+
+/** Portal, engagement, first-record item and access link, once the tenant (and any vault) exists. */
+async function completeProvisioning(
+  deal: OnboardingDeal,
+  domain: string,
+  tenantId: string | null,
+  status: number,
+  responseText: string,
+  bucket: string | null,
+  retentionDays: number,
+): Promise<void> {
   const portal = await sendPortalEvent("deal.provisioned", {
     dealId: deal.id,
     domain,
@@ -370,7 +390,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     title: "SEAL YOUR FIRST RECORD",
     detail: "Send one request through your tenant to confirm the first record is sealed.",
   });
-  if (tenantId) await sendAccessLink(deal, tenantId, infra.bucket);
+  if (tenantId) await sendAccessLink(deal, tenantId, bucket);
   await recordFunnelEvent({
     dealId: deal.id,
     kind: "provisioned",
@@ -380,6 +400,11 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
     amountCents: deal.amountCents,
     detail: { status },
   });
+}
+
+/** Self-serve (Builder) Checkout created the deal's subscription; recorded before payment capture. */
+export async function recordCheckoutSubscription(dealId: string, customerId: string, subscriptionId: string): Promise<void> {
+  await setStripeSubscription(dealId, customerId, subscriptionId);
 }
 
 const ACCESS_LINK_DAYS = 14;
@@ -434,7 +459,8 @@ export async function advance(deal: OnboardingDeal): Promise<void> {
   if (deal.state === "libresign_executed") {
     // Payment capture is event-driven (capturePayment); this stage only raises the invoice.
     // Deals already invoiced in Lago are settled by operator mark-paid, never re-billed in Stripe.
-    if (!deal.stripeSubscriptionId && !deal.lagoSubscriptionId) await advanceToInvoice(deal);
+    // Self-serve deals are billed by Stripe Checkout, never by a raised invoice.
+    if (!deal.stripeSubscriptionId && !deal.lagoSubscriptionId && !resolveOnboardingPlan(deal.planCode)?.selfServe) await advanceToInvoice(deal);
     return;
   }
   if (deal.state === "payment_captured") {

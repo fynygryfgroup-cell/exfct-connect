@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { bearerOk } from "@/lib/auth";
 import { advance } from "@/lib/onboarding-advance";
 import { suspendLapsedOverages } from "@/lib/portal-infra";
+import { sweepSandboxes } from "@/lib/sandbox";
 import { getDeal, listAdvanceableDealIds } from "@/lib/onboarding-store";
 
 export const runtime = "edge";
@@ -32,5 +33,6 @@ export async function POST(request: Request): Promise<Response> {
     results.push({ dealId: id, from, to: deal.state, error: deal.error });
   }
   const suspended = await suspendLapsedOverages();
-  return NextResponse.json({ ok: true, checked: results.length, results, suspended });
+  const sandboxes = await sweepSandboxes();
+  return NextResponse.json({ ok: true, checked: results.length, results, suspended, sandboxes });
 }

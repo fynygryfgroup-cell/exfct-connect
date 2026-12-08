@@ -1002,6 +1002,29 @@
           "description": "Their note"
         }
       ]
+    },
+    {
+      "id": "sandbox-verify",
+      "title": "EXFCT: activate 10-day sandbox",
+      "description": "Corporate-email verification for the 10-Day Isolated Sandbox; opening the link creates the tenant and shows its key once.",
+      "trigger": "Connect /sandbox sign-up form",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": false,
+          "description": "Requester's name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Company name"
+        },
+        {
+          "name": "activate-link",
+          "required": true,
+          "description": "One-time activation link (https)"
+        }
+      ]
     }
   ]
 }

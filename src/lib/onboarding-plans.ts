@@ -18,7 +18,11 @@ export interface ResolvedOnboardingPlan {
   interceptor: boolean;
   /** TRIBUNAL comes with the plan (Sovereign) rather than as an add-on. */
   tribunalIncluded: boolean;
+  /** Bought by card through Stripe Checkout (Builder): no LibreSign packet, invoice or WORM vault. */
+  selfServe: boolean;
 }
+
+const SELF_SERVE = new Set<string>(["builder"]);
 
 /** Bases the TRIBUNAL add-on can be bought on, and bases that include it. */
 const TRIBUNAL_ELIGIBLE = new Set<string>(["firm", "firm-plus", "enterprise", "enterprise-plus"]);
@@ -37,6 +41,7 @@ const BASE_TO_TIER: Readonly<Record<string, RtfctConnectTierId>> = {
   "enterprise-plus": "dedicated_substrate",
   "sovereign-plus": "sovereign_vault",
   "sovereign-white-label": "sovereign_vault",
+  builder: "foundation",
   // Legacy catalogue, kept so deals opened before the 2026 pricing still resolve.
   community_s: "foundation",
   community_m: "foundation",
@@ -70,6 +75,7 @@ export function resolveOnboardingPlan(planCode: unknown): ResolvedOnboardingPlan
     whiteLabel: WHITE_LABEL.has(base),
     interceptor: base.endsWith("-plus"),
     tribunalIncluded: TRIBUNAL_INCLUDED.has(base),
+    selfServe: SELF_SERVE.has(base),
   };
 }
 
