@@ -6,6 +6,26 @@ import { PacketBar } from "@/components/funnel/PacketBar";
 import { isSigned, usePacketDocuments, useReviewed } from "@/components/funnel/packet";
 import { useDeal } from "@/components/funnel/useDeal";
 
+/** Packet text is hard-wrapped for the PDF; rejoin prose lines so it reflows, keeping indented blocks and headings as they are. */
+function paragraphs(text: string): { heading: boolean; lines: string[] }[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => block.replace(/^\n+|\s+$/g, ""))
+    .filter((block) => block && !/^-+$/.test(block))
+    .map((block) => {
+      const raw = block.split("\n");
+      const heading = raw.length === 1 && raw[0]!.length < 80 && raw[0] === raw[0]!.toUpperCase() && /[A-Z]/.test(raw[0]!);
+      const lines: string[] = [];
+      for (const line of raw) {
+        const prev = lines.length - 1;
+        const standalone = (l: string) => /^\s/.test(l) || /^[A-Z][\w ()/-]{1,40}:\s/.test(l) || (l.length < 60 && l === l.toUpperCase() && /[A-Z]/.test(l));
+        if (prev >= 0 && !standalone(line) && !standalone(lines[prev]!)) lines[prev] = `${lines[prev]} ${line.trim()}`;
+        else lines.push(line);
+      }
+      return { heading, lines };
+    });
+}
+
 const BUTTON = "inline-block border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional hover:bg-accent-gold hover:text-obsidian disabled:cursor-not-allowed disabled:border-bone/20 disabled:text-bone/40 disabled:hover:bg-transparent";
 
 /** REVIEW: the packet one document at a time, full width, each confirmed before SIGN opens. */
@@ -90,7 +110,15 @@ export function LegalPacket(props: { dealId: string }): JSX.Element {
       </header>
 
       <article className="mx-auto mt-8 max-w-3xl bg-[#FDFDFE] px-6 py-10 text-[15px] leading-7 text-[#111] sm:px-12">
-        <div className="whitespace-pre-wrap break-words">{doc.text}</div>
+        <div className="space-y-4 break-words">
+          {paragraphs(doc.text).map((p, i) =>
+            p.heading ? (
+              <h3 key={i} className="pt-2 text-xs font-semibold uppercase tracking-institutional text-black/70">{p.lines[0]}</h3>
+            ) : (
+              <p key={i} className="whitespace-pre-wrap">{p.lines.join("\n")}</p>
+            ),
+          )}
+        </div>
         <div ref={end} className="mt-10 border-t border-black/15 pt-4 text-xs uppercase tracking-institutional text-black/50">
           End of {doc.title}
         </div>

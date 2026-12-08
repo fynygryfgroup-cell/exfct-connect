@@ -110,6 +110,7 @@ const FRAME_CSS = `
 .cf-packet-doc[data-state=current]{color:rgb(var(--brand-accent));border-color:rgb(var(--brand-accent));}
 .cf-ip-notice{padding:0 10px;${TYPE}text-transform:none;font-size:9px;letter-spacing:0.08em;color:rgb(var(--brand-text) / 0.7);white-space:nowrap;}
 .cf-ip-bar{margin-left:auto;}
+.cf-packet-slot:not(:empty)~.cf-ip-bar{display:none;}
 .cf-ip-rail{display:none;}
 .cf-bottombar{position:fixed;bottom:0;left:0;right:0;height:${FRAME.bottomMobile}px;z-index:120;display:flex;align-items:flex-end;padding:0 12px;border-top:1px solid ${HAIRLINE};${BAR}}
 .cf-sponsor{display:flex;}

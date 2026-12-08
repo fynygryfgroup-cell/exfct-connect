@@ -40,7 +40,7 @@ function rebuiltOrderForm(deal: OnboardingDeal): string {
     whiteLabel: deal.whiteLabel,
     addons,
     options: parseDealOptions(raw),
-    createdAt: deal.createdAt,
+    createdAt: Number.isNaN(Date.parse(String(deal.createdAt))) ? String(deal.createdAt) : new Date(String(deal.createdAt)).toISOString(),
   });
 }
 

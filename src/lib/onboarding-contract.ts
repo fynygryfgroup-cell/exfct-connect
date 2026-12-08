@@ -140,7 +140,7 @@ export interface PacketDocument {
 /** The packet as separate documents for review, in the order they appear in the signing PDF. */
 export function packetDocuments(orderFormText: string, schedules: readonly string[]): PacketDocument[] {
   return [
-    { id: "order-form", title: "Order Form", text: orderFormText.replace(/\n-{20,}\nMASTER SERVICES AGREEMENT[^\n]*\n-{20,}\n*$/, "\n") },
+    { id: "order-form", title: "Order Form", text: orderFormText.replace(/\n-{20,}\nMASTER SERVICES AGREEMENT[^\n]*\n-{20,}\s*$/, "").trimEnd() },
     { id: "msa-v26", title: "Master Services Agreement v2.6", text: MSA_V26_MASTER_TEXT_EXCERPT },
     ...schedules.flatMap((id) => {
       const schedule = scheduleById(id);
