@@ -7,7 +7,7 @@ type Issued = { tenantId: string; key: string; baseUrl: string | null; mode: str
 
 const ERRORS: Record<string, string> = {
   invalid_link: "This link is not valid. Check that you opened the full link from the email.",
-  link_used_or_expired: "This link has already been used or has expired. Contact ops@rtfct.net for a new one.",
+  link_used_or_expired: "This link has already been used or has expired. Contact ops@exfct.com for a new one.",
   issue_failed_retry: "The key could not be issued just now. The link still works, so try again in a minute.",
 };
 
@@ -33,7 +33,7 @@ export default function AccessPage(): JSX.Element {
       if (res.ok && body.key && body.tenantId) {
         setIssued(body as Issued);
         window.history.replaceState(null, "", window.location.pathname);
-      } else setError(ERRORS[body.error ?? ""] ?? "Something went wrong. Contact ops@rtfct.net.");
+      } else setError(ERRORS[body.error ?? ""] ?? "Something went wrong. Contact ops@exfct.com.");
     } catch {
       setError("Network error. The link still works, so try again.");
     } finally {
@@ -81,7 +81,7 @@ export default function AccessPage(): JSX.Element {
               <>
                 <h2 className="mt-10 text-xs font-medium uppercase tracking-institutional text-bone/60">TRIBUNAL: your first agent action</h2>
                 <p className="mt-4 text-sm leading-relaxed text-bone/80">
-                  The same key reports your agents&apos; tool, data, API and memory actions. Each one is sealed into Record with its causal chain. The RTFCT Python SDK does this in the background; this is the raw call it makes.
+                  The same key reports your agents&apos; tool, data, API and memory actions. Each one is sealed into Record with its causal chain. The Tribunal Python SDK does this in the background; this is the raw call it makes.
                 </p>
                 <pre className="mt-4 overflow-x-auto border border-bone/20 p-4 text-xs leading-relaxed text-bone/80">{tribunalExample}</pre>
               </>

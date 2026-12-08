@@ -93,10 +93,10 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
           marketing website, Agile Onboarding portals, and general public inquiries.
         </DocP>
         <DocP>
-          For Enterprise, Mid-Market, and Sovereign-tier clients utilizing the RTFCT compliance substrate, all payload
+          For Enterprise, Mid-Market, and Sovereign-tier clients utilizing the EXFCT compliance substrate, all payload
           evaluations, cryptographic logs, and telemetry processed through <Strong>The Forge</Strong> and secured within{" "}
           <Strong>The VLT (Vault)</Strong> are strictly governed by your <Strong>Master Services Agreement (MSA)</Strong>{" "}
-          and Data Processing Addendum. Data secured within the RTFCT Substrate is Dual-Master encrypted,
+          and Data Processing Addendum. Data secured within the EXFCT Substrate is Dual-Master encrypted,
           cryptographically sovereign, and{" "}
           <Strong>
             is mathematically isolated from all marketing ecosystems and never utilized for AI model training, profiling,
@@ -109,16 +109,16 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
 
       <section className="space-y-4">
         <DocP>
-          This Privacy Notice for <Strong>CIVITAS LLC</Strong> (doing business as <Strong>RTFCT</Strong>) (&quot;we,&quot;
+          This Privacy Notice for <Strong>CIVITAS GROUP LLC</Strong> (doing business as <Strong>EXFCT</Strong>) (&quot;we,&quot;
           &quot;us,&quot; or &quot;our&quot;), describes how and why we might access, collect, store, use, and/or share
           (&quot;process&quot;) your personal information when you use our services (&quot;Services&quot;), including when
           you:
         </DocP>
         <ul className="list-disc space-y-2 pl-6">
-          <li>Visit our website at rtfct.net or any website of ours that links to this Privacy Notice.</li>
-          <li>Access the RTFCT Connect Agile Onboarding portal.</li>
+          <li>Visit our website at exfct.com or any website of ours that links to this Privacy Notice.</li>
+          <li>Access the EXFCT Connect Agile Onboarding portal.</li>
           <li>
-            Engage with CIVITAS LLC, a dedicated compliance entity within the FYNYGRYF GROUP LLC ecosystem.
+            Engage with CIVITAS GROUP LLC, a dedicated compliance entity within the FYNYGRYF GROUP LLC ecosystem.
           </li>
           <li>Engage with us in other related ways, including any marketing or enterprise events.</li>
         </ul>
@@ -280,7 +280,7 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
             <Strong>AI TRAINING DATA (PUBLIC SERVICES ONLY):</Strong> To optimize sovereign marketing models.{" "}
             <Strong>Exceptions:</Strong>{" "}
             <Strong>
-              Under no circumstances are RTFCT client evidentiary logs, Forge telemetry, or VLT data utilized for AI model
+              Under no circumstances are EXFCT client evidentiary logs, Forge telemetry, or VLT data utilized for AI model
               training.
             </Strong>
           </li>
@@ -320,7 +320,7 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
         <EmphasisH2>5. Do we offer artificial intelligence-based products?</EmphasisH2>
         <DocP>As part of the wider ecosystem, we offer products powered by AI.</DocP>
         <DocP>
-          <Strong>Strict Carve-Out:</Strong> RTFCT operates as a forensic compliance substrate. The cryptographic logs,
+          <Strong>Strict Carve-Out:</Strong> EXFCT operates as a forensic compliance substrate. The cryptographic logs,
           evaluation matrices, and telemetry routed into <Strong>The VLT</Strong> are strictly protected by Dual-Master
           encryption and are <Strong>excluded entirely</Strong> from being ingested, analyzed, or utilized by any AI model
           for the purposes of training, optimization, or profiling.
@@ -343,7 +343,7 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
           Privacy Notice, unless a longer retention period is required by law.
         </DocP>
         <DocP>
-          <em>Note:</em> For Enterprise clients utilizing the RTFCT Substrate, evidentiary logs secured in The VLT are
+          <em>Note:</em> For Enterprise clients utilizing the EXFCT Substrate, evidentiary logs secured in The VLT are
           retained under strict, mathematically immutable 1,095-day schedules as dictated by the MSA and emerging statutory
           requirements (e.g., SB 24-205).
         </DocP>
@@ -354,7 +354,7 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
         <DocP>
           We have implemented appropriate and reasonable technical and organizational security measures designed to protect
           the security of any personal information we process. While public website interactions carry inherent internet
-          risks, telemetry routed through the RTFCT Forge utilizes rigorous out-of-band evaluation and AES-256-GCM
+          risks, telemetry routed through the EXFCT Forge utilizes rigorous out-of-band evaluation and AES-256-GCM
           Dual-Master Key Protocol encryption to secure data at rest in The VLT.
         </DocP>
       </section>
@@ -431,9 +431,9 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
           ecosystem&apos;s internal AI systems (e.g., Digivisors).
         </DocP>
         <DocP>
-          <Strong>THE RTFCT ISOLATION PROTOCOL:</Strong> By explicit architectural mandate, <Strong>CIVITAS LLC</Strong>{" "}
-          isolates all RTFCT Enterprise and Community Substrate traffic from the wider ecosystem. Telemetry, parameters,
-          API requests, and VLT storage logs generated by RTFCT clients are structurally partitioned. They are never
+          <Strong>THE EXFCT ISOLATION PROTOCOL:</Strong> By explicit architectural mandate, <Strong>CIVITAS GROUP LLC</Strong>{" "}
+          isolates all EXFCT Enterprise and Community Substrate traffic from the wider ecosystem. Telemetry, parameters,
+          API requests, and VLT storage logs generated by EXFCT clients are structurally partitioned. They are never
           ingested by Fynygryf Group ecosystem orchestrators and are mathematically shielded from internal AI training
           protocols.
         </DocP>
@@ -457,7 +457,7 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
           </a>
           , by phone at <a className={linkClass} href="tel:+17205466367">(720) 546-6367</a>, or by post at:
         </DocP>
-        <AddressBlock><Strong>CIVITAS LLC</Strong>
+        <AddressBlock><Strong>CIVITAS GROUP LLC</Strong>
           <br />
           Data Protection Officer
           <br />

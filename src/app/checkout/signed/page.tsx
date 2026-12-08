@@ -8,7 +8,7 @@ export const metadata = { title: "Agreement signed" };
 
 const NEXT_STEPS = [
   "Your invoice arrives by email within a few minutes from CIVITAS GROUP LLC. Terms are Net 30, by wire or ACH.",
-  "Your RTFCT environment is provisioned automatically, in watch-only (AUDIT) mode.",
+  "Your EXFCT environment is provisioned automatically, in watch-only (AUDIT) mode.",
   "A one-time link to collect your Clearance API key arrives by email once provisioning completes. It works once and expires after 14 days.",
 ];
 
@@ -32,10 +32,10 @@ export default function SignedPage(): JSX.Element {
           ))}
         </ol>
         <Link
-          href="https://rtfct.net"
+          href="https://exfct.com"
           className="mt-12 inline-block border border-bone/30 px-6 py-3 text-xs uppercase tracking-institutional hover:border-bone"
         >
-          Return to rtfct.net
+          Return to exfct.com
         </Link>
       </div>
     </main>

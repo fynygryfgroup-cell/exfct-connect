@@ -3,7 +3,7 @@ import { PragueLegalShell } from "@/components/legal/PragueLegalShell";
 
 export const metadata: Metadata = {
   title: "California Mandate Alignment",
-  description: "California AB 2013 & SB 942 alignment disclosure — CIVITAS LLC / RTFCT.",
+  description: "California AB 2013 & SB 942 alignment disclosure — CIVITAS GROUP LLC / EXFCT.",
 };
 
 export default function LegalCaPage(): JSX.Element {
@@ -12,11 +12,11 @@ export default function LegalCaPage(): JSX.Element {
       title="California · transparency & provenance"
       metaLine='JURIS-JURISDICTION-CA-2026 · Training-data transparency (AB 2013) · Latent-content provenance (SB 942) · Instrument date: May 2026'
       pdfHref="/api/legal/pdf/ca"
-      pdfFileName="CIVITAS-RTFCT-ca.pdf"
+      pdfFileName="CIVITAS-EXFCT-ca.pdf"
     >
       <p className="mt-0">
         California law imposes disclosure and provenance duties on deployers of automated decision systems and AI-generated
-        communicative material. <strong>RTFCT</strong> furnishes deterministic logging, cryptographically bound evidentiary
+        communicative material. <strong>EXFCT</strong> furnishes deterministic logging, cryptographically bound evidentiary
         exports, and Vault retention postures designed to support counsel in satisfying those duties when properly configured.
       </p>
       <p>

@@ -11,6 +11,7 @@ const store = vi.hoisted(() => ({
 }));
 const capturePayment = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/lib/stripe-store", () => store);
+vi.mock("@/lib/portal-infra", () => ({ clearOverageNotice: vi.fn(async () => undefined) }));
 vi.mock("@/lib/onboarding-advance", () => ({ capturePayment, recordCheckoutSubscription: vi.fn(async () => undefined) }));
 const completeRegistryPayment = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/lib/registry-payment", () => ({ completeRegistryPayment }));

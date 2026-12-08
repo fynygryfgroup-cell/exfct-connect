@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 import { PrintLegalArticle } from "@/components/print/PrintLegalArticle";
 
-const INITIAL_LEDGER = `DOCUMENT_SERIES=RTFCT_ORDER_FORM
+const INITIAL_LEDGER = `DOCUMENT-SERIES=EXFCT-ORDER-FORM
 REVISION=v2.6 (October 2026)
 BINDING_INSTRUMENT=CIVITAS_MSA_PLUS_ORDER_FORM
 EXECUTION_VECTOR=MANUAL_HTML_TEMPLATE
@@ -33,7 +33,7 @@ export function OrderFormPrintClient(): JSX.Element {
     const txn = randomHex16();
     setLedgerText(
       [
-        "DOCUMENT_SERIES=RTFCT_ORDER_FORM",
+        "DOCUMENT-SERIES=EXFCT-ORDER-FORM",
         "REVISION=v2.6 (October 2026)",
         "BINDING_INSTRUMENT=CIVITAS_MSA_PLUS_ORDER_FORM",
         "EXECUTION_VECTOR=MANUAL_HTML_TEMPLATE",
@@ -53,11 +53,11 @@ export function OrderFormPrintClient(): JSX.Element {
 
   return (
     <PrintLegalArticle
-      footerMeta="© CIVITAS GROUP LLC · RTFCT substrate procurement · Order Form v2.6 · Manual PDF generation template"
-      metaLine="RTFCT substrate order form · version 2.6 · october 2026"
+      footerMeta="© CIVITAS GROUP LLC · EXFCT substrate procurement · Order Form v2.6 · Manual PDF generation template"
+      metaLine="EXFCT substrate order form · version 2.6 · october 2026"
     >
       <h1 className="font-mono text-[13pt] font-semibold uppercase tracking-[0.06em] text-black">
-        RTFCT Substrate Order Form
+        EXFCT Substrate Order Form
       </h1>
 
       <p className="mt-4">

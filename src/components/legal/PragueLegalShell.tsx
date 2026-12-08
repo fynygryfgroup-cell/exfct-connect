@@ -18,7 +18,7 @@ export function PragueLegalShell(props: PragueLegalShellProps): JSX.Element {
       <div className="mx-auto max-w-[48rem] border-x border-accent-gold/25 px-6 py-12 md:px-12 md:py-16">
         <header className="border-b border-accent-gold/40 pb-8">
           <p className="font-legal-meta text-[0.6875rem] uppercase tracking-[0.2em] text-accent-gold">
-            RTFCT · CIVITAS LLC · Institutional instrument
+            EXFCT · CIVITAS GROUP LLC · Institutional instrument
           </p>
           <h1 className="mt-4 font-legal-display text-[1.6rem] font-normal leading-snug tracking-tight text-bone md:text-[1.85rem]">
             {props.title}

@@ -1,4 +1,5 @@
 import { hmacSha256Hex } from "@/lib/edge-crypto";
+import { BUILDER_LIMITS, planLimits } from "@/lib/clearance-limits";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { BUILDER } from "@/lib/builder";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
@@ -264,6 +265,7 @@ async function advanceToProvisioned(deal: OnboardingDeal): Promise<void> {
       deal.company,
       undefined,
       tribunal,
+      plan?.selfServe ? BUILDER_LIMITS : await planLimits(deal.planCode),
     );
     if (!tenant.ok) {
       await recordStageError(deal, tenant.error, ...PROVISION_STATES);

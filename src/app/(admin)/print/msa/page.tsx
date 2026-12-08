@@ -4,7 +4,7 @@ import { MsaDocument } from "@/components/legal/MsaDocument";
 
 export const metadata: Metadata = {
   title: "MSA · Printable",
-  description: "CIVITAS LLC Master Services Agreement v2.6 — printable routing.",
+  description: "CIVITAS GROUP LLC Master Services Agreement v2.6 — printable routing.",
 };
 
 export default function PrintMsaPage(): JSX.Element {

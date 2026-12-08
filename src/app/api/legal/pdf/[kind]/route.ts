@@ -14,10 +14,10 @@ function pdfEscape(value: string): string {
 }
 
 const DOC_LABELS: Record<LegalPdfKind, string> = {
-  privacy: "Privacy Notice · CIVITAS LLC (RTFCT)",
-  terms: "Terms of Service · CIVITAS LLC (RTFCT)",
-  msa: "Master Services Agreement v2.6 (October 2026) · CIVITAS LLC",
-  cancellation: "Return & Cancellation Policy · CIVITAS LLC (RTFCT)",
+  privacy: "Privacy Notice · CIVITAS GROUP LLC (EXFCT)",
+  terms: "Terms of Service · CIVITAS GROUP LLC (EXFCT)",
+  msa: "Master Services Agreement v2.6 (October 2026) · CIVITAS GROUP LLC",
+  cancellation: "Return & Cancellation Policy · CIVITAS GROUP LLC (EXFCT)",
   co: "Regulatory Disclosure · Colorado mandate alignment",
   ca: "Regulatory Disclosure · California mandate alignment",
   tx: "Regulatory Disclosure · Texas mandate alignment",
@@ -32,11 +32,11 @@ export async function GET(_request: Request, context: { params: { kind: string }
   const label = DOC_LABELS[kind];
   const lines = [
     label,
-    "AUTHORITATIVE RENDER · RTFCT Sovereign Disclosure Layer",
+    "AUTHORITATIVE RENDER · EXFCT Sovereign Disclosure Layer",
     "This PDF is generated for GC-grade portability. The binding HTML route remains canonical when versions diverge.",
     "",
     kind === "msa"
-      ? "For full agreement text refer to published MSA excerpt at https://rtfct.net/legal/msa"
+      ? "For full agreement text refer to published MSA excerpt at https://exfct.com/legal/msa"
       : `Document class: ${kind.toUpperCase()}`,
   ];
 
@@ -50,7 +50,7 @@ export async function GET(_request: Request, context: { params: { kind: string }
     `5 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
   ];
   const pdf = `%PDF-1.4\n${objects.join("\n")}\n%%EOF`;
-  const filename = `CIVITAS-RTFCT-${kind}.pdf`;
+  const filename = `CIVITAS-EXFCT-${kind}.pdf`;
 
   return new Response(pdf, {
     headers: {
