@@ -4,23 +4,43 @@ import Link from "next/link";
 import { BuildInterstitial } from "@/components/funnel/BuildInterstitial";
 import { useDeal } from "@/components/funnel/useDeal";
 
+const SIGN_STAGES = ["Preparing packet", "Read and sign", "Executed"] as const;
+
 /** Assembled packet contents and the LibreSign signer, embedded. */
 export function LegalPacket(props: { dealId: string }): JSX.Element {
   const { deal, error } = useDeal(props.dealId);
   if (error) return <p className="text-sm text-bone/70">This agreement link is not valid ({error}).</p>;
   if (!deal) return <p className="text-xs uppercase tracking-institutional text-bone/50">Loading agreement…</p>;
   const signed = !["plan_configured", "schedules_assembled"].includes(deal.state);
+  const documents = ["Order Form", "Master Services Agreement v2.6", ...deal.schedules.map((s) => s.title)];
+  const stage = signed ? 2 : deal.signUrl ? 1 : 0;
 
   return (
     <div className="grid gap-px bg-bone/20 lg:grid-cols-[1fr_2fr]">
       <aside className="bg-obsidian p-6">
         <h2 className="text-xs font-medium uppercase tracking-institutional text-bone/60">Agreement packet</h2>
         <p className="mt-3 text-sm text-bone">{deal.company} — {deal.planName}</p>
+        <p className="mt-2 text-xs text-bone/60">
+          {documents.length} documents in one packet. One signature covers all of them.
+        </p>
         <ol className="mt-6 space-y-3 text-sm text-bone/80">
-          <li>Order Form</li>
-          <li>Master Services Agreement v2.6</li>
-          {deal.schedules.map((s) => (
-            <li key={s.id}>{s.title}</li>
+          {documents.map((title, i) => (
+            <li key={title} className="flex gap-3">
+              <span className="w-6 shrink-0 text-xs text-bone/40">{String(i + 1).padStart(2, "0")}</span>
+              {title}
+            </li>
+          ))}
+        </ol>
+        <ol aria-label="Signing progress" className="mt-8 space-y-2 border-t border-bone/20 pt-6">
+          {SIGN_STAGES.map((label, i) => (
+            <li
+              key={label}
+              aria-current={i === stage ? "step" : undefined}
+              className={`text-xs uppercase tracking-institutional ${i === stage ? "text-accent-gold" : i < stage ? "text-bone/70" : "text-bone/30"}`}
+            >
+              {i < stage ? "✓ " : `${i + 1} `}
+              {label}
+            </li>
           ))}
         </ol>
         <p className="mt-6 text-xs text-bone/50">Fees: Pricing Schedule Version 2026.2.</p>
