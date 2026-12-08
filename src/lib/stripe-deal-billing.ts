@@ -36,6 +36,36 @@ export async function verifyStripePlan(planCode: string, amountCents: number): P
   }
 }
 
+export type PromotionCheck =
+  | { configured: false }
+  | { configured: true; ok: true; id: string }
+  | { configured: true; ok: false; error: "promotion_code_invalid" | "stripe_unreachable" };
+
+/** Resolves a customer-entered Stripe promotion code to its id; only active, unexpired codes pass. */
+export async function resolvePromotionCode(code: string): Promise<PromotionCheck> {
+  const stripe = getStripeClient();
+  if (!stripe) return { configured: false };
+  try {
+    const list = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
+    const promo = list.data[0];
+    const expired = promo?.expires_at ? promo.expires_at * 1000 < Date.now() : false;
+    const used = promo?.max_redemptions ? promo.times_redeemed >= promo.max_redemptions : false;
+    return promo && !expired && !used ? { configured: true, ok: true, id: promo.id } : { configured: true, ok: false, error: "promotion_code_invalid" };
+  } catch {
+    return { configured: true, ok: false, error: "stripe_unreachable" };
+  }
+}
+
+/** Promotion code id the order was placed with, kept in the deal's options. */
+export function dealPromotionCodeId(optionsJson: string | null | undefined): string | null {
+  try {
+    const id = (JSON.parse(optionsJson || "{}") as { promotionCodeId?: unknown }).promotionCodeId;
+    return typeof id === "string" && /^promo_[A-Za-z0-9]+$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 export type DealSubscriptionResult =
   | { configured: false }
   | { configured: true; ok: false; error: string }
@@ -62,6 +92,7 @@ export async function createDealSubscription(deal: OnboardingDeal): Promise<Deal
     }
     const dest = await destinationFor(entity);
     if (!dest.ok) return { configured: true, ok: false, error: dest.error };
+    const promotionCode = dealPromotionCodeId(deal.optionsJson);
     const meta = { deal_id: deal.id, entity: entity.key, plan_code: deal.planCode, ...(entity.productLine ? { product_line: entity.productLine } : {}) };
     const customer = await stripe.customers.create(
       { email: deal.contactEmail, name: deal.company, metadata: { deal_id: deal.id } },
@@ -76,6 +107,7 @@ export async function createDealSubscription(deal: OnboardingDeal): Promise<Deal
         automatic_tax: { enabled: automaticTaxOn() },
         payment_settings: { payment_method_types: ["card", "us_bank_account", "customer_balance"] },
         metadata: meta,
+        ...(promotionCode ? { discounts: [{ promotion_code: promotionCode }] } : {}),
         ...(dest.destination ? { transfer_data: { destination: dest.destination } } : {}),
       },
       { idempotencyKey: `deal-${deal.id}-subscription` },
