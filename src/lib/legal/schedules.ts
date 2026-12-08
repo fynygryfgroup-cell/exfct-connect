@@ -8,7 +8,7 @@
  *
  * Schedules never carry rates: fees are fixed by name in the Pricing Schedule.
  */
-export const PRICING_SCHEDULE_VERSION = "2026.1";
+export const PRICING_SCHEDULE_VERSION = "2026.2";
 export const PRICING_SCHEDULE_NAME = `Pricing Schedule Version ${PRICING_SCHEDULE_VERSION}`;
 
 export type ScheduleId =

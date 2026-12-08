@@ -66,6 +66,19 @@ export function dealPromotionCodeId(optionsJson: string | null | undefined): str
   }
 }
 
+/** Add-on price lookup keys (other than TRIBUNAL) stored on the deal when it was opened. */
+export function dealAddOnCodes(optionsJson: string | null | undefined): string[] {
+  try {
+    const addons = (JSON.parse(optionsJson || "{}") as { addons?: unknown }).addons;
+    if (!Array.isArray(addons)) return [];
+    return addons
+      .map((a) => (a as { code?: unknown })?.code)
+      .filter((c): c is string => typeof c === "string" && /^[a-z][a-z-]*-(monthly|yearly)$/.test(c));
+  } catch {
+    return [];
+  }
+}
+
 export type DealSubscriptionResult =
   | { configured: false }
   | { configured: true; ok: false; error: string }
@@ -73,7 +86,7 @@ export type DealSubscriptionResult =
 
 /**
  * Called once the agreement is executed: Stripe customer plus one subscription
- * (plan and any TRIBUNAL add-on as items) invoiced net 30, payable by card,
+ * (plan, TRIBUNAL and any other add-ons as items) invoiced net 30, payable by card,
  * ACH debit or bank transfer on the hosted invoice page. Idempotency keys are
  * derived from the deal id, so a retried sweep returns the same objects.
  */
@@ -83,7 +96,7 @@ export async function createDealSubscription(deal: OnboardingDeal): Promise<Deal
   const entity = getStripeEntity(DEAL_ENTITY);
   if (!entity) return { configured: true, ok: false, error: "unknown_entity" };
   try {
-    const codes = [deal.planCode, ...(deal.tribunal ? [deal.tribunal] : [])];
+    const codes = [deal.planCode, ...(deal.tribunal ? [deal.tribunal] : []), ...dealAddOnCodes(deal.optionsJson)];
     const prices: Stripe.Price[] = [];
     for (const code of codes) {
       const price = await activePrice(stripe, code);

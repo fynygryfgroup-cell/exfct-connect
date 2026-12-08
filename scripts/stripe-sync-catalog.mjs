@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Mirrors the canonical plan catalogue (rtfct.net /api/plans, built from
+ * Mirrors the canonical plan catalogue (exfct.com /api/plans, built from
  * rtfct-website lib/plans.ts) into Stripe Billing Products and Prices. Plan
  * codes become Price lookup keys, so Connect never stores an amount. A changed
  * amount creates a new Price and moves the lookup key to it. Safe to re-run.
@@ -8,7 +8,7 @@
  *   STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-sync-catalog.mjs [--dry-run]
  */
 const key = process.env.STRIPE_SECRET_KEY?.trim();
-const site = (process.env.RTFCT_SITE_URL?.trim() || "https://rtfct.net").replace(/\/+$/, "");
+const site = (process.env.RTFCT_SITE_URL?.trim() || "https://exfct.com").replace(/\/+$/, "");
 const dry = process.argv.includes("--dry-run");
 if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
 
@@ -72,12 +72,13 @@ async function ensurePrice(productId, code, amountDollars, interval) {
 const res = await fetch(`${site}/api/plans`, { headers: { accept: "application/json" } });
 if (!res.ok) throw new Error(`${site}/api/plans: ${res.status}`);
 const cat = await res.json();
-const plans = [...(cat.record ?? []), ...(cat.clearance ?? []), ...(cat.addons ?? [])];
+const plans = [...(cat.record ?? []), ...(cat.clearance ?? []), ...(cat.addons ?? []), ...(cat.builder ? [cat.builder] : [])];
 if (!plans.length) throw new Error("plan catalogue is empty");
 
 for (const p of plans) {
+  // Product ids keep their original prefix (ids are immutable); names are what customers see.
   const productId = `rtfct-${p.base}`;
-  await ensureProduct(productId, `RTFCT ${p.name.toUpperCase()}`, p.fit, TAX.saas, "rtfct");
+  await ensureProduct(productId, `EXFCT ${p.name.toUpperCase()}`, p.fit, TAX.saas, "rtfct");
   await ensurePrice(productId, p.yearly.code, p.yearly.amount, "year");
   await ensurePrice(productId, p.monthly.code, p.monthly.amount, "month");
 }

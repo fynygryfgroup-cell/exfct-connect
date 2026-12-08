@@ -27,9 +27,9 @@ describe("legal schedules", () => {
   // Counsel supplies the text for these; until then they ship as marked placeholders.
   const COUNSEL_PENDING = new Set(["reseller-agreement", "mnda", "acceptable-use", "subprocessor-register", "pass-through-schedule"]);
 
-  it("every schedule names Pricing Schedule 2026.1 and carries no dollar rates", () => {
+  it("every schedule names Pricing Schedule 2026.2 and carries no dollar rates", () => {
     for (const s of [...LEGAL_SCHEDULES, ...STANDALONE_INSTRUMENTS]) {
-      expect(s.text).toContain("Pricing Schedule Version 2026.1");
+      expect(s.text).toContain("Pricing Schedule Version 2026.2");
       expect(s.text).not.toMatch(/\$\s?\d/);
       if (COUNSEL_PENDING.has(s.id)) continue;
       expect(s.status).toBe("final");

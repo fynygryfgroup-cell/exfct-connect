@@ -22,7 +22,7 @@ export function LegalPacket(props: { dealId: string }): JSX.Element {
             <li key={s.id}>{s.title}</li>
           ))}
         </ol>
-        <p className="mt-6 text-xs text-bone/50">Fees: Pricing Schedule Version 2026.1.</p>
+        <p className="mt-6 text-xs text-bone/50">Fees: Pricing Schedule Version 2026.2.</p>
         {deal.error ? <p className="mt-4 text-xs text-bone/60">Status: {deal.error}</p> : null}
       </aside>
       <section className="min-h-[70vh] bg-obsidian">

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { PlanInterval, PublicPlanCatalogue } from "@/lib/public-plans";
 import { formatUsd } from "@/lib/public-plans";
+import { PRICING_SCHEDULE_VERSION } from "@/lib/legal/schedules";
 
 const STANDARD_RETENTION_DAYS = 1095;
 
@@ -29,9 +30,7 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
   const [base, setBase] = useState(catalogue.record[0]?.base ?? "");
   const [clearance, setClearance] = useState(false);
   const [interval, setInterval] = useState<PlanInterval>("yearly");
-  const [tribunal, setTribunal] = useState(false);
-  const [forensic, setForensic] = useState(false);
-  const [dedicatedInfra, setDedicatedInfra] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const [retentionInput, setRetentionInput] = useState(String(STANDARD_RETENTION_DAYS));
   const retentionDays = Math.max(STANDARD_RETENTION_DAYS, Math.floor(Number(retentionInput)) || STANDARD_RETENTION_DAYS);
   const [company, setCompany] = useState("");
@@ -45,7 +44,14 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
   const clearancePlan = catalogue.clearance.find((p) => p.base === `${base}-plus`) ?? null;
   const plan = clearance && clearancePlan ? clearancePlan : recordPlan;
   const price = plan?.[interval];
-  const addon = useMemo(() => catalogue.addons.find((a) => a.base === "tribunal")?.[interval] ?? null, [catalogue.addons, interval]);
+  const clearanceDelta = clearancePlan && recordPlan ? clearancePlan[interval].amount - recordPlan[interval].amount : null;
+  const planBase = plan?.base ?? base;
+  const offered = useMemo(() => catalogue.addons.filter((a) => a.eligible.includes(planBase)), [catalogue.addons, planBase]);
+  const included = useMemo(() => catalogue.addons.filter((a) => a.included.includes(planBase)), [catalogue.addons, planBase]);
+  const chosen = offered.filter((a) => selected.includes(a.base));
+  const total = (price?.amount ?? 0) + chosen.reduce((sum, a) => sum + a[interval].amount, 0);
+  const hasModule = (b: string) => chosen.some((a) => a.base === b) || included.some((a) => a.base === b);
+  const toggleAddon = (b: string) => setSelected((s) => (s.includes(b) ? s.filter((x) => x !== b) : [...s, b]));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,8 +66,8 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
         company,
         contactName,
         contactEmail,
-        addons: tribunal && addon ? [{ code: addon.code }] : [],
-        options: { bundle: false, forensic, dedicatedInfra, retentionDays },
+        addons: chosen.map((a) => ({ code: a[interval].code })),
+        options: { bundle: false, forensic: hasModule("forensic"), dedicatedInfra: hasModule("dedicated-infra"), retentionDays },
         lead: { source: "connect-order" },
         ...(promotionCode.trim() ? { promotionCode: promotionCode.trim() } : {}),
       }),
@@ -100,21 +106,27 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
         <section className={`${box} bg-obsidian`}>
           <h2 className={label}>02 — Clearance</h2>
           <button type="button" disabled={!clearancePlan} onClick={() => setClearance(!clearance)} className={`mt-4 ${toggle(clearance)} disabled:opacity-40`}>
-            {clearancePlan ? (clearance ? "Clearance selected" : "Add Clearance (Interceptor)") : "Clearance not offered on this tier"}
+            {clearancePlan
+              ? `${clearance ? "Clearance (+) selected" : "Add Clearance (+)"}${clearanceDelta !== null ? ` — +${formatUsd(clearanceDelta)}` : ""}`
+              : "Clearance (+) not offered on this tier"}
           </button>
         </section>
         <section className={`${box} bg-obsidian`}>
-          <h2 className={label}>03 — Add-ons and riders</h2>
+          <h2 className={label}>03 — Add-ons</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <button type="button" disabled={!addon} onClick={() => setTribunal(!tribunal)} className={`${toggle(tribunal)} disabled:opacity-40`}>
-              TRIBUNAL{addon ? ` — ${formatUsd(addon.amount)}` : " — not priced"}
-            </button>
-            <button type="button" onClick={() => setForensic(!forensic)} className={toggle(forensic)}>
-              Forensic rider
-            </button>
-            <button type="button" onClick={() => setDedicatedInfra(!dedicatedInfra)} className={toggle(dedicatedInfra)}>
-              Dedicated infrastructure rider
-            </button>
+            {offered.map((a) => (
+              <button key={a.base} type="button" onClick={() => toggleAddon(a.base)} className={toggle(selected.includes(a.base))}>
+                <span className="block font-medium text-bone">{a.name}</span>
+                <span className="mt-1 block">+{formatUsd(a[interval].amount)}</span>
+              </button>
+            ))}
+            {included.map((a) => (
+              <div key={a.base} className={`${toggle(true)} opacity-70`}>
+                <span className="block font-medium text-bone">{a.name}</span>
+                <span className="mt-1 block">Included</span>
+              </div>
+            ))}
+            {offered.length + included.length === 0 ? <p className="text-xs text-bone/50">No add-ons are offered on this tier.</p> : null}
           </div>
           <label className="mt-4 flex flex-col text-xs uppercase tracking-institutional text-bone/50">
             Retention (days)
@@ -128,7 +140,7 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
               className="mt-1 w-40 border border-bone/30 bg-transparent px-3 py-2 text-sm text-bone"
             />
           </label>
-          <p className="mt-2 text-xs text-bone/50">Riders are priced under Pricing Schedule Version 2026.1 and attach to your agreement packet.</p>
+          <p className="mt-2 text-xs text-bone/50">Add-ons are priced under Pricing Schedule Version {PRICING_SCHEDULE_VERSION}, billed on the same invoice as your plan, and their riders attach to your agreement packet.</p>
         </section>
         <section className={`${box} bg-obsidian`}>
           <h2 className={label}>04 — Signer</h2>
@@ -167,8 +179,17 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JS
         <p className="mt-4 text-xl font-medium uppercase tracking-institutional text-bone">{plan?.name ?? "—"}</p>
         <p className="mt-2 text-sm text-bone/70">
           {price ? `${formatUsd(price.amount)} / ${interval === "yearly" ? "year" : "month"}` : "—"}
-          {tribunal && addon ? ` + TRIBUNAL ${formatUsd(addon.amount)}` : ""}
         </p>
+        {chosen.map((a) => (
+          <p key={a.base} className="mt-1 text-sm text-bone/70">
+            + {a.name} {formatUsd(a[interval].amount)}
+          </p>
+        ))}
+        {chosen.length ? (
+          <p className="mt-3 text-sm font-medium text-bone">
+            Total {formatUsd(total)} / {interval === "yearly" ? "year" : "month"}
+          </p>
+        ) : null}
         <button type="submit" disabled={busy || !price} className="mt-auto border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional text-bone hover:bg-accent-gold hover:text-obsidian disabled:opacity-40">
           {busy ? "Assembling agreement…" : "Assemble agreement"}
         </button>

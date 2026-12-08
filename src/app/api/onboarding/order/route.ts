@@ -8,7 +8,7 @@ export const runtime = "edge";
 /**
  * Same-origin entry for the public order configurator. Prices are never taken
  * from the browser: plan and add-on amounts are resolved from the public
- * catalogue (Pricing Schedule 2026.1 on rtfct.net), then the deal is opened by
+ * catalogue (Pricing Schedule 2026.2 on exfct.com), then the deal is opened by
  * the same code path as the bearer `/api/onboarding/initiate`.
  */
 export async function POST(request: Request): Promise<Response> {
@@ -30,16 +30,17 @@ export async function POST(request: Request): Promise<Response> {
   const price = prices.find((p) => p.code === code);
   if (!price) return NextResponse.json({ error: "validation_failed" }, { status: 400 });
 
-  const addonCode = Array.isArray(body.addons) ? String((body.addons[0] as { code?: unknown })?.code ?? "") : "";
-  const addonPrice = catalogue.addons.flatMap((a) => [a.yearly, a.monthly]).find((p) => p.code === addonCode);
-  if (addonCode && !addonPrice) return NextResponse.json({ error: "validation_failed" }, { status: 400 });
+  const addonPrices = catalogue.addons.flatMap((a) => [a.yearly, a.monthly]);
+  const requested = Array.isArray(body.addons) ? body.addons.map((a) => String((a as { code?: unknown })?.code ?? "")) : [];
+  const addons = requested.map((c) => addonPrices.find((p) => p.code === c));
+  if (addons.some((p) => !p)) return NextResponse.json({ error: "validation_failed" }, { status: 400 });
 
   return initiateDeal(
     {
       ...body,
       planName: price.name,
       amountCents: Math.round(price.amount * 100),
-      addons: addonPrice ? [{ code: addonPrice.code, amountCents: Math.round(addonPrice.amount * 100) }] : [],
+      addons: addons.map((p) => ({ code: p!.code, amountCents: Math.round(p!.amount * 100) })),
     },
     new URL(request.url).origin,
   );

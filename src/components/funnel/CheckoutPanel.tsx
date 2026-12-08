@@ -48,7 +48,7 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
       <section className="bg-obsidian p-6">
         <h2 className="text-xs font-medium uppercase tracking-institutional text-bone/60">First invoice</h2>
         <p className="mt-3 text-2xl font-medium text-bone">{usd(deal.amountCents)}</p>
-        <p className="mt-2 text-sm text-bone/70">{deal.planName} — per Pricing Schedule Version 2026.1</p>
+        <p className="mt-2 text-sm text-bone/70">{deal.planName} — per Pricing Schedule Version 2026.2</p>
         {deal.error ? <p className="mt-4 text-xs text-bone/60">Status: {deal.error}</p> : null}
       </section>
       <section className="bg-obsidian p-6">
