@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { PlanInterval, PublicPlanCatalogue } from "@/lib/public-plans";
 import { formatUsd } from "@/lib/public-plans";
 import { PRICING_SCHEDULE_VERSION } from "@/lib/legal/schedules";
+import type { OrderPreset } from "@/lib/order-preset";
 
 const STANDARD_RETENTION_DAYS = 1095;
 
@@ -24,13 +25,13 @@ const ORDER_ERRORS: Record<string, string> = {
   signature_request_failed: "The signing packet could not be prepared. Your order was not placed. Try again, or contact sales@rtfct.net.",
 };
 
-export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue }): JSX.Element {
+export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue; preset?: Partial<OrderPreset> }): JSX.Element {
   const router = useRouter();
-  const { catalogue } = props;
-  const [base, setBase] = useState(catalogue.record[0]?.base ?? "");
-  const [clearance, setClearance] = useState(false);
-  const [interval, setInterval] = useState<PlanInterval>("yearly");
-  const [selected, setSelected] = useState<string[]>([]);
+  const { catalogue, preset = {} } = props;
+  const [base, setBase] = useState(preset.base ?? catalogue.record[0]?.base ?? "");
+  const [clearance, setClearance] = useState(preset.clearance ?? false);
+  const [interval, setInterval] = useState<PlanInterval>(preset.interval ?? "yearly");
+  const [selected, setSelected] = useState<string[]>(preset.addons ?? []);
   const [retentionInput, setRetentionInput] = useState(String(STANDARD_RETENTION_DAYS));
   const retentionDays = Math.max(STANDARD_RETENTION_DAYS, Math.floor(Number(retentionInput)) || STANDARD_RETENTION_DAYS);
   const [company, setCompany] = useState("");
