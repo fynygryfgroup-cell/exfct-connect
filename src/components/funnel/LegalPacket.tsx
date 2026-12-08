@@ -16,7 +16,7 @@ export function LegalPacket(props: { dealId: string }): JSX.Element {
   const stage = signed ? 2 : deal.signUrl ? 1 : 0;
 
   return (
-    <div className="grid gap-px bg-bone/20 lg:grid-cols-[1fr_2fr]">
+    <div className="grid gap-px bg-bone/20 xl:grid-cols-[260px_1fr]">
       <aside className="bg-obsidian p-6">
         <h2 className="text-xs font-medium uppercase tracking-institutional text-bone/60">Agreement packet</h2>
         <p className="mt-3 text-sm text-bone">{deal.company} — {deal.planName}</p>
