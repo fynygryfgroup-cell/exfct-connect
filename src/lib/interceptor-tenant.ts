@@ -36,6 +36,9 @@ export async function tenantIdForDeal(dealId: string, company: string): Promise<
   return `${slug}-${(await sha256Hex(dealId)).slice(0, 8)}`;
 }
 
+/** Monthly Clearance meter limits; they drive the 80 / 100 / 150 % usage alerts. A missing meter has no limit. */
+export type TenantLimits = { requests?: number; tokens?: number; registry?: number };
+
 export type TenantResult =
   | { ok: true; tenantId: string }
   | { ok: false; configured: boolean; error: string };
@@ -49,6 +52,7 @@ export async function ensureTenant(
   name: string,
   packs = INTERCEPTOR_DEFAULT_PACKS,
   tribunal = false,
+  limits?: TenantLimits,
 ): Promise<TenantResult> {
   const cfg = config();
   if (!cfg) return { ok: false, configured: false, error: "interceptor_not_configured" };
@@ -56,7 +60,7 @@ export async function ensureTenant(
     const res = await fetch(`${cfg.url}/v1/rtfct/admin/tenants`, {
       method: "POST",
       headers: { authorization: `Bearer ${cfg.adminKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ id: tenantId, name: name.slice(0, 120), packs, mode: "AUDIT", tribunal }),
+      body: JSON.stringify({ id: tenantId, name: name.slice(0, 120), packs, mode: "AUDIT", tribunal, ...(limits ? { limits } : {}) }),
     });
     // The 201 body carries a key; it is dropped here and a fresh one is issued at claim time.
     await res.body?.cancel();
@@ -68,6 +72,15 @@ export async function ensureTenant(
       });
       await on.body?.cancel();
       if (!on.ok) return { ok: false, configured: true, error: `interceptor-tribunal:${on.status}` };
+    }
+    if (res.status === 409 && limits) {
+      const put = await fetch(`${cfg.url}/v1/rtfct/admin/tenants/${encodeURIComponent(tenantId)}/limits`, {
+        method: "PUT",
+        headers: { authorization: `Bearer ${cfg.adminKey}`, "content-type": "application/json" },
+        body: JSON.stringify(limits),
+      });
+      await put.body?.cancel();
+      if (!put.ok) return { ok: false, configured: true, error: `interceptor-limits:${put.status}` };
     }
     if (res.status === 201 || res.status === 409) return { ok: true, tenantId };
     return { ok: false, configured: true, error: `interceptor:${res.status}` };
