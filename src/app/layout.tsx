@@ -29,7 +29,7 @@ async function hostBrand() {
 export async function generateMetadata(): Promise<Metadata> {
   const { name } = await hostBrand();
   return {
-    metadataBase: new URL("https://rtfct.net"),
+    metadataBase: new URL("https://exfct.com"),
     title: { default: name, template: `%s · ${name}` },
   };
 }

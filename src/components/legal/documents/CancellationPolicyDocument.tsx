@@ -132,7 +132,7 @@ export function CancellationPolicyPrintArticle(): JSX.Element {
   const primitives = createCancellationPrimitives("print");
   return (
     <PrintLegalArticle
-      footerMeta="CIVITAS LLC (RTFCT) · Return & Cancellation Policy · GC-grade printable · May 15, 2026"
+      footerMeta="CIVITAS GROUP LLC (EXFCT) · Return & Cancellation Policy · GC-grade printable · May 15, 2026"
       metaLine="Cancellation policy · Last updated May 15, 2026 · Printable routing"
     >
       <CancellationPolicySections primitives={primitives} />

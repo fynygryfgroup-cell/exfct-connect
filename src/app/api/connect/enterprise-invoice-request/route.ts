@@ -141,7 +141,7 @@ async function sendTreasuryEmail(input: {
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      from: "RTFCT Connect Treasury <briefings@rtfct.net>",
+      from: "EXFCT Connect Treasury <briefings@rtfct.net>",
       to: [input.to],
       subject: input.subject,
       html: input.html,

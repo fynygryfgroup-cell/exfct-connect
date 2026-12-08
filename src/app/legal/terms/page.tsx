@@ -3,19 +3,19 @@ import { PragueLegalShell } from "@/components/legal/PragueLegalShell";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "Terms of Service for CIVITAS LLC (doing business as RTFCT).",
+  description: "Terms of Service for CIVITAS GROUP LLC (doing business as EXFCT).",
 };
 
 export default function TermsOfServicePage(): JSX.Element {
   return (
     <PragueLegalShell
       title="Terms of Service"
-      metaLine='Document ID TOS-RTFCT-CIV · Class: adhesion terms · Acceptance: browse-wrap & subscription instruments · Revised May 15, 2026'
+      metaLine='Document ID TOS-EXFCT-CIV · Class: adhesion terms · Acceptance: browse-wrap & subscription instruments · Revised May 15, 2026'
       pdfHref="/api/legal/pdf/terms"
-      pdfFileName="CIVITAS-RTFCT-terms.pdf"
+      pdfFileName="CIVITAS-EXFCT-terms.pdf"
     >
       <p className="mt-0">
-        These Terms of Service govern access to RTFCT-marketed surfaces operated by <strong>CIVITAS LLC</strong>.
+        These Terms of Service govern access to EXFCT-marketed surfaces operated by <strong>CIVITAS GROUP LLC</strong>.
         Sovereign-tier deployments additionally reference the executed Master Services Agreement and Service Schedule(s).
       </p>
       <p>

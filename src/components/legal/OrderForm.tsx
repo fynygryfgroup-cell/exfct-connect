@@ -15,7 +15,7 @@ export function OrderForm(props: OrderFormProps): JSX.Element {
         <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-black">
           Cryptographic Records <span className="text-neutral-400">|</span> CIVITAS GROUP LLC
         </p>
-        <h1 className="mt-8 text-lg font-semibold uppercase tracking-[0.12em] md:text-xl">RTFCT Substrate Order Form</h1>
+        <h1 className="mt-8 text-lg font-semibold uppercase tracking-[0.12em] md:text-xl">EXFCT Substrate Order Form</h1>
       </header>
 
       <div className="mt-10 space-y-8">
@@ -96,7 +96,7 @@ export function OrderForm(props: OrderFormProps): JSX.Element {
         <section className="space-y-3 font-mono">
           <h2 className="text-xs font-semibold uppercase tracking-[0.22em] text-neutral-800">[DIGITAL EXECUTION LEDGER]</h2>
           <pre className="overflow-x-auto rounded-none border border-zinc-300 bg-zinc-50 p-4 text-left text-sm leading-relaxed text-zinc-900 whitespace-pre-wrap">
-            {`DOCUMENT_SERIES=RTFCT_ORDER_FORM
+            {`DOCUMENT-SERIES=EXFCT-ORDER-FORM
 REVISION=v2.6 (October 2026)
 BINDING_INSTRUMENT=CIVITAS_MSA_PLUS_ORDER_FORM
 EXECUTION_VECTOR=CONNECT_DIGITAL_LEDGER (non-wet-sign posture)
@@ -115,7 +115,7 @@ routing_notes       Wet-ink counterpart signatures remain enforceable where elec
       </div>
 
       <footer className="mt-12 border-t border-black pt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-600">
-        © CIVITAS GROUP LLC · RTFCT substrate procurement reference · Order Form v2.6
+        © CIVITAS GROUP LLC · EXFCT substrate procurement reference · Order Form v2.6
       </footer>
     </div>
   );

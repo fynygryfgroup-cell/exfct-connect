@@ -3,16 +3,16 @@ import { PragueLegalShell } from "@/components/legal/PragueLegalShell";
 
 export const metadata: Metadata = {
   title: "Cryptography & Key Custody",
-  description: "Cryptographic posture summary — CIVITAS LLC / RTFCT.",
+  description: "Cryptographic posture summary — CIVITAS GROUP LLC / EXFCT.",
 };
 
 export default function LegalCryptographyPage(): JSX.Element {
   return (
     <PragueLegalShell
       title="Cryptography & key custody"
-      metaLine='TECH-CRYPTO-RTFCT-2026 · AES-256-GCM · RSA-OAEP handshake · Client-held private material · Non-waiver of trade secrets'
+      metaLine='TECH-CRYPTO-EXFCT-2026 · AES-256-GCM · RSA-OAEP handshake · Client-held private material · Non-waiver of trade secrets'
       pdfHref="/api/briefing/pdf"
-      pdfFileName="RTFCT-CRYPTO-SUMMARY.pdf"
+      pdfFileName="EXFCT-CRYPTO-SUMMARY.pdf"
     >
       <p className="mt-0">
         Evidentiary telemetry is wrapped under dual-master constructions: evaluation metadata and payload-derived artifacts are
@@ -29,7 +29,7 @@ export default function LegalCryptographyPage(): JSX.Element {
         see Master Services Agreement excerpt §§3.1–3.2 for the operative language.
       </p>
       <p className="font-legal-meta text-[0.75rem] leading-relaxed text-bone/70">
-        PDF export routes to the RTFCT briefing PDF generator — suitable for ancillary GC packets; cryptographic detail does
+        PDF export routes to the EXFCT briefing PDF generator — suitable for ancillary GC packets; cryptographic detail does
         not replace independent cryptographer review for regulated workloads.
       </p>
     </PragueLegalShell>

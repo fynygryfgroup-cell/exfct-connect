@@ -129,7 +129,7 @@ export function TermsOfServicePrintArticle(): JSX.Element {
   const primitives = createTermsPrimitives("print");
   return (
     <PrintLegalArticle
-      footerMeta="CIVITAS LLC (RTFCT) · Terms of Service · GC-grade printable · May 15, 2026"
+      footerMeta="CIVITAS GROUP LLC (EXFCT) · Terms of Service · GC-grade printable · May 15, 2026"
       metaLine="Terms of service · Last updated May 15, 2026 · Printable routing"
     >
       <TermsOfServiceSections primitives={primitives} />
