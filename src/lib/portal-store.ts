@@ -63,7 +63,7 @@ export type ActionItem = {
 const orgIdFor = (domain: string) => `org-${domain}`;
 const engagementIdFor = (dealId: string) => `eng-${dealId}`;
 
-/** Org, OWNER membership for the signer, and engagement for a signed deal. Idempotent. */
+/** Org, engagement and (for the org's first signer only) OWNER membership for a signed deal. Idempotent. */
 export async function ensureEngagementForDeal(input: {
   dealId: string;
   company: string;
@@ -77,9 +77,11 @@ export async function ensureEngagementForDeal(input: {
     INSERT OR IGNORE INTO client_orgs (id, operating_entity_id, name, domain)
     VALUES (${clientOrgId}, ${OPERATING_ENTITY_ID}, ${input.company}, ${input.domain})
   `;
+  // Only the org's first signer becomes OWNER here; later signers join after an existing OWNER approves them in the client portal.
   await prisma.$executeRaw`
     INSERT OR IGNORE INTO org_memberships (id, client_org_id, email, role)
-    VALUES (${`mem-${clientOrgId}-${input.signerEmail.toLowerCase()}`}, ${clientOrgId}, ${input.signerEmail.toLowerCase()}, 'OWNER')
+    SELECT ${`mem-${clientOrgId}-${input.signerEmail.toLowerCase()}`}, ${clientOrgId}, ${input.signerEmail.toLowerCase()}, 'OWNER'
+    WHERE NOT EXISTS (SELECT 1 FROM org_memberships WHERE client_org_id = ${clientOrgId})
   `;
   await prisma.$executeRaw`
     INSERT OR IGNORE INTO engagements (id, client_org_id, operating_entity_id, deal_id, product, plan_code)
