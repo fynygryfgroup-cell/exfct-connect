@@ -10,7 +10,7 @@ export const ERRORS: Record<string, string> = {
   password_too_simple: "That password is too repetitive.",
   password_contains_email: "Don't use your email name in the password.",
   account_exists: "An account with this email already exists. Sign in instead.",
-  org_exists: "Your organization already has an RTFCT account. Ask its admin to invite you.",
+  org_exists: "Your organization already has an EXFCT account. Ask its admin to invite you.",
   wrong_email_or_password: "Wrong email or password.",
   locked_try_later: "Too many attempts. Try again in 15 minutes.",
   email_unverified: "Confirm your email first. We've sent you a new link.",

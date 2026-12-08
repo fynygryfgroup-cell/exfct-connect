@@ -147,7 +147,7 @@ export async function renderSignablePdf(
   lines.push("", label);
   const boxStart = lines.length;
   for (let i = 0; i < SIGNATURE_BOX_LINES; i++) lines.push("");
-  lines.push("Signed electronically through RTFCT.");
+  lines.push("Signed electronically through EXFCT.");
 
   const pageIndex = Math.floor(boxStart / LINES_PER_PAGE);
   const lineOnPage = boxStart % LINES_PER_PAGE;

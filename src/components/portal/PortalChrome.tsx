@@ -12,7 +12,7 @@ const RAIL = [
   { href: "/portal/vault", label: "Vault" },
   { href: "/portal/meters", label: "Meters" },
   { href: "/portal/addons", label: "Add-ons" },
-  { href: "/portal/slots/rtfct", label: "RTFCT" },
+  { href: "/portal/slots/rtfct", label: "EXFCT" },
 ];
 
 /** Portal shell: brand manifest loader, left rail, engagement-scoped concierge drawer. */
@@ -47,7 +47,7 @@ export function PortalChrome(props: { children: ReactNode }): JSX.Element {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={me.brand.logoUrl} alt={me.brand.name ?? me.org.name} className="h-8" />
           ) : (
-            <p className="text-sm font-medium uppercase tracking-institutional">{me?.brand.name ?? me?.org.name ?? "RTFCT"}</p>
+            <p className="text-sm font-medium uppercase tracking-institutional">{me?.brand.name ?? me?.org.name ?? "EXFCT"}</p>
           )}
           {me ? <p className="mt-2 text-[10px] uppercase tracking-institutional text-bone/50">{me.role.replace("_", " ")}</p> : null}
         </div>
