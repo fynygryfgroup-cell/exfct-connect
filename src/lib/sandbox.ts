@@ -3,7 +3,8 @@
  *
  *   pending -> activating -> active (240 h) -> read_only (24 h grace) -> purged
  *
- * A domain gets one sandbox, ever: only an unverified request can be re-sent.
+ * A domain gets one sandbox, ever. Each request gets its own link, so a request
+ * cannot cancel another; the first link activated uses up the domain.
  * Read-only suspends the tenant, so its key stops passing traffic while nothing
  * is deleted; purge then replaces the key with one nobody holds.
  */
@@ -50,12 +51,14 @@ export async function sandboxTenantId(domain: string): Promise<string> {
 export async function ensureSandboxTable(): Promise<void> {
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS sandbox_trials (
-      id TEXT PRIMARY KEY, domain TEXT NOT NULL UNIQUE, email TEXT NOT NULL, name TEXT NOT NULL, company TEXT NOT NULL,
+      id TEXT PRIMARY KEY, domain TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, company TEXT NOT NULL,
       state TEXT NOT NULL DEFAULT 'pending', verify_hash TEXT NOT NULL UNIQUE, verify_expires TEXT NOT NULL,
       tenant_id TEXT, activated_at TEXT, expires_at TEXT, grace_ends_at TEXT, purged_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )
   `);
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS idx_sandbox_trials_domain ON sandbox_trials (domain)`);
+  await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS idx_sandbox_trials_domain_once ON sandbox_trials (domain) WHERE state <> 'pending'`);
 }
 
 type Row = {
@@ -76,24 +79,17 @@ export async function requestSandbox(input: { name: string; email: string; compa
   const token = newClaimToken();
   const hash = await claimTokenHash(token);
   const verifyExpires = new Date(now.getTime() + SANDBOX.verifyHours * HOUR).toISOString();
-  const existing = (await prisma.$queryRaw<Row[]>`SELECT * FROM sandbox_trials WHERE domain = ${domain} LIMIT 1`)[0];
-  if (existing && existing.state !== "pending") return { ok: false, error: "domain_used" };
-  if (existing) {
-    await prisma.$executeRaw`
-      UPDATE sandbox_trials SET email = ${email}, name = ${input.name}, company = ${input.company},
-        verify_hash = ${hash}, verify_expires = ${verifyExpires}
-      WHERE id = ${existing.id} AND state = 'pending'`;
-  } else {
-    await prisma.$executeRaw`
-      INSERT INTO sandbox_trials (id, domain, email, name, company, verify_hash, verify_expires)
-      VALUES (${`sbx-${crypto.randomUUID()}`}, ${domain}, ${email}, ${input.name}, ${input.company}, ${hash}, ${verifyExpires})`;
-  }
+  const used = (await prisma.$queryRaw<{ id: string }[]>`SELECT id FROM sandbox_trials WHERE domain = ${domain} AND state <> 'pending' LIMIT 1`)[0];
+  if (used) return { ok: false, error: "domain_used" };
+  await prisma.$executeRaw`
+    INSERT INTO sandbox_trials (id, domain, email, name, company, verify_hash, verify_expires)
+    VALUES (${`sbx-${crypto.randomUUID()}`}, ${domain}, ${email}, ${input.name}, ${input.company}, ${hash}, ${verifyExpires})`;
   return { ok: true, token, domain };
 }
 
 export type SandboxActivation =
   | ({ ok: true; tenantId: string; key: string; company: string; email: string } & SandboxWindow)
-  | { ok: false; error: "link_used_or_expired" | "issue_failed_retry" };
+  | { ok: false; error: "link_used_or_expired" | "domain_used" | "issue_failed_retry" };
 
 /** Verification link opened: claims the row, creates the tenant and shows its key once. */
 export async function activateSandbox(token: string, now = new Date()): Promise<SandboxActivation> {
@@ -101,8 +97,14 @@ export async function activateSandbox(token: string, now = new Date()): Promise<
   const hash = await claimTokenHash(token);
   const row = (await prisma.$queryRaw<Row[]>`SELECT * FROM sandbox_trials WHERE verify_hash = ${hash} LIMIT 1`)[0];
   if (!row || row.state !== "pending" || row.verify_expires <= now.toISOString()) return { ok: false, error: "link_used_or_expired" };
-  const claimed = await prisma.$executeRaw`UPDATE sandbox_trials SET state = 'activating' WHERE id = ${row.id} AND state = 'pending'`;
-  if (Number(claimed) === 0) return { ok: false, error: "link_used_or_expired" };
+  let claimed: number;
+  try {
+    claimed = Number(await prisma.$executeRaw`UPDATE sandbox_trials SET state = 'activating' WHERE id = ${row.id} AND state = 'pending'`);
+  } catch {
+    // The one-per-domain index: another request for this domain was activated first.
+    return { ok: false, error: "domain_used" };
+  }
+  if (claimed === 0) return { ok: false, error: "link_used_or_expired" };
   const release = () => prisma.$executeRaw`UPDATE sandbox_trials SET state = 'pending' WHERE id = ${row.id} AND state = 'activating'`;
   const tenantId = await sandboxTenantId(row.domain);
   const tenant = await ensureTenant(tenantId, `${row.company} (Sandbox)`);

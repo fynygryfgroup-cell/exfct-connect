@@ -14,6 +14,7 @@ type Issued = {
 const ERRORS: Record<string, string> = {
   invalid_link: "This link is not valid. Check that you opened the full link from the email.",
   link_used_or_expired: "This link has already been used or has expired. Request a new one from the sandbox page if your sandbox was never activated.",
+  domain_used: "Your company domain has already used its sandbox. Each domain gets one, and it cannot be renewed.",
   issue_failed_retry: "The sandbox could not be created just now. The link still works, so try again in a minute.",
 };
 
