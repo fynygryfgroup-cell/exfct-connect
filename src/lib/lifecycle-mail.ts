@@ -105,3 +105,15 @@ export async function mailUsageThreshold(t: Stripe.Billing.AlertTriggered): Prom
     threshold: t.alert.usage_threshold ? t.alert.usage_threshold.gte.toLocaleString("en-US") : "",
   });
 }
+
+const METER_NAMES: Record<string, string> = { requests: "Clearance requests", tokens: "Ingested tokens", registry: "Regulation Registry lookups" };
+
+/** A Clearance usage alert (80 / 100 / 150 % of a monthly limit). 150 % starts the 30-day overage notice. */
+export function mailClearanceUsage(dealId: string, a: { meter: string; threshold: number; used: number; limit: number }): Promise<string> {
+  return send("usage_threshold", "usage-threshold", dealId, {
+    level: a.threshold >= 150 ? "suspension" : "warning",
+    meter: METER_NAMES[a.meter] ?? a.meter,
+    usage: a.used.toLocaleString("en-US"),
+    threshold: Math.round((a.limit * a.threshold) / 100).toLocaleString("en-US"),
+  });
+}

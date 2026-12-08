@@ -12,6 +12,8 @@ export type PublicPlan = {
   clearance: boolean;
   yearly: PublicPlanPrice;
   monthly: PublicPlanPrice;
+  /** Monthly included usage; non-numeric values (Sovereign "Custom / Negotiated") mean no fixed limit. */
+  quotas?: { recordRequests?: unknown; tokens?: unknown; registryChecks?: unknown };
 };
 
 /** Separately billed add-ons (TRIBUNAL); empty until priced on rtfct.net. */
