@@ -19,6 +19,8 @@
     "@pdf-lib/fontkit": "1.1.1",
     "@prisma/adapter-d1": "6.19.3",
     "@prisma/client": "^6.3.1",
+    "@stripe/react-stripe-js": "3.11.0",
+    "@stripe/stripe-js": "7.9.0",
     "next": "14.2.21",
     "pdf-lib": "1.17.1",
     "react": "^18.3.1",

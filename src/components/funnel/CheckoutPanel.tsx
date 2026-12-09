@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { EmbeddedPayment } from "@/components/funnel/EmbeddedPayment";
 import { useDeal } from "@/components/funnel/useDeal";
+
+type PaySession = { publishableKey?: string; clientSecret?: string; url?: string; error?: string };
 
 const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
@@ -9,7 +12,25 @@ const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency
 export function CheckoutPanel(props: { dealId: string }): JSX.Element {
   const { deal, error } = useDeal(props.dealId);
   const [busy, setBusy] = useState(false);
-  const [payError, setPayError] = useState<string | null>(null);
+  const [session, setSession] = useState<PaySession | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const payable = deal?.state === "libresign_executed" && deal.stripe && !deal.paymentCaptured;
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("redirect_status") === "succeeded") setSubmitted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!payable || session) return;
+    void fetch("/api/stripe/checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ dealId: props.dealId }),
+    })
+      .then((res) => res.json().catch(() => ({ error: "checkout_failed" })) as Promise<PaySession>)
+      .then((body: PaySession) => setSession(body));
+  }, [payable, session, props.dealId]);
+
   if (error) return <p className="text-sm text-bone/70">This checkout link is not valid ({error}).</p>;
   if (!deal) return <p className="text-xs uppercase tracking-institutional text-bone/50">Loading…</p>;
 
@@ -44,20 +65,11 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
     );
   }
 
-  async function pay() {
+  /** Fallback when the embedded form isn't configured: the Stripe-hosted invoice page. */
+  function openHosted() {
+    if (!session?.url) return;
     setBusy(true);
-    setPayError(null);
-    const res = await fetch("/api/stripe/checkout", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ dealId: props.dealId }),
-    });
-    const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (body.url) window.location.href = body.url;
-    else {
-      setBusy(false);
-      setPayError(body.error ?? "checkout_failed");
-    }
+    window.location.href = session.url;
   }
 
   return (
@@ -72,10 +84,21 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
         {deal.stripe ? (
           <>
             <h2 className="text-xs font-medium uppercase tracking-institutional text-bone/60">Pay by card or ACH</h2>
-            <button type="button" disabled={busy} onClick={() => void pay()} className="mt-6 border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional hover:bg-accent-gold hover:text-obsidian disabled:opacity-40">
-              {busy ? "Opening Stripe…" : "Pay with Stripe"}
-            </button>
-            {payError ? <p className="mt-3 text-xs text-bone/60">{payError}</p> : null}
+            {submitted ? (
+              <p role="status" className="mt-6 text-sm text-bone/70">Payment submitted. Confirming with Stripe… this page moves on to ACCESS by itself.</p>
+            ) : session?.clientSecret && session.publishableKey ? (
+              <div className="mt-6">
+                <EmbeddedPayment dealId={deal.dealId} publishableKey={session.publishableKey} clientSecret={session.clientSecret} onPaid={() => setSubmitted(true)} />
+              </div>
+            ) : session?.url ? (
+              <button type="button" disabled={busy} onClick={openHosted} className="mt-6 border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional hover:bg-accent-gold hover:text-obsidian disabled:opacity-40">
+                {busy ? "Opening Stripe…" : "Pay with Stripe"}
+              </button>
+            ) : session?.error ? (
+              <p className="mt-6 text-xs text-bone/60">{session.error}</p>
+            ) : (
+              <p className="mt-6 text-xs uppercase tracking-institutional text-bone/50">Loading payment…</p>
+            )}
             <p className="mt-6 text-xs text-bone/50">Or pay the emailed invoice by wire or ACH credit.</p>
           </>
         ) : (

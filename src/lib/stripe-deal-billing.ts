@@ -148,3 +148,24 @@ export async function dealInvoiceUrl(subscriptionId: string): Promise<{ ok: true
   if (invoice.status === "paid") return { ok: false, error: "already_paid" };
   return invoice.hosted_invoice_url ? { ok: true, url: invoice.hosted_invoice_url } : { ok: false, error: "no_hosted_invoice" };
 }
+
+export type DealPaymentSession =
+  | { ok: true; clientSecret: string; url: string | null }
+  | { ok: false; error: string };
+
+/** Client secret of the open first invoice's PaymentIntent, for paying it in the embedded Payment Element. */
+export async function dealPaymentSession(subscriptionId: string): Promise<DealPaymentSession> {
+  const stripe = getStripeClient();
+  if (!stripe) return { ok: false, error: "stripe_not_configured" };
+  const sub = await stripe.subscriptions.retrieve(subscriptionId, { expand: ["latest_invoice.payment_intent"] });
+  let invoice = sub.latest_invoice as Stripe.Invoice | null;
+  if (!invoice?.id) return { ok: false, error: "no_invoice" };
+  if (invoice.status === "draft") {
+    invoice = await stripe.invoices.finalizeInvoice(invoice.id, { expand: ["payment_intent"] }, { idempotencyKey: `finalize-${invoice.id}` });
+  }
+  if (invoice.status === "paid") return { ok: false, error: "already_paid" };
+  let intent = invoice.payment_intent;
+  if (typeof intent === "string") intent = await stripe.paymentIntents.retrieve(intent);
+  if (!intent?.client_secret) return { ok: false, error: "no_payment_intent" };
+  return { ok: true, clientSecret: intent.client_secret, url: invoice.hosted_invoice_url ?? null };
+}
