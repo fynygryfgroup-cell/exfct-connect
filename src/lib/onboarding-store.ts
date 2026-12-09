@@ -1,3 +1,4 @@
+import type { SigningProvider, SigningRef } from "@/lib/signing";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
 /**
  * Durable onboarding/deal state for the signature-gated funnel, persisted in
@@ -43,6 +44,8 @@ export interface OnboardingDeal {
   libresignFileId: number | null;
   libresignUuid: string | null;
   libresignSignRequestUuid: string | null;
+  /** Service holding the packet; the libresign_* columns carry its ids (Documenso: envelope id, recipient token). */
+  signingProvider: SigningProvider;
   /** Legacy Lago ids (deals invoiced before the move to Stripe); never written now. */
   lagoCustomerId: string | null;
   lagoSubscriptionId: string | null;
@@ -126,6 +129,8 @@ export async function ensureOnboardingTable(): Promise<void> {
     "stripe_customer_id TEXT",
     "stripe_subscription_id TEXT",
     "order_form_text TEXT",
+    // Normally added by migration 0019.
+    "signing_provider TEXT NOT NULL DEFAULT 'libresign'",
   ]) {
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE onboarding_deals ADD COLUMN ${column}`);
@@ -181,6 +186,7 @@ type DealRow = {
   libresign_file_id: number | null;
   libresign_uuid: string | null;
   libresign_sign_request_uuid: string | null;
+  signing_provider?: string | null;
   lago_customer_id: string | null;
   lago_subscription_id: string | null;
   stripe_customer_id?: string | null;
@@ -225,6 +231,7 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
     libresignFileId: row.libresign_file_id === null ? null : Number(row.libresign_file_id),
     libresignUuid: row.libresign_uuid,
     libresignSignRequestUuid: row.libresign_sign_request_uuid ?? null,
+    signingProvider: row.signing_provider === "documenso" ? "documenso" : "libresign",
     lagoCustomerId: row.lago_customer_id,
     lagoSubscriptionId: row.lago_subscription_id,
     stripeCustomerId: row.stripe_customer_id ?? null,
@@ -277,18 +284,17 @@ export async function setDealTribunal(id: string, planCode: string, amountCents:
   `;
 }
 
-/** Packet assembled and sent to LibreSign; records which schedules it carries. */
+/** Packet assembled and sent for signature; records where it lives and which schedules it carries. */
 export async function markSchedulesAssembled(
   id: string,
-  fileId: number,
-  uuid: string,
-  signRequestUuid: string | null,
+  ref: SigningRef,
   schedules: readonly string[],
 ): Promise<void> {
   await prisma.$executeRaw`
     UPDATE onboarding_deals
-    SET state = 'schedules_assembled', libresign_file_id = ${fileId}, libresign_uuid = ${uuid},
-        libresign_sign_request_uuid = ${signRequestUuid}, schedules_json = ${JSON.stringify(schedules)},
+    SET state = 'schedules_assembled', signing_provider = ${ref.provider}, libresign_file_id = ${ref.fileId},
+        libresign_uuid = ${ref.uuid}, libresign_sign_request_uuid = ${ref.signRequestUuid},
+        schedules_json = ${JSON.stringify(schedules)},
         error = NULL, updated_at = datetime('now')
     WHERE id = ${id} AND state IN ('plan_configured', 'schedules_assembled')
   `;

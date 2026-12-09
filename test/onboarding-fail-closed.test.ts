@@ -71,7 +71,11 @@ describe.skipIf(!sqlite)("onboarding fails closed at every stage (local D1)", ()
     });
     expect((await state()).state).toBe("plan_configured");
 
-    await mod.store.markSchedulesAssembled(dealId, 1, "file-uuid", "sign-uuid", ["A", "B", "D", "E", "F"]);
+    await mod.store.markSchedulesAssembled(
+      dealId,
+      { provider: "libresign", fileId: 1, uuid: "file-uuid", signRequestUuid: "sign-uuid" },
+      ["A", "B", "D", "E", "F"],
+    );
     let d = await state();
     expect(d.state).toBe("schedules_assembled");
     expect(d.schedules).toEqual(["A", "B", "D", "E", "F"]);

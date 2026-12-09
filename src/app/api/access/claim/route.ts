@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { claimTokenHash, interceptorBaseUrl, issueTenantKey } from "@/lib/interceptor-tenant";
 import { recordFunnelEvent } from "@/lib/funnel";
-import { portalBaseUrl } from "@/lib/onboarding-advance";
-import { reopenAccessClaim, spendAccessClaim } from "@/lib/onboarding-store";
+import { portalBaseUrl, portalSignupUrl } from "@/lib/onboarding-advance";
+import { getDeal, reopenAccessClaim, spendAccessClaim } from "@/lib/onboarding-store";
 
 export const runtime = "edge";
 
@@ -28,8 +28,10 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "issue_failed_retry" }, { status: 502, headers: NO_STORE });
   }
   await recordFunnelEvent({ dealId: claim.dealId, kind: "access_claimed", detail: { tenantId: claim.tenantId } });
+  const deal = await getDeal(claim.dealId);
+  const portalUrl = deal ? await portalSignupUrl(deal) : `${portalBaseUrl()}/account/login`;
   return NextResponse.json(
-    { tenantId: claim.tenantId, key: issued.key, baseUrl: interceptorBaseUrl(), mode: "AUDIT", tribunal: claim.tribunal, portalUrl: `${portalBaseUrl()}/account/login` },
+    { tenantId: claim.tenantId, key: issued.key, baseUrl: interceptorBaseUrl(), mode: "AUDIT", tribunal: claim.tribunal, portalUrl },
     { headers: NO_STORE },
   );
 }
