@@ -872,6 +872,29 @@
       ]
     },
     {
+      "id": "account-ready",
+      "title": "Account: ready (confirmed by signed agreement)",
+      "description": "Portal account created from Connect ACCESS; the signed agreement stood in for email confirmation.",
+      "trigger": "Portal sign-up from a Connect ACCESS link (account_ready)",
+      "fields": [
+        {
+          "name": "contact-name",
+          "required": true,
+          "description": "Recipient name"
+        },
+        {
+          "name": "company",
+          "required": true,
+          "description": "Organisation the account belongs to"
+        },
+        {
+          "name": "link",
+          "required": true,
+          "description": "Portal sign-in page (https)"
+        }
+      ]
+    },
+    {
       "id": "signature-request",
       "title": "Signature request",
       "description": "Asks a signatory to review and sign an agreement through a secure link.",
