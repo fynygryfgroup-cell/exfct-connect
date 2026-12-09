@@ -86,7 +86,11 @@ export const STOREFRONTS: readonly Storefront[] = [
   },
 ];
 
-export function storefrontForHost(host: string | null | undefined, registry: readonly Storefront[] = STOREFRONTS): Storefront {
+export function liveStorefrontForHost(host: string | null | undefined, registry: readonly Storefront[] = STOREFRONTS): Storefront | null {
   const h = (host ?? "").toLowerCase().split(":")[0] ?? "";
-  return registry.find((s) => s.status === "live" && s.hosts.includes(h)) ?? EXFCT_STOREFRONT;
+  return registry.find((s) => s.status === "live" && s.hosts.includes(h)) ?? null;
+}
+
+export function storefrontForHost(host: string | null | undefined, registry: readonly Storefront[] = STOREFRONTS): Storefront {
+  return liveStorefrontForHost(host, registry) ?? EXFCT_STOREFRONT;
 }
