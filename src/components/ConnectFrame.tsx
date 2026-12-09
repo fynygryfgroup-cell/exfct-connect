@@ -22,24 +22,29 @@ export function funnelPosition(pathname: string): Position {
 }
 
 /** Connect Frame: the Product Website Frame unchanged, with the step breadcrumb and BACK / EXIT in the sub-bar. */
-export function ConnectFrame(props: { exitHref: string }): JSX.Element {
+export function ConnectFrame(props: { exitHref: string; open: boolean }): JSX.Element {
   const brand = useBrandChrome();
   const pathname = usePathname();
   const router = useRouter();
-  const { step, back } = funnelPosition(pathname);
-  const showBack = step === -1 || back !== null;
+  const { step, back } = props.open ? funnelPosition(pathname) : { step: -1, back: null };
+  const showBack = props.open && (step === -1 || back !== null);
 
   return (
     <>
       <header className="cf-topbar">
-        <Link href="/order" aria-label={`${brand.name} Connect`} className="cf-topbar-mark">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={brand.topMark} alt={brand.name} className="cf-product-mark" />
+        <Link href={props.open ? "/order" : props.exitHref} aria-label={`${brand.name} Connect`} className="cf-topbar-mark">
+          {brand.topMark ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.topMark} alt={brand.name} className="cf-product-mark" />
+          ) : (
+            <span className="cf-product-name">{brand.name}</span>
+          )}
         </Link>
       </header>
       <div aria-hidden className="cf-leftrail" />
       <div aria-hidden className="cf-rightrail" />
       <nav className="cf-subbar" aria-label={`${brand.name} Connect`}>
+        {props.open ? (
         <ol className="cf-steps">
           {STEPS.map((label, i) => (
             <li key={label} className="cf-step" data-state={i === step ? "current" : i < step ? "done" : undefined} aria-current={i === step ? "step" : undefined}>
@@ -48,6 +53,7 @@ export function ConnectFrame(props: { exitHref: string }): JSX.Element {
             </li>
           ))}
         </ol>
+        ) : <span />}
         <div className="cf-actions">
           {showBack ? (
             back ? (
@@ -77,6 +83,7 @@ const BAR = `background:rgb(var(--brand-ground));`;
 const TYPE = `font-family:var(--font-montserrat),Montserrat,sans-serif;font-weight:400;text-transform:uppercase;`;
 
 const FRAME_CSS = `
+.cf-product-name{display:block;margin-top:24px;font-size:18px;letter-spacing:0.16em;color:rgb(var(--brand-text));${TYPE}}
 .cf-topbar{position:fixed;top:0;left:0;right:0;height:${FRAME.top}px;z-index:120;display:flex;align-items:flex-start;padding:0 16px 0 12px;border-bottom:1px solid ${HAIRLINE};${BAR}}
 .cf-topbar-mark{display:inline-flex;}
 .cf-product-mark{height:0.65in;width:auto;max-width:60vw;object-fit:contain;display:block;}

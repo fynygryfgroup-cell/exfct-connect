@@ -44,3 +44,14 @@ describe("closed connect hosts", () => {
     expect(rewrittenTo(await middleware(req("rtfct-connect.pages.dev", "/order")))).toBeNull();
   });
 });
+
+describe("closed brand chrome", () => {
+  it("a feed brand without marks shows its name, not the EXFCT wordmark", async () => {
+    const { loadConnectBrand } = await import("@/lib/brand-theme");
+    const b = await loadConnectBrand("connect.leavitthaas.com");
+    expect(b.storefront).toBeNull();
+    expect(b.chrome.name).toBe("LEAVITTHAAS");
+    expect(b.chrome.topMark).toBe("");
+    expect((await loadConnectBrand("connect.exfct.com")).chrome.topMark).not.toBe("");
+  });
+});

@@ -4,9 +4,8 @@ import { loadConnectBrand } from "@/lib/brand-theme";
 
 export const runtime = "edge";
 
-export async function generateMetadata(): Promise<{ title: string }> {
-  const { name } = await loadConnectBrand(headers().get("host"));
-  return { title: `${name} Connect` };
+export function generateMetadata(): { title: string } {
+  return { title: "Not taking orders yet" };
 }
 
 /** Shown (via middleware) on a brand's connect host until the brand has a live storefront. */

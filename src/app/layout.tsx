@@ -20,8 +20,8 @@ export const runtime = "edge";
 
 /** Brand Center identity for this host: its live storefront, or the feed brand whose connect host it is. */
 async function hostBrand() {
-  const { chrome, salesUrl } = await loadConnectBrand(headers().get("host"));
-  return { ...chrome, exitHref: salesUrl };
+  const { chrome, salesUrl, storefront } = await loadConnectBrand(headers().get("host"));
+  return { ...chrome, exitHref: salesUrl, open: storefront !== null };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout(props: { children: ReactNode }): Promise<JSX.Element> {
-  const { exitHref, ...chrome } = await hostBrand();
+  const { exitHref, open, ...chrome } = await hostBrand();
   return (
     <html lang="en" className={montserrat.variable}>
       <head>
@@ -41,7 +41,7 @@ export default async function RootLayout(props: { children: ReactNode }): Promis
       </head>
       <body className="flex min-h-screen w-full flex-col overflow-x-hidden font-sans antialiased">
         <BrandChromeProvider value={chrome}>
-          <SiteShell exitHref={exitHref}>{props.children}</SiteShell>
+          <SiteShell exitHref={exitHref} open={open}>{props.children}</SiteShell>
         </BrandChromeProvider>
       </body>
     </html>

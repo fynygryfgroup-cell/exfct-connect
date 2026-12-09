@@ -46,7 +46,7 @@ export function nameFromFeed(feed: unknown, slug: string): string | null {
 }
 
 /** Frame marks and IP-notice entity for the brand (feed `chrome` block and `legalName`). */
-export type BrandChrome = { name: string; entity: string; topMark: string; bottomMark: string; bottomHref: string };
+export type BrandChrome = { name: string; entity: string; /** "" = no mark yet: the frame shows the name. */ topMark: string; bottomMark: string; bottomHref: string };
 
 export const FALLBACK_CHROME: BrandChrome = {
   name: FALLBACK_NAME,
@@ -104,7 +104,8 @@ function brandFromFeed(feed: unknown, slug: string): Brand {
   return {
     name,
     theme: themeFromFeed(feed, slug) ?? FALLBACK_THEME,
-    chrome: chromeFromFeed(feed, slug) ?? { ...FALLBACK_CHROME, name },
+    // A brand without Brand Center marks shows its name as text, never the EXFCT wordmark.
+    chrome: chromeFromFeed(feed, slug) ?? { ...FALLBACK_CHROME, name, topMark: slug === EXFCT_STOREFRONT.key ? FALLBACK_CHROME.topMark : "" },
   };
 }
 
