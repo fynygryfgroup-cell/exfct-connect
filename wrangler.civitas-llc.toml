@@ -19,7 +19,8 @@ compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-NEXTCLOUD_BASE_URL = "https://rtfct-sign.fynygryfgroup.com"
+NEXTCLOUD_BASE_URL = "https://sign.exfct.com"
+RTFCT_FACTORY_URL = "https://rtfct-factory.civitasvault.workers.dev"
 
 # Control-plane database in the CIVITAS LLC account. Same schema/migrations as
 # the FYNYGRYF copy (prisma/d1/migrations); a separate physical D1.

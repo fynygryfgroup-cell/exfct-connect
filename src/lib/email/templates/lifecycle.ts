@@ -24,7 +24,7 @@ export const PAYMENT_SETTLED: EmailTemplate = {
   build: (f, k) => {
     const method = val(f, "method");
     return {
-      subject: `${k.display}: payment received from ${val(f, "company")}`,
+      subject: `${k.display}: receipt for ${val(f, "company")}`,
       preheader: `Receipt for ${val(f, "amount-paid")}.`,
       title: "Payment received",
       blocks: [

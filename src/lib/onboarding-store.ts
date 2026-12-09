@@ -59,6 +59,8 @@ export interface OnboardingDeal {
   optionsJson: string;
   /** Schedule ids attached to the signing packet. */
   schedules: string[];
+  /** Order Form text exactly as it went into the signing packet; null for deals assembled before it was kept. */
+  orderFormText: string | null;
   paymentMethod: string | null;
   paymentRef: string | null;
   paymentCapturedAt: string | null;
@@ -123,6 +125,7 @@ export async function ensureOnboardingTable(): Promise<void> {
     // Normally added by migration 0015.
     "stripe_customer_id TEXT",
     "stripe_subscription_id TEXT",
+    "order_form_text TEXT",
   ]) {
     try {
       await prisma.$executeRawUnsafe(`ALTER TABLE onboarding_deals ADD COLUMN ${column}`);
@@ -190,6 +193,7 @@ type DealRow = {
   access_claimed_at?: string | null;
   options_json?: string | null;
   schedules_json?: string | null;
+  order_form_text?: string | null;
   payment_method?: string | null;
   payment_ref?: string | null;
   payment_captured_at?: string | null;
@@ -233,6 +237,7 @@ export async function getDeal(id: string): Promise<OnboardingDeal | null> {
     accessClaimedAt: row.access_claimed_at ?? null,
     optionsJson: row.options_json ?? "{}",
     schedules: parseJsonArray(row.schedules_json),
+    orderFormText: row.order_form_text ?? null,
     paymentMethod: row.payment_method ?? null,
     paymentRef: row.payment_ref ?? null,
     paymentCapturedAt: row.payment_captured_at ?? null,
@@ -286,6 +291,20 @@ export async function markSchedulesAssembled(
         libresign_sign_request_uuid = ${signRequestUuid}, schedules_json = ${JSON.stringify(schedules)},
         error = NULL, updated_at = datetime('now')
     WHERE id = ${id} AND state IN ('plan_configured', 'schedules_assembled')
+  `;
+}
+
+/** Backfills the signer's sign request uuid when LibreSign withheld it at create time. */
+export async function setOrderFormText(id: string, text: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals SET order_form_text = ${text} WHERE id = ${id} AND order_form_text IS NULL
+  `;
+}
+
+export async function setSignRequestUuid(id: string, signRequestUuid: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE onboarding_deals SET libresign_sign_request_uuid = ${signRequestUuid}, updated_at = datetime('now')
+    WHERE id = ${id} AND state = 'schedules_assembled' AND libresign_sign_request_uuid IS NULL
   `;
 }
 

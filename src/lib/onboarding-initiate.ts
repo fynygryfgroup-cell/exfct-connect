@@ -5,14 +5,14 @@
 import { NextResponse } from "next/server";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { isTribunalSku, planDisplayName, resolveAddOn, resolveOnboardingPlan } from "@/lib/onboarding-plans";
-import { buildSignableContractPdf, parseDealOptions, schedulesForDeal } from "@/lib/onboarding-contract";
+import { buildOrderFormText, buildSignableContractPdf, parseDealOptions, schedulesForDeal } from "@/lib/onboarding-contract";
 import { placeholderSchedules } from "@/lib/legal";
 import { createSignatureRequest, libreSignConfig, notifySigners, signingUrl } from "@/lib/libresign";
 import { EMAIL_BRAND_KITS } from "@/lib/email/brands";
 import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import { loadPdfFonts } from "@/lib/pdf";
 import { verifyStripePlan, resolvePromotionCode } from "@/lib/stripe-deal-billing";
-import { insertDeal, markSchedulesAssembled, setDealError, setDealTribunal } from "@/lib/onboarding-store";
+import { insertDeal, markSchedulesAssembled, setDealError, setDealTribunal, setOrderFormText } from "@/lib/onboarding-store";
 import { tenantDomainFromEmail } from "@/lib/tenant-domain";
 
 export type InitiateBody = {
@@ -215,7 +215,7 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
 
   try {
     const fonts = await loadPdfFonts(origin);
-    const { pdfBase64, signatureBox, schedules: attached } = await buildSignableContractPdf({
+    const orderForm = {
       dealId,
       company,
       contactName,
@@ -228,7 +228,9 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
       addons: contractAddons,
       options,
       createdAt,
-    }, fonts);
+    };
+    await setOrderFormText(dealId, buildOrderFormText(orderForm));
+    const { pdfBase64, signatureBox, schedules: attached } = await buildSignableContractPdf(orderForm, fonts);
     const brand = brandForHost(new URL(origin).host);
     const ref = await createSignatureRequest(cfg, {
       name: `${EMAIL_BRAND_KITS[brand].display} Agreement — ${company} (${planDisplayName(plan)})`,

@@ -13,8 +13,15 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
   if (error) return <p className="text-sm text-bone/70">This checkout link is not valid ({error}).</p>;
   if (!deal) return <p className="text-xs uppercase tracking-institutional text-bone/50">Loading…</p>;
 
-  if (["plan_configured", "schedules_assembled"].includes(deal.state)) {
-    return <p className="text-sm text-bone/70">Sign the agreement first: <a className="underline" href={`/legal/${deal.dealId}`}>review and sign</a>.</p>;
+  if (deal.state === "plan_configured") {
+    return <p className="text-sm text-bone/70">Review and sign the agreement first: <a className="underline" href={`/legal/${deal.dealId}`}>go to REVIEW</a>.</p>;
+  }
+  if (deal.state === "schedules_assembled") {
+    return (
+      <p role="status" className="text-sm text-bone/70">
+        Confirming your signature… this page updates on its own. Not signed yet? <a className="underline" href={`/sign/${deal.dealId}`}>Go to SIGN</a>.
+      </p>
+    );
   }
   if (deal.paymentCaptured || ["payment_captured", "provisioning_pending", "provisioned"].includes(deal.state)) {
     return (

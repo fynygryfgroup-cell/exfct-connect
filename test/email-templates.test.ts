@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONTRACTING_ENTITY, EMAIL_BRANDS, EMAIL_BRAND_KITS, LEGAL_FOOTER } from "@/lib/email/brands";
 import { EMAIL_TEMPLATES, EmailFieldError, buildManifest, renderEmail } from "@/lib/email/templates";
-import { fnv1a, trackingHeader, vaultBucket } from "@/lib/email/tracking";
+import { fnv1a, trackingBrand, trackingHeader, vaultBucket } from "@/lib/email/tracking";
 
 vi.mock("@/lib/funnel", () => ({ recordFunnelEvent: vi.fn(async () => undefined) }));
 
@@ -33,7 +33,7 @@ describe("email templates", () => {
         expect(e.html).not.toMatch(/font-weight:\s*(bold|[5-9]00)|font-style:\s*italic|<b>|<strong>|<i>|<em>/);
         expect(e.html).not.toMatch(/<style|<link/);
         expect(e.headers["X-FYN-Tracking"]).toBe(e.tracking);
-        expect(e.tracking).toMatch(new RegExp(`^FYN-TRK/1 · CRM d1 · SPMS S-1 · VLT acme-vlt/08-VLT · ${brand}/${t.id} · [0-9a-f]{8}$`));
+        expect(e.tracking).toMatch(new RegExp(`^FYN-TRK/1 · CRM d1 · SPMS S-1 · VLT acme-vlt/08-VLT · ${trackingBrand(brand)}/${t.id} · [0-9a-f]{8}$`));
       }
     }
   });
@@ -62,7 +62,7 @@ describe("email templates", () => {
     expect(fnv1a("")).toBe("811c9dc5");
     expect(vaultBucket("Acme Corp-vlt")).toBe("acme-corp-vlt");
     expect(trackingHeader({ crmDealId: "d1", simbioRef: "S-1", clientSlug: "acme", brand: "rtfct", doctype: "proposal" })).toBe(
-      `FYN-TRK/1 · CRM d1 · SPMS S-1 · VLT acme-vlt/08-VLT · rtfct/proposal · ${fnv1a("d1|S-1|acme-vlt|rtfct|proposal")}`,
+      `FYN-TRK/1 · CRM d1 · SPMS S-1 · VLT acme-vlt/08-VLT · exfct/proposal · ${fnv1a("d1|S-1|acme-vlt|exfct|proposal")}`,
     );
   });
 

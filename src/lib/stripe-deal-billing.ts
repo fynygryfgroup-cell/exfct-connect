@@ -111,24 +111,30 @@ export async function createDealSubscription(deal: OnboardingDeal): Promise<Deal
       { email: deal.contactEmail, name: deal.company, metadata: { deal_id: deal.id } },
       { idempotencyKey: `deal-${deal.id}-customer` },
     );
-    const sub = await stripe.subscriptions.create(
-      {
+    const subParams: Stripe.SubscriptionCreateParams = {
         customer: customer.id,
         items: prices.map((p) => ({ price: p.id })),
         collection_method: "send_invoice",
         days_until_due: NET_DAYS,
         automatic_tax: { enabled: automaticTaxOn() },
-        payment_settings: { payment_method_types: ["card", "us_bank_account", "customer_balance"] },
+        payment_settings: { payment_method_types: ["card", "us_bank_account"] },
         metadata: meta,
         ...(promotionCode ? { discounts: [{ promotion_code: promotionCode }] } : {}),
         ...(dest.destination ? { transfer_data: { destination: dest.destination } } : {}),
-      },
-      { idempotencyKey: `deal-${deal.id}-subscription` },
-    );
+      };
+    const sub = await stripe.subscriptions.create(subParams, {
+      idempotencyKey: `deal-${deal.id}-subscription-${await paramsDigest(subParams)}`,
+    });
     return { configured: true, ok: true, customerId: customer.id, subscriptionId: sub.id };
   } catch (err) {
     return { configured: true, ok: false, error: err instanceof Error ? err.message.slice(0, 160) : "stripe_error" };
   }
+}
+
+/** Short digest of request params, so a retry with changed params doesn't replay a stored Stripe failure. */
+async function paramsDigest(params: unknown): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(params)));
+  return Array.from(new Uint8Array(bytes).slice(0, 6), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** Hosted page for the deal's open invoice; a still-draft first invoice is finalized so it can be paid now. */

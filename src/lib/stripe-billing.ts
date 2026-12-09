@@ -89,7 +89,7 @@ export async function retainerInvoice(input: {
       auto_advance: true,
       pending_invoice_items_behavior: "exclude",
       automatic_tax: { enabled: automaticTaxOn() },
-      payment_settings: { payment_method_types: ["card", "us_bank_account", "customer_balance"] },
+      payment_settings: { payment_method_types: ["card", "us_bank_account"] },
       metadata: meta,
       ...(dest.destination ? { transfer_data: { destination: dest.destination } } : {}),
     },
