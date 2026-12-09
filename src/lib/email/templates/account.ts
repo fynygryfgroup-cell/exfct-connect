@@ -71,4 +71,38 @@ export const ACCOUNT_INVITE: EmailTemplate = {
   }),
 };
 
-export const ACCOUNT_TEMPLATE = { verify_email: "account-verify", reset_password: "account-reset", invite: "account-invite" } as const;
+/** Sent after a buyer arriving from Connect ACCESS skips email confirmation: says why, and how to sign in. */
+export const ACCOUNT_READY: EmailTemplate = {
+  id: "account-ready",
+  title: "Account: ready (confirmed by signed agreement)",
+  description: "Portal account created from Connect ACCESS; the signed agreement stood in for email confirmation.",
+  trigger: "Portal sign-up from a Connect ACCESS link (account_ready)",
+  fields: [
+    field("contact-name", "Recipient name", true),
+    field("company", "Organisation the account belongs to", true),
+    field("link", "Portal sign-in page (https)", true),
+  ],
+  build: (f, k) => ({
+    subject: `${k.display}: your portal account is ready`,
+    preheader: `Your ${k.display} client portal login for ${val(f, "company")}.`,
+    title: "Your account is ready",
+    blocks: [
+      { kind: "p", text: greet(f) },
+      { kind: "p", text: `Your ${k.display} client portal account for ${val(f, "company")} is set up, and you're already signed in.` },
+      {
+        kind: "p",
+        text: "We didn't ask you to confirm this email address. You came to the portal straight from your signed agreement, and signing it already confirmed it's you.",
+      },
+      { kind: "button", label: "Sign in to your portal", href: val(f, "link") },
+      { kind: "note", text: "Sign in with this email address and the password you chose." },
+      { kind: "p", text: "If you didn't create this account, reset the password from the sign-in page and tell your account team." },
+    ],
+  }),
+};
+
+export const ACCOUNT_TEMPLATE = {
+  verify_email: "account-verify",
+  reset_password: "account-reset",
+  invite: "account-invite",
+  account_ready: "account-ready",
+} as const;
