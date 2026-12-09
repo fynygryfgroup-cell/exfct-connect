@@ -35,7 +35,7 @@ describe("portal invoice billing", () => {
     stripe.setupIntents.retrieve.mockResolvedValueOnce({ customer: "cus_1", status: "succeeded", payment_method: card });
     expect(await billing.setDealPaymentMethod("cus_1", "sub_1", "seti_1")).toMatchObject({ ok: true, paymentMethod: { brand: "visa", last4: "4242" } });
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", { invoice_settings: { default_payment_method: "pm_1" } });
-    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_1", { default_payment_method: "pm_1" });
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_1", { default_payment_method: "pm_1", collection_method: "charge_automatically" });
   });
 
   it("lists non-draft invoices with receipt links and the subscription's default method", async () => {
@@ -45,9 +45,9 @@ describe("portal invoice billing", () => {
         { id: "in_p", number: "EX-1", status: "paid", created: 1_800_000_000, total: 100, amount_due: 100, amount_paid: 100, currency: "usd", status_transitions: { paid_at: 1_800_000_100 }, invoice_pdf: "https://pdf", charge: { receipt_url: "https://rcpt" }, lines: { data: [] } },
       ],
     });
-    stripe.subscriptions.retrieve.mockResolvedValue({ default_payment_method: null, customer: { invoice_settings: { default_payment_method: card } } });
+    stripe.subscriptions.retrieve.mockResolvedValue({ collection_method: "send_invoice", default_payment_method: null, customer: { invoice_settings: { default_payment_method: card } } });
     const res = await billing.dealInvoices("cus_1", "sub_1");
-    expect(res).toMatchObject({ ok: true, paymentMethod: { last4: "4242" }, invoices: [{ id: "in_p", receiptUrl: "https://rcpt", pdfUrl: "https://pdf" }] });
+    expect(res).toMatchObject({ ok: true, autopay: false, paymentMethod: { last4: "4242" }, invoices: [{ id: "in_p", receiptUrl: "https://rcpt", pdfUrl: "https://pdf" }] });
     if (res.ok) expect(res.invoices).toHaveLength(1);
   });
 });

@@ -206,7 +206,7 @@ function describePaymentMethod(pm: Stripe.PaymentMethod): DealPaymentMethod {
 export async function dealInvoices(
   customerId: string,
   subscriptionId: string,
-): Promise<{ ok: true; invoices: DealInvoice[]; paymentMethod: DealPaymentMethod | null } | { ok: false; error: string }> {
+): Promise<{ ok: true; invoices: DealInvoice[]; paymentMethod: DealPaymentMethod | null; autopay: boolean } | { ok: false; error: string }> {
   const stripe = getStripeClient();
   if (!stripe) return { ok: false, error: "stripe_not_configured" };
   const [list, sub] = await Promise.all([
@@ -236,7 +236,7 @@ export async function dealInvoices(
     });
   const customer = typeof sub.customer === "object" && !("deleted" in sub.customer && sub.customer.deleted) ? (sub.customer as Stripe.Customer) : null;
   const pm = [sub.default_payment_method, customer?.invoice_settings?.default_payment_method].find((p): p is Stripe.PaymentMethod => typeof p === "object" && p !== null);
-  return { ok: true, invoices, paymentMethod: pm ? describePaymentMethod(pm) : null };
+  return { ok: true, invoices, paymentMethod: pm ? describePaymentMethod(pm) : null, autopay: sub.collection_method === "charge_automatically" };
 }
 
 /** Client secret for paying one open invoice of this customer in the Payment Element. */
@@ -267,7 +267,7 @@ export async function dealSetupSession(customerId: string, dealId: string): Prom
   return si.client_secret ? { ok: true, clientSecret: si.client_secret } : { ok: false, error: "no_setup_intent" };
 }
 
-/** The method a completed SetupIntent saved becomes the default for the customer and the subscription. */
+/** The method a completed SetupIntent saved becomes the default, and the subscription charges it automatically from the next invoice. */
 export async function setDealPaymentMethod(
   customerId: string,
   subscriptionId: string,
@@ -281,6 +281,14 @@ export async function setDealPaymentMethod(
   if (si.status !== "succeeded" || typeof si.payment_method !== "object" || !si.payment_method) return { ok: false, error: "setup_not_complete" };
   const pm = si.payment_method;
   await stripe.customers.update(customerId, { invoice_settings: { default_payment_method: pm.id } });
-  await stripe.subscriptions.update(subscriptionId, { default_payment_method: pm.id });
+  await stripe.subscriptions.update(subscriptionId, { default_payment_method: pm.id, collection_method: "charge_automatically" });
   return { ok: true, paymentMethod: describePaymentMethod(pm) };
+}
+
+/** Back to emailed invoices due in NET_DAYS; the saved method stays on file. */
+export async function stopDealAutopay(subscriptionId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const stripe = getStripeClient();
+  if (!stripe) return { ok: false, error: "stripe_not_configured" };
+  await stripe.subscriptions.update(subscriptionId, { collection_method: "send_invoice", days_until_due: NET_DAYS });
+  return { ok: true };
 }

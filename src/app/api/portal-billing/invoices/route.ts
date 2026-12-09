@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDeal } from "@/lib/onboarding-store";
 import { verifyPortalRequest } from "@/lib/portal-billing";
-import { dealInvoices, dealPaymentSession, dealSetupSession, invoicePaymentSession, setDealPaymentMethod } from "@/lib/stripe-deal-billing";
+import { dealInvoices, dealPaymentSession, dealSetupSession, invoicePaymentSession, setDealPaymentMethod, stopDealAutopay } from "@/lib/stripe-deal-billing";
 
 export const runtime = "edge";
 
@@ -14,7 +14,8 @@ const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(
  *   GET  ?dealId=…                                   -> plan, invoices, default payment method
  *   POST ?dealId=…&action=pay[&invoiceId=in_…]       -> Payment Element client secret (first invoice when no invoiceId)
  *   POST ?dealId=…&action=setup                      -> SetupIntent client secret for a new card / bank account
- *   POST ?dealId=…&action=default&setupIntent=seti_… -> that saved method becomes the default
+ *   POST ?dealId=…&action=default&setupIntent=seti_… -> that saved method becomes the default; autopay on
+ *   POST ?dealId=…&action=autopay-off               -> back to emailed invoices
  * x-portal-signature: t=…,v1=HMAC(PORTAL_EVENTS_SECRET, `${t}.${METHOD} ${pathname}${search}`)
  */
 async function handle(request: Request, method: "GET" | "POST"): Promise<Response> {
@@ -34,9 +35,9 @@ async function handle(request: Request, method: "GET" | "POST"): Promise<Respons
   try {
     if (method === "GET") {
       const summary = { dealId: deal.id, planName: deal.planName, amountCents: deal.amountCents, interval: deal.interval, paid, publishableKey };
-      if (!customerId || !subscriptionId) return json({ ok: true, ...summary, billable: false, invoices: [], paymentMethod: null });
+      if (!customerId || !subscriptionId) return json({ ok: true, ...summary, billable: false, invoices: [], paymentMethod: null, autopay: false });
       const res = await dealInvoices(customerId, subscriptionId);
-      return res.ok ? json({ ok: true, ...summary, billable: true, invoices: res.invoices, paymentMethod: res.paymentMethod }) : json({ error: res.error }, 502);
+      return res.ok ? json({ ok: true, ...summary, billable: true, invoices: res.invoices, paymentMethod: res.paymentMethod, autopay: res.autopay }) : json({ error: res.error }, 502);
     }
     if (!customerId || !subscriptionId) return json({ error: "no_invoice" }, 409);
     const action = url.searchParams.get("action");
@@ -56,8 +57,13 @@ async function handle(request: Request, method: "GET" | "POST"): Promise<Respons
       const res = await setDealPaymentMethod(customerId, subscriptionId, url.searchParams.get("setupIntent")?.trim() ?? "");
       return res.ok ? json({ ok: true, paymentMethod: res.paymentMethod }) : json({ error: res.error }, res.error === "not_found" ? 404 : 409);
     }
+    if (action === "autopay-off") {
+      const res = await stopDealAutopay(subscriptionId);
+      return res.ok ? json({ ok: true }) : json({ error: res.error }, 502);
+    }
     return json({ error: "bad_action" }, 400);
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "resource_missing") return json({ error: "not_found" }, 404);
     const message = err instanceof Error ? err.message : "stripe_error";
     return json({ error: "stripe_error", detail: message.slice(0, 200) }, 502);
   }
