@@ -4,8 +4,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { BrandChromeProvider } from "@/components/BrandChromeProvider";
 import { SiteShell } from "@/components/SiteShell";
-import { loadBrand } from "@/lib/brand-theme";
-import { storefrontForHost } from "@/lib/storefront";
+import { loadConnectBrand } from "@/lib/brand-theme";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -19,11 +18,10 @@ const montserrat = Montserrat({
 
 export const runtime = "edge";
 
-/** Brand Center identity for the storefront serving this host; the storefront name wins over the feed's. */
+/** Brand Center identity for this host: its live storefront, or the feed brand whose connect host it is. */
 async function hostBrand() {
-  const storefront = storefrontForHost(headers().get("host"));
-  const { chrome } = await loadBrand(storefront.key);
-  return { ...chrome, name: storefront.brandName, exitHref: storefront.salesUrl || chrome.bottomHref };
+  const { chrome, salesUrl, storefront } = await loadConnectBrand(headers().get("host"));
+  return { ...chrome, exitHref: salesUrl, open: storefront !== null };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout(props: { children: ReactNode }): Promise<JSX.Element> {
-  const { exitHref, ...chrome } = await hostBrand();
+  const { exitHref, open, ...chrome } = await hostBrand();
   return (
     <html lang="en" className={montserrat.variable}>
       <head>
@@ -43,7 +41,7 @@ export default async function RootLayout(props: { children: ReactNode }): Promis
       </head>
       <body className="flex min-h-screen w-full flex-col overflow-x-hidden font-sans antialiased">
         <BrandChromeProvider value={chrome}>
-          <SiteShell exitHref={exitHref}>{props.children}</SiteShell>
+          <SiteShell exitHref={exitHref} open={open}>{props.children}</SiteShell>
         </BrandChromeProvider>
       </body>
     </html>

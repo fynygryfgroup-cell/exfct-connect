@@ -18,7 +18,7 @@ function isPortalRoute(pathname: string): boolean {
   return pathname === "/portal" || pathname.startsWith("/portal/");
 }
 
-export function SiteShell(props: { exitHref: string; children: ReactNode }): JSX.Element {
+export function SiteShell(props: { exitHref: string; open: boolean; children: ReactNode }): JSX.Element {
   const pathname = usePathname();
 
   if (isPortalRoute(pathname)) return <>{props.children}</>;
@@ -41,7 +41,7 @@ export function SiteShell(props: { exitHref: string; children: ReactNode }): JSX
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-obsidian text-bone">
-      <ConnectFrame exitHref={props.exitHref} />
+      <ConnectFrame exitHref={props.exitHref} open={props.open} />
       <main className="cf-body relative z-10 w-full min-w-0 flex-1 px-4 pt-6 md:px-8 md:pt-8">{props.children}</main>
       <style
         dangerouslySetInnerHTML={{
