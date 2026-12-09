@@ -2,15 +2,17 @@ import { NextResponse } from "next/server";
 import { sameOriginJson } from "@/lib/accounts/http";
 import { getDeal } from "@/lib/onboarding-store";
 import { stripeConfigured } from "@/lib/stripe";
-import { dealInvoiceUrl } from "@/lib/stripe-deal-billing";
+import { dealInvoiceUrl, dealPaymentSession } from "@/lib/stripe-deal-billing";
 
 export const runtime = "edge";
 
 /**
- * Sends the payer to the Stripe-hosted page for the deal subscription's first
- * invoice (card, ACH debit or bank transfer). Paying the invoice itself, rather
- * than a separate one-off charge, keeps one bill per period; invoice.paid then
- * turns into payment_captured.
+ * Payment for the deal subscription's first invoice (card or ACH debit). Paying
+ * the invoice itself, rather than a separate one-off charge, keeps one bill per
+ * period; invoice.paid then turns into payment_captured.
+ *
+ * With STRIPE_PUBLISHABLE_KEY set the buyer pays inside PAY (Payment Element on
+ * the invoice's PaymentIntent); without it they are sent to the hosted invoice page.
  */
 export async function POST(request: Request): Promise<Response> {
   if (!sameOriginJson(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -28,6 +30,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!deal.stripeSubscriptionId) return NextResponse.json({ error: "invoice_not_ready" }, { status: 409 });
 
   try {
+    const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY?.trim();
+    if (publishableKey) {
+      const session = await dealPaymentSession(deal.stripeSubscriptionId);
+      if (!session.ok) return NextResponse.json({ error: session.error }, { status: 409 });
+      return NextResponse.json({ ok: true, publishableKey, clientSecret: session.clientSecret, url: session.url, amountDue: session.amountDue });
+    }
     const invoice = await dealInvoiceUrl(deal.stripeSubscriptionId);
     if (!invoice.ok) return NextResponse.json({ error: invoice.error }, { status: 409 });
     return NextResponse.json({ ok: true, url: invoice.url });
