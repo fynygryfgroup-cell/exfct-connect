@@ -10,7 +10,7 @@ const PAID_STATES = new Set(["payment_captured", "provisioning_pending", "provis
 const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: NO_STORE });
 
 /**
- * Signed portal calls for one deal's Stripe billing (portal BILLING page).
+ * Signed portal calls for one deal's Stripe billing (portal BILLING page), under /api/portal-billing/invoices.
  *   GET  ?dealId=…                                   -> plan, invoices, default payment method
  *   POST ?dealId=…&action=pay[&invoiceId=in_…]       -> Payment Element client secret (first invoice when no invoiceId)
  *   POST ?dealId=…&action=setup                      -> SetupIntent client secret for a new card / bank account
