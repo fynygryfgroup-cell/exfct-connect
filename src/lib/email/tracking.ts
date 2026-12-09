@@ -30,8 +30,12 @@ export function fnv1a(s: string): string {
   return h.toString(16).padStart(8, "0");
 }
 
+/** The EXFCT kit's slug is still `rtfct`; the tracking line is customer-visible, so it carries the public name. */
+export const trackingBrand = (brand: string) => (brand === "rtfct" ? "exfct" : brand);
+
 export function trackingHeader(t: TrackingRef): string {
   const bucket = t.vaultBucket?.trim() || vaultBucket(t.clientSlug);
-  const check = fnv1a([t.crmDealId, t.simbioRef, bucket, t.brand, t.doctype].join("|"));
-  return `${TRACKING_VERSION} · CRM ${t.crmDealId} · SPMS ${t.simbioRef} · VLT ${bucket}/${VAULT_FOLDER} · ${t.brand}/${t.doctype} · ${check}`;
+  const brand = trackingBrand(t.brand);
+  const check = fnv1a([t.crmDealId, t.simbioRef, bucket, brand, t.doctype].join("|"));
+  return `${TRACKING_VERSION} · CRM ${t.crmDealId} · SPMS ${t.simbioRef} · VLT ${bucket}/${VAULT_FOLDER} · ${brand}/${t.doctype} · ${check}`;
 }
