@@ -21,6 +21,10 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 NEXTCLOUD_BASE_URL = "https://sign.exfct.com"
 RTFCT_FACTORY_URL = "https://rtfct-factory.civitasvault.workers.dev"
+# New packets sign on self-hosted Documenso; deals already on LibreSign finish there.
+# Secrets: DOCUMENSO_API_TOKEN, DOCUMENSO_WEBHOOK_SECRET (webhook wh-connect-prod).
+SIGNING_PROVIDER = "documenso"
+DOCUMENSO_BASE_URL = "https://sign-next.exfct.com"
 
 # Control-plane database in the CIVITAS LLC account. Same schema/migrations as
 # the FYNYGRYF copy (prisma/d1/migrations); a separate physical D1.
