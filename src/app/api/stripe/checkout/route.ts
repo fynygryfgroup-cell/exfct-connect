@@ -34,7 +34,7 @@ export async function POST(request: Request): Promise<Response> {
     if (publishableKey) {
       const session = await dealPaymentSession(deal.stripeSubscriptionId);
       if (!session.ok) return NextResponse.json({ error: session.error }, { status: 409 });
-      return NextResponse.json({ ok: true, publishableKey, clientSecret: session.clientSecret, url: session.url });
+      return NextResponse.json({ ok: true, publishableKey, clientSecret: session.clientSecret, url: session.url, amountDue: session.amountDue });
     }
     const invoice = await dealInvoiceUrl(deal.stripeSubscriptionId);
     if (!invoice.ok) return NextResponse.json({ error: invoice.error }, { status: 409 });

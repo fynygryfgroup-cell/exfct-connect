@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { EmbeddedPayment } from "@/components/funnel/EmbeddedPayment";
 import { useDeal } from "@/components/funnel/useDeal";
 
-type PaySession = { publishableKey?: string; clientSecret?: string; url?: string; error?: string };
+type PaySession = { publishableKey?: string; clientSecret?: string; url?: string; amountDue?: number; error?: string };
+
+/** Errors that clear by themselves once Stripe has created and finalized the first invoice. */
+const PENDING = new Set(["invoice_not_ready", "no_invoice", "no_payment_intent"]);
 
 const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
@@ -30,6 +33,13 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
       .then((res) => res.json().catch(() => ({ error: "checkout_failed" })) as Promise<PaySession>)
       .then((body: PaySession) => setSession(body));
   }, [payable, session, props.dealId]);
+
+  useEffect(() => {
+    if (session?.error === "already_paid") setSubmitted(true);
+    if (!session?.error || !PENDING.has(session.error)) return;
+    const retry = setTimeout(() => setSession(null), 4000);
+    return () => clearTimeout(retry);
+  }, [session]);
 
   if (error) return <p className="text-sm text-bone/70">This checkout link is not valid ({error}).</p>;
   if (!deal) return <p className="text-xs uppercase tracking-institutional text-bone/50">Loading…</p>;
@@ -76,8 +86,11 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
     <div className="grid gap-px bg-bone/20 md:grid-cols-2">
       <section className="bg-obsidian p-6">
         <h2 className="text-xs font-medium uppercase tracking-institutional text-bone/60">First invoice</h2>
-        <p className="mt-3 text-2xl font-medium text-bone">{usd(deal.amountCents)}</p>
+        <p className="mt-3 text-2xl font-medium text-bone">{usd(session?.amountDue ?? deal.amountCents)}</p>
         <p className="mt-2 text-sm text-bone/70">{deal.planName} — per Pricing Schedule Version 2026.2</p>
+        {session?.amountDue !== undefined && session.amountDue !== deal.amountCents ? (
+          <p className="mt-2 text-xs text-bone/60">Plan price {usd(deal.amountCents)}; discounts and add-ons applied.</p>
+        ) : null}
         {deal.error ? <p className="mt-4 text-xs text-bone/60">Status: {deal.error}</p> : null}
       </section>
       <section className="bg-obsidian p-6">
@@ -94,10 +107,12 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
               <button type="button" disabled={busy} onClick={openHosted} className="mt-6 border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional hover:bg-accent-gold hover:text-obsidian disabled:opacity-40">
                 {busy ? "Opening Stripe…" : "Pay with Stripe"}
               </button>
-            ) : session?.error ? (
-              <p className="mt-6 text-xs text-bone/60">{session.error}</p>
+            ) : session?.error && !PENDING.has(session.error) ? (
+              <p role="status" className="mt-6 text-sm text-bone/70">
+                The payment form is unavailable right now. Your invoice from CIVITAS GROUP LLC has been emailed and can be paid from there, or reload this page in a minute.
+              </p>
             ) : (
-              <p className="mt-6 text-xs uppercase tracking-institutional text-bone/50">Loading payment…</p>
+              <p role="status" className="mt-6 text-sm text-bone/70">Preparing your invoice… the payment form appears here in a few seconds.</p>
             )}
             <p className="mt-6 text-xs text-bone/50">Or pay the emailed invoice by wire or ACH credit.</p>
           </>

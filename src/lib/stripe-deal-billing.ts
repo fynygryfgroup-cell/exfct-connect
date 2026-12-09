@@ -150,7 +150,7 @@ export async function dealInvoiceUrl(subscriptionId: string): Promise<{ ok: true
 }
 
 export type DealPaymentSession =
-  | { ok: true; clientSecret: string; url: string | null }
+  | { ok: true; clientSecret: string; url: string | null; amountDue: number }
   | { ok: false; error: string };
 
 /** Client secret of the open first invoice's PaymentIntent, for paying it in the embedded Payment Element. */
@@ -167,5 +167,5 @@ export async function dealPaymentSession(subscriptionId: string): Promise<DealPa
   let intent = invoice.payment_intent;
   if (typeof intent === "string") intent = await stripe.paymentIntents.retrieve(intent);
   if (!intent?.client_secret) return { ok: false, error: "no_payment_intent" };
-  return { ok: true, clientSecret: intent.client_secret, url: invoice.hosted_invoice_url ?? null };
+  return { ok: true, clientSecret: intent.client_secret, url: invoice.hosted_invoice_url ?? null, amountDue: invoice.amount_due };
 }
