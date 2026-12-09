@@ -193,7 +193,10 @@ export function embedSigningUrl(
 
 /** Montserrat and the EXFCT gold on Documenso's embed (needs the org's embedSigningWhiteLabel claim). */
 const EMBED_CSS = [
-  "@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500&display=swap');",
+  // Served by the signing host itself (/opt/exfct-sign/fonts), so the signer's browser never calls a third-party font CDN.
+  ...[300, 400, 500].map(
+    (w) => `@font-face{font-family:'Montserrat';font-weight:${w};font-display:swap;src:url('/exfct-fonts/montserrat-latin-${w}-normal.woff2') format('woff2')}`,
+  ),
   "*{font-family:'Montserrat',sans-serif!important}",
   ":root{--primary:43 52% 54%;--primary-foreground:240 7% 4%;--radius:0}",
 ].join("");
