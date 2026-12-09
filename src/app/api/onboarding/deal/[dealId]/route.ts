@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { scheduleById } from "@/lib/legal";
-import { libreSignConfig, signerUrl } from "@/lib/libresign";
+import { signerPageUrl } from "@/lib/signing";
 import { advance, portalSignupUrl } from "@/lib/onboarding-advance";
 import { getDeal } from "@/lib/onboarding-store";
 import { stripeConfigured } from "@/lib/stripe";
@@ -22,7 +22,6 @@ export async function GET(_request: Request, ctx: { params: { dealId: string } }
 
   await advance(deal);
   const current = (await getDeal(dealId)) ?? deal;
-  const cfg = libreSignConfig();
   return NextResponse.json(
     {
       ok: true,
@@ -34,13 +33,11 @@ export async function GET(_request: Request, ctx: { params: { dealId: string } }
       interval: current.interval,
       schedules: current.schedules.map((id) => ({ id, title: scheduleById(id)?.title ?? id })),
       signUrl:
-        cfg && current.libresignSignRequestUuid && current.state === "schedules_assembled"
-          ? signerUrl(cfg, current.libresignSignRequestUuid)
-          : null,
+        current.state === "schedules_assembled" ? signerPageUrl(current) : null,
       invoiced: Boolean(current.stripeSubscriptionId || current.lagoSubscriptionId),
       stripe: stripeConfigured(),
       paymentCaptured: Boolean(current.paymentCapturedAt),
-      portalUrl: current.state === "plan_configured" || current.state === "schedules_assembled" ? null : portalSignupUrl(current.contactEmail),
+      portalUrl: current.state === "plan_configured" || current.state === "schedules_assembled" ? null : await portalSignupUrl(current),
       error: current.error,
     },
     { headers: NO_STORE },

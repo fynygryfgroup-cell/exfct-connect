@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { bearerOk } from "@/lib/auth";
-import { libreSignConfig, signerUrl } from "@/lib/libresign";
+import { signerPageUrl } from "@/lib/signing";
 import { advance } from "@/lib/onboarding-advance";
 import { getDeal } from "@/lib/onboarding-store";
 
@@ -17,16 +17,13 @@ export async function GET(request: Request): Promise<Response> {
 
   await advance(deal);
   const current = (await getDeal(dealId)) ?? deal;
-  const cfg = libreSignConfig();
 
   return NextResponse.json({
     ok: true,
     dealId: current.id,
     state: current.state,
     signUrl:
-      cfg && current.libresignSignRequestUuid && current.state === "schedules_assembled"
-        ? signerUrl(cfg, current.libresignSignRequestUuid)
-        : null,
+      current.state === "schedules_assembled" ? signerPageUrl(current) : null,
     planCode: current.planCode,
     planName: current.planName,
     company: current.company,
