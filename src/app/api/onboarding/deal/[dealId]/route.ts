@@ -37,7 +37,7 @@ export async function GET(_request: Request, ctx: { params: { dealId: string } }
       invoiced: Boolean(current.stripeSubscriptionId || current.lagoSubscriptionId),
       stripe: stripeConfigured(),
       paymentCaptured: Boolean(current.paymentCapturedAt),
-      portalUrl: current.state === "plan_configured" || current.state === "schedules_assembled" ? null : portalSignupUrl(current.contactEmail),
+      portalUrl: current.state === "plan_configured" || current.state === "schedules_assembled" ? null : await portalSignupUrl(current),
       error: current.error,
     },
     { headers: NO_STORE },

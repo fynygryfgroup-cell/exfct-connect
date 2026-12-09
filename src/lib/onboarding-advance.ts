@@ -17,6 +17,7 @@ import {
   setClientOrgTenant,
 } from "@/lib/portal-store";
 import { sendPortalEvent } from "@/lib/portal-events";
+import { signPortalGrant } from "@/lib/portal-grant";
 import { createDealSubscription } from "@/lib/stripe-deal-billing";
 import { provisionedInfra, recordProvisionedInfra, retentionDaysFromOptions } from "@/lib/portal-infra";
 import { registerVault } from "@/lib/factory";
@@ -420,8 +421,17 @@ export function portalBaseUrl(): string {
   return process.env.RTFCT_PORTAL_BASE_URL?.trim().replace(/\/+$/, "") || `https://${EMAIL_BRAND_KITS[brandForHost(new URL(connectBaseUrl()).host)].portalHost}`;
 }
 
-/** Portal sign-up for the signer: the signed order already made them the organization's owner there. */
-export const portalSignupUrl = (email: string): string => `${portalBaseUrl()}/account/signup?email=${encodeURIComponent(email)}`;
+/**
+ * Portal sign-up for the signer: the signed order already made them the organization's owner there.
+ * With the events secret set, the fragment carries a grant that lets the portal skip email confirmation.
+ */
+export async function portalSignupUrl(deal: Pick<OnboardingDeal, "contactEmail" | "contactName" | "company">): Promise<string> {
+  const url = `${portalBaseUrl()}/account/signup?email=${encodeURIComponent(deal.contactEmail)}`;
+  const secret = process.env.PORTAL_EVENTS_SECRET?.trim();
+  if (!secret) return url;
+  const grant = await signPortalGrant({ email: deal.contactEmail, name: deal.contactName, company: deal.company }, secret);
+  return `${url}#g=${grant}`;
+}
 
 /** Emails a one-time link; only its hash is stored, and the key itself is issued when the link is opened. */
 export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vaultBucket: string | null = provisionedInfra(deal.provisionResponse ?? "").bucket): Promise<boolean> {
@@ -438,7 +448,7 @@ export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vau
     amountCents: deal.amountCents,
     tenantId,
     accessUrl: `${base}/access#t=${token}`,
-    portalUrl: portalSignupUrl(deal.contactEmail),
+    portalUrl: await portalSignupUrl(deal),
     expiresAt,
     vaultBucket,
   });
