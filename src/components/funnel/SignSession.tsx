@@ -25,7 +25,7 @@ export function SignSession(props: { dealId: string }): JSX.Element {
     if (!signUrl) return;
     const origin = new URL(signUrl).origin;
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== origin || (event.data as { type?: unknown })?.type !== "exfct-signed") return;
+      if (event.origin !== origin || !isSignedMessage(event.data)) return;
       setReceived(true);
       router.replace(`/checkout/${props.dealId}`);
     };
@@ -85,4 +85,10 @@ export function SignSession(props: { dealId: string }): JSX.Element {
       )}
     </div>
   );
+}
+
+/** LibreSign's EXFCT theme posts `exfct-signed`; Documenso's embed posts `document-completed`. */
+function isSignedMessage(data: unknown): boolean {
+  const message = data as { type?: unknown; action?: unknown } | null;
+  return message?.type === "exfct-signed" || message?.action === "document-completed";
 }

@@ -3,7 +3,7 @@ import { BUILDER_LIMITS, planLimits } from "@/lib/clearance-limits";
 import { recordFunnelEvent } from "@/lib/funnel";
 import { BUILDER } from "@/lib/builder";
 import { resolveOnboardingPlan } from "@/lib/onboarding-plans";
-import { downloadSignedPdf, fetchSignRequestUuid, getSignatureStatus, libreSignConfig } from "@/lib/libresign";
+import { backfillSignerRef, downloadSignedPacket, isPacketSigned, providerConfigured } from "@/lib/signing";
 import { executedAgreementKey, putExecutedPacket, readR2AgreementsEnv } from "@/lib/agreements-r2";
 import { sha256HexFromArrayBuffer } from "@/lib/edge-crypto";
 import { PRICING_SCHEDULE_VERSION } from "@/lib/legal";
@@ -72,13 +72,14 @@ async function recordStageError(
  * the executed_agreements row; only then does the deal leave schedules_assembled.
  */
 async function sealExecutedPacket(deal: OnboardingDeal): Promise<void> {
-  const cfg = libreSignConfig();
   const r2 = readR2AgreementsEnv();
   const domain = tenantDomainFromEmail(deal.contactEmail);
-  if (!cfg || !deal.libresignUuid) return recordStageError(deal, "libresign_not_configured", "schedules_assembled");
+  if (!providerConfigured(deal.signingProvider) || !deal.libresignUuid) {
+    return recordStageError(deal, `${deal.signingProvider}_not_configured`, "schedules_assembled");
+  }
   if (!r2) return recordStageError(deal, "r2_agreements_not_configured", "schedules_assembled");
   if (!domain) return recordStageError(deal, "unresolvable_tenant_domain", "schedules_assembled");
-  const pdf = await downloadSignedPdf(cfg, deal.libresignUuid);
+  const pdf = await downloadSignedPacket(deal);
   if (!pdf.ok) return recordStageError(deal, pdf.error, "schedules_assembled");
   const sha256 = await sha256HexFromArrayBuffer(pdf.bytes.slice().buffer);
   const key = executedAgreementKey(deal.id, sha256);
@@ -450,17 +451,13 @@ export async function sendAccessLink(deal: OnboardingDeal, tenantId: string, vau
  */
 export async function advance(deal: OnboardingDeal): Promise<void> {
   if (deal.state === "schedules_assembled") {
-    const cfg = libreSignConfig();
-    if (!cfg || !deal.libresignUuid) {
-      await recordStageError(deal, "libresign_not_configured", "schedules_assembled");
+    if (!providerConfigured(deal.signingProvider) || !deal.libresignUuid) {
+      await recordStageError(deal, `${deal.signingProvider}_not_configured`, "schedules_assembled");
       return;
     }
-    if (!deal.libresignSignRequestUuid) {
-      const signRequestUuid = await fetchSignRequestUuid(cfg, deal.libresignUuid);
-      if (signRequestUuid) await setSignRequestUuid(deal.id, signRequestUuid);
-    }
-    const status = await getSignatureStatus(cfg, deal.libresignUuid);
-    if (status.signed) await sealExecutedPacket(deal);
+    const signRequestUuid = await backfillSignerRef(deal);
+    if (signRequestUuid) await setSignRequestUuid(deal.id, signRequestUuid);
+    if (await isPacketSigned(deal)) await sealExecutedPacket(deal);
     return;
   }
   if (deal.state === "libresign_executed") {

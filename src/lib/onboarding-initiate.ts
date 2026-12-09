@@ -7,7 +7,8 @@ import { recordFunnelEvent } from "@/lib/funnel";
 import { isTribunalSku, planDisplayName, resolveAddOn, resolveOnboardingPlan } from "@/lib/onboarding-plans";
 import { buildOrderFormText, buildSignableContractPdf, parseDealOptions, schedulesForDeal } from "@/lib/onboarding-contract";
 import { placeholderSchedules } from "@/lib/legal";
-import { createSignatureRequest, libreSignConfig, notifySigners, signingUrl } from "@/lib/libresign";
+import { libreSignConfig, notifySigners, signingUrl } from "@/lib/libresign";
+import { createSigning, newPacketProvider, type SigningRef } from "@/lib/signing";
 import { EMAIL_BRAND_KITS } from "@/lib/email/brands";
 import { brandForHost, sendBrandedEmail } from "@/lib/email/send";
 import { loadPdfFonts } from "@/lib/pdf";
@@ -166,8 +167,8 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     return NextResponse.json({ error: "schedules_not_final", schedules: unfinished }, { status: 503 });
   }
 
-  const cfg = libreSignConfig();
-  if (!cfg) {
+  const provider = newPacketProvider();
+  if (!provider) {
     await recordFunnelEvent({
       kind: "initiate_rejected",
       planCode: plan.planCode,
@@ -232,14 +233,15 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     await setOrderFormText(dealId, buildOrderFormText(orderForm));
     const { pdfBase64, signatureBox, schedules: attached } = await buildSignableContractPdf(orderForm, fonts);
     const brand = brandForHost(new URL(origin).host);
-    const ref = await createSignatureRequest(cfg, {
+    const ref = await createSigning(provider, {
+      dealId,
       name: `${EMAIL_BRAND_KITS[brand].display} Agreement — ${company} (${planDisplayName(plan)})`,
       pdfBase64,
       signatureBox,
       signerEmail: contactEmail,
       signerName: contactName,
     });
-    await markSchedulesAssembled(dealId, ref.fileId, ref.uuid, ref.signRequestUuid, attached);
+    await markSchedulesAssembled(dealId, ref, attached);
     const mailed = ref.signRequestUuid
       ? await sendBrandedEmail({
           event: "signature_request",
@@ -250,13 +252,16 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
             "contact-name": contactName,
             company,
             agreement: "Order Form and Master Services Agreement",
-            "sign-url": signingUrl(cfg, ref.signRequestUuid),
+            // Documenso signs inside Connect, so its link opens REVIEW first; LibreSign links to its own page.
+            "sign-url": signLink(origin, dealId, ref),
             "tier-name": planName,
           },
         })
       : "not_configured";
-    // Never leave the signer without a link: fall back to LibreSign's own email.
-    const fallback = mailed === "sent" ? false : await notifySigners(cfg, ref.fileId, contactEmail);
+    // Never leave the signer without a link: fall back to LibreSign's own email. Documenso sends none.
+    const libreCfg = ref.provider === "libresign" ? libreSignConfig() : null;
+    const fallback =
+      mailed === "sent" || !libreCfg || ref.fileId === null ? false : await notifySigners(libreCfg, ref.fileId, contactEmail);
     await recordFunnelEvent({
       dealId,
       kind: mailed === "sent" ? "signature_request_sent" : "signature_request_fallback",
@@ -290,4 +295,10 @@ export async function initiateDeal(body: InitiateBody, origin: string): Promise<
     });
     return NextResponse.json({ error: "signing_request_failed", dealId }, { status: 502 });
   }
+}
+
+function signLink(origin: string, dealId: string, ref: SigningRef): string {
+  const libreCfg = libreSignConfig();
+  if (ref.provider === "libresign" && libreCfg && ref.signRequestUuid) return signingUrl(libreCfg, ref.signRequestUuid);
+  return `${origin}/legal/${dealId}`;
 }
