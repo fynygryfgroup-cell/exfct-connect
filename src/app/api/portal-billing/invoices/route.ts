@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDeal } from "@/lib/onboarding-store";
 import { verifyPortalRequest } from "@/lib/portal-billing";
+import { portalSession } from "@/lib/stripe-billing";
 import { dealInvoices, dealPaymentSession, dealSetupSession, invoicePaymentSession, setDealPaymentMethod, stopDealAutopay } from "@/lib/stripe-deal-billing";
 
 export const runtime = "edge";
@@ -16,6 +17,7 @@ const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(
  *   POST ?dealId=…&action=setup                      -> SetupIntent client secret for a new card / bank account
  *   POST ?dealId=…&action=default&setupIntent=seti_… -> that saved method becomes the default; autopay on
  *   POST ?dealId=…&action=autopay-off               -> back to emailed invoices
+ *   POST ?dealId=…&action=manage                    -> Stripe Customer Portal session; returns to the portal's COMMERCIAL view
  * x-portal-signature: t=…,v1=HMAC(PORTAL_EVENTS_SECRET, `${t}.${METHOD} ${pathname}${search}`)
  */
 async function handle(request: Request, method: "GET" | "POST"): Promise<Response> {
@@ -61,11 +63,27 @@ async function handle(request: Request, method: "GET" | "POST"): Promise<Respons
       const res = await stopDealAutopay(subscriptionId);
       return res.ok ? json({ ok: true }) : json({ error: res.error }, 502);
     }
+    if (action === "manage") {
+      const returnUrl = portalReturnUrl();
+      if (!returnUrl) return json({ error: "not_configured" }, 503);
+      const res = await portalSession(customerId, returnUrl);
+      return res.ok ? json({ ok: true, url: res.url }) : json({ error: res.error }, res.status);
+    }
     return json({ error: "bad_action" }, 400);
   } catch (err) {
     if ((err as { code?: string } | null)?.code === "resource_missing") return json({ error: "not_found" }, 404);
     const message = err instanceof Error ? err.message : "stripe_error";
     return json({ error: "stripe_error", detail: message.slice(0, 200) }, 502);
+  }
+}
+
+/** The portal that signed the call: PORTAL_EVENTS_URL's origin, so Stripe only ever sends clients back there. */
+function portalReturnUrl(): string | null {
+  try {
+    const u = new URL(process.env.PORTAL_EVENTS_URL?.trim() ?? "");
+    return u.protocol === "https:" ? `${u.origin}/portal/commercial` : null;
+  } catch {
+    return null;
   }
 }
 

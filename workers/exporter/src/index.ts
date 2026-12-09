@@ -3,6 +3,8 @@ import { LEDGER_COLUMNS, REPORT_TYPES, buildReport, parsePeriod, projectRecord, 
 export interface Env {
   LEDGER: D1Database;
   EXPORT_KEY?: string;
+  /** The client portal's own key, so it can be rotated without touching Connect's. */
+  PORTAL_EXPORT_KEY?: string;
   MAX_ROWS?: string;
 }
 
@@ -34,7 +36,7 @@ async function tenantExists(env: Env, tenant: string): Promise<boolean> {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (!env.EXPORT_KEY) return json({ error: "exporter_not_configured" }, 503);
-    if (!(await authorized(req, env.EXPORT_KEY))) return json({ error: "unauthorized" }, 401);
+    if (!(await authorized(req, env.EXPORT_KEY)) && !(await authorized(req, env.PORTAL_EXPORT_KEY))) return json({ error: "unauthorized" }, 401);
     const url = new URL(req.url);
 
     if (url.pathname === "/v1/export/records" && req.method === "GET") {
