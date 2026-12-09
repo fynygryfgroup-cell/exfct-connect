@@ -51,7 +51,8 @@ export function LegalPacket(props: { dealId: string }): JSX.Element {
     const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setReachedEnd(true));
     io.observe(el);
     return () => io.disconnect();
-  }, [index, documents]);
+    // The article (and its end marker) only mounts once the deal has loaded too.
+  }, [index, documents, deal !== null]);
 
   if (error || docError) return <p className="text-sm text-bone/70">This agreement link is not valid ({error ?? docError}).</p>;
   if (!deal || !documents || index === null) return <p className="text-xs uppercase tracking-institutional text-bone/50">Loading agreement…</p>;
