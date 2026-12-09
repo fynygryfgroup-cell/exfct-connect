@@ -6,7 +6,7 @@
 import { EMAIL_BRANDS, EMAIL_BRAND_KITS, FONT_STACK, isEmailBrand, type EmailBrand } from "@/lib/email/brands";
 import { renderLayout } from "@/lib/email/layout";
 import { TRACKING_HEADER_NAME, UNASSIGNED, slugify, trackingHeader } from "@/lib/email/tracking";
-import { ACCOUNT_INVITE, ACCOUNT_RESET, ACCOUNT_VERIFY } from "@/lib/email/templates/account";
+import { ACCOUNT_INVITE, ACCOUNT_READY, ACCOUNT_RESET, ACCOUNT_VERIFY } from "@/lib/email/templates/account";
 import { INQUIRY_ACK } from "@/lib/email/templates/inquiry-ack";
 import { EXPORT_WINDOW, PAYMENT_SETTLED, SUSPENSION_NOTICE, USAGE_THRESHOLD } from "@/lib/email/templates/lifecycle";
 import { NUDGE_MILESTONE, NUDGE_RENEWAL, NUDGE_SIGNATURE } from "@/lib/email/templates/nudge";
@@ -23,7 +23,7 @@ export type { EmailTemplate, Fields } from "@/lib/email/templates/types";
 export const EMAIL_TEMPLATES: readonly EmailTemplate[] = [
   INQUIRY_ACK, PROPOSAL_TRANSMITTAL, WELCOME_PACKET, NUDGE_SIGNATURE, NUDGE_MILESTONE, NUDGE_RENEWAL, PAYMENT_CONFIRMATION,
   PAYMENT_SETTLED, SUSPENSION_NOTICE, EXPORT_WINDOW, USAGE_THRESHOLD, REGISTRY_KEY_READY, REGISTRY_OVERDUE, REGISTRY_TRIAL_VERIFY, REGISTRY_INVOICE,
-  ACCOUNT_VERIFY, ACCOUNT_RESET, ACCOUNT_INVITE, SIGNATURE_REQUEST, SIGNATURE_COMPLETED, WIRE_INTAKE, BRIEFING_FORWARD,
+  ACCOUNT_VERIFY, ACCOUNT_RESET, ACCOUNT_INVITE, ACCOUNT_READY, SIGNATURE_REQUEST, SIGNATURE_COMPLETED, WIRE_INTAKE, BRIEFING_FORWARD,
   SANDBOX_VERIFY,
 ];
 
