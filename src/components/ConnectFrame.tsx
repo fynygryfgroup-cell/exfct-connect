@@ -2,39 +2,70 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useBrandChrome } from "@/components/BrandChromeProvider";
 import { FRAME, HAIRLINE } from "@/lib/frame";
 
-const STEPS = ["CONFIGURE", "REVIEW", "SIGN", "PAY", "ACCESS"] as const;
+const STEPS = [
+  "FOUNDATION",
+  "CAPABILITIES",
+  "CONFIRM",
+  "MSA",
+  "SIGN",
+  "PAY",
+  "ACCESS",
+] as const;
+
 const DEAL = "[0-9a-f-]{36}";
 
 type Position = { step: number; back: string | null };
 
-/** Where a path sits in the funnel (brand-center frames.ts CONNECT_FRAME); step -1 is off-funnel. */
+/** Where a path sits in the unified 7-stage funnel; step -1 is off-funnel. */
 export function funnelPosition(pathname: string): Position {
-  if (pathname === "/order") return { step: 0, back: null };
-  const review = new RegExp(`^/legal/(${DEAL})$`).exec(pathname);
-  if (review) return { step: 1, back: "/order" };
+  if (pathname === "/order" || pathname === "/start" || pathname === "/") {
+    return { step: 2, back: null };
+  }
+  const msa = new RegExp(`^/legal/(${DEAL})$`).exec(pathname);
+  if (msa) return { step: 3, back: "/order" };
   const sign = new RegExp(`^/sign/(${DEAL})$`).exec(pathname);
-  if (sign) return { step: 2, back: `/legal/${sign[1]}` };
+  if (sign) return { step: 4, back: `/legal/${sign[1]}` };
   const pay = new RegExp(`^/checkout/(${DEAL})$`).exec(pathname);
-  if (pay) return { step: 3, back: `/legal/${pay[1]}` };
-  if (pathname === "/access") return { step: 4, back: null };
+  if (pay) return { step: 5, back: `/legal/${pay[1]}` };
+  if (pathname === "/access") return { step: 6, back: null };
   return { step: -1, back: null };
 }
 
-/** Connect Frame: the Product Website Frame unchanged, with the step breadcrumb and BACK / EXIT in the sub-bar. */
+/** Connect Frame: unified 7-stage button bar matching exfct.com SubBar + BACK / EXIT actions. */
 export function ConnectFrame(props: { exitHref: string; open: boolean }): JSX.Element {
   const brand = useBrandChrome();
   const pathname = usePathname();
   const router = useRouter();
+  const [searchSuffix, setSearchSuffix] = useState("");
+
   const { step, back } = props.open ? funnelPosition(pathname) : { step: -1, back: null };
+
   useEffect(() => {
     if (window.top && window.top !== window.self) window.top.location.replace(window.location.href);
+    if (window.location.search) {
+      setSearchSuffix(window.location.search);
+    }
   }, []);
-  const showBack = props.open && (step === -1 || back !== null);
+
+  const siteBase = (props.exitHref || "https://exfct.com").replace(/\/$/, "");
+  const capabilitiesHref = `${siteBase}/plans/capabilities${searchSuffix}`;
+  const effectiveBack = step === 2 ? capabilitiesHref : back;
+  const showBack = props.open && (step === -1 || effectiveBack !== null);
   const notice = `©${new Date().getFullYear()}. ${brand.entity}. All Rights Reserved.`;
+
+  const stageHrefs: Record<(typeof STEPS)[number], string | null> = {
+    FOUNDATION: `${siteBase}/plans${searchSuffix}`,
+    CAPABILITIES: capabilitiesHref,
+    CONFIRM: `/order${searchSuffix}`,
+    MSA: null,
+    SIGN: null,
+    PAY: null,
+    ACCESS: null,
+  };
 
   return (
     <>
@@ -54,19 +85,43 @@ export function ConnectFrame(props: { exitHref: string; open: boolean }): JSX.El
       </div>
       <nav className="cf-subbar" aria-label={`${brand.name} Connect`}>
         {props.open ? (
-        <ol className="cf-steps">
-          {STEPS.map((label, i) => (
-            <li key={label} className="cf-step" data-state={i === step ? "current" : i < step ? "done" : undefined} aria-current={i === step ? "step" : undefined}>
-              {i > 0 ? <span aria-hidden className="cf-step-sep">|</span> : null}
-              <span className="cf-step-label">{i < step ? "✓ " : ""}{label}</span>
-            </li>
-          ))}
-        </ol>
-        ) : <span />}
+          <ol className="cf-steps">
+            {STEPS.map((label, i) => {
+              const state = i === step ? "current" : i < step ? "done" : undefined;
+              const href = stageHrefs[label];
+              return (
+                <li
+                  key={label}
+                  className="cf-step"
+                  data-state={state}
+                  aria-current={i === step ? "step" : undefined}
+                >
+                  {href ? (
+                    <a href={href} className="cf-step-label cf-step-link">
+                      {i < step ? "✓ " : ""}
+                      {label}
+                    </a>
+                  ) : (
+                    <span className="cf-step-label">
+                      {i < step ? "✓ " : ""}
+                      {label}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <span />
+        )}
         <div className="cf-actions">
           {showBack ? (
-            back ? (
-              <Link href={back} className="cf-action">BACK</Link>
+            effectiveBack ? (
+              effectiveBack.startsWith("http") ? (
+                <a href={effectiveBack} className="cf-action">BACK</a>
+              ) : (
+                <Link href={effectiveBack} className="cf-action">BACK</Link>
+              )
             ) : (
               <button type="button" onClick={() => router.back()} className="cf-action">BACK</button>
             )
@@ -99,16 +154,17 @@ const FRAME_CSS = `
 .cf-product-mark{height:0.65in;width:auto;max-width:60vw;object-fit:contain;display:block;}
 .cf-leftrail,.cf-rightrail{display:none;}
 .cf-subbar{position:fixed;top:${FRAME.top}px;left:0;right:0;height:${FRAME.subBar}px;z-index:115;display:flex;align-items:stretch;justify-content:space-between;border-bottom:1px solid ${HAIRLINE};${BAR}}
-.cf-steps{display:flex;align-items:stretch;margin:0;padding:0 16px;list-style:none;overflow-x:auto;white-space:nowrap;scrollbar-width:none;}
-.cf-step{display:flex;align-items:center;${TYPE}font-size:11px;letter-spacing:0.12em;color:rgb(var(--brand-text) / 0.6);transition:color 200ms ease-in-out;}
-.cf-step-label{display:flex;align-items:center;height:100%;}
-.cf-step[data-state=done]{color:rgb(var(--brand-text) / 0.9);}
-.cf-step[data-state=current]{color:rgb(var(--brand-accent));font-weight:600;}
+.cf-steps{display:flex;flex:1;align-items:stretch;margin:0;padding:0;list-style:none;overflow-x:auto;white-space:nowrap;scrollbar-width:none;}
+.cf-step{flex:1;display:flex;align-items:stretch;justify-content:center;border-right:1px solid ${HAIRLINE};${TYPE}font-size:10px;letter-spacing:0.2em;color:rgb(var(--brand-text));transition:background-color 150ms ease,color 150ms ease;}
+.cf-step-label{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 10px;}
+.cf-step-link{color:inherit;text-decoration:none;cursor:pointer;}
+.cf-step-link:hover,.cf-step-link:focus-visible{background:rgba(255,255,255,0.06);color:rgb(var(--brand-accent));outline:none;}
+.cf-step[data-state=done]{color:rgb(var(--brand-text));}
+.cf-step[data-state=current]{background:rgb(var(--brand-accent) / 0.14);color:rgb(var(--brand-accent));font-weight:500;}
 .cf-step[data-state=current] .cf-step-label{box-shadow:inset 0 -2px 0 rgb(var(--brand-accent));}
-.cf-step-sep{margin:0 14px;color:rgb(var(--brand-text) / 0.3);}
 .cf-actions{display:flex;align-items:stretch;}
-.cf-action{display:flex;align-items:center;${TYPE}font-size:11px;letter-spacing:0.12em;color:rgb(var(--brand-text));background:transparent;border:0;border-left:1px solid rgba(255,255,255,0.3);padding:0 16px;cursor:pointer;text-decoration:none;transition:color 200ms ease-in-out,border-color 200ms ease-in-out;}
-.cf-action:hover,.cf-action:focus-visible{color:rgb(var(--brand-accent));outline:none;}
+.cf-action{display:flex;align-items:center;${TYPE}font-size:10px;letter-spacing:0.2em;color:rgb(var(--brand-text));background:transparent;border:0;border-left:1px solid ${HAIRLINE};padding:0 16px;cursor:pointer;text-decoration:none;transition:background-color 150ms ease,color 150ms ease;}
+.cf-action:hover,.cf-action:focus-visible{background:rgba(255,255,255,0.06);color:rgb(var(--brand-accent));outline:none;}
 .cf-subbar-bottom{position:fixed;bottom:${FRAME.bottomMobile}px;left:0;right:0;height:${FRAME.subBar}px;z-index:115;display:flex;align-items:center;border-top:1px solid ${HAIRLINE};${BAR}}
 .cf-packet-slot{display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:0 10px;}
 .cf-packet-label{${TYPE}font-size:10px;letter-spacing:0.12em;color:rgb(var(--brand-text) / 0.6);white-space:nowrap;padding:0 6px;}
@@ -124,9 +180,8 @@ const FRAME_CSS = `
 .cf-sponsor-mark{height:43px;width:auto;max-width:50vw;object-fit:contain;display:block;}
 @media (max-width:${FRAME.desktopMin - 1}px){
   .cf-product-mark{height:48px;}
-  .cf-steps{padding:0 10px;}
-  .cf-step-sep{margin:0 6px;}
-  .cf-step,.cf-action{font-size:10px;}
+  .cf-step-label{padding:0 6px;}
+  .cf-step,.cf-action{font-size:9px;letter-spacing:0.12em;}
   .cf-action{padding:0 10px;}
 }
 @media (min-width:${FRAME.desktopMin}px){
