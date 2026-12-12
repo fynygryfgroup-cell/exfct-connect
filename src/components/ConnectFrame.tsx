@@ -1,20 +1,12 @@
 "use client";
 
+import { SevenStageMenuBar } from "@/components/SevenStageMenuBar";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useBrandChrome } from "@/components/BrandChromeProvider";
 import { FRAME, HAIRLINE } from "@/lib/frame";
 
-const STEPS = [
-  "FOUNDATION",
-  "CAPABILITIES",
-  "CONFIRM",
-  "MSA",
-  "SIGN",
-  "PAY",
-  "ACCESS",
-] as const;
 
 const DEAL = "[0-9a-f-]{36}";
 
@@ -57,16 +49,6 @@ export function ConnectFrame(props: { exitHref: string; open: boolean }): JSX.El
   const showBack = props.open && (step === -1 || effectiveBack !== null);
   const notice = `©${new Date().getFullYear()}. ${brand.entity}. All Rights Reserved.`;
 
-  const stageHrefs: Record<(typeof STEPS)[number], string | null> = {
-    FOUNDATION: `${siteBase}/plans${searchSuffix}`,
-    CAPABILITIES: capabilitiesHref,
-    CONFIRM: `/order${searchSuffix}`,
-    MSA: null,
-    SIGN: null,
-    PAY: null,
-    ACCESS: null,
-  };
-
   return (
     <>
       <header className="cf-topbar">
@@ -85,32 +67,25 @@ export function ConnectFrame(props: { exitHref: string; open: boolean }): JSX.El
       </div>
       <nav className="cf-subbar" aria-label={`${brand.name} Connect`}>
         {props.open ? (
-          <ol className="cf-steps">
-            {STEPS.map((label, i) => {
-              const state = i === step ? "current" : i < step ? "done" : undefined;
-              const href = stageHrefs[label];
-              return (
-                <li
-                  key={label}
-                  className="cf-step"
-                  data-state={state}
-                  aria-current={i === step ? "step" : undefined}
-                >
-                  {href ? (
-                    <a href={href} className="cf-step-label cf-step-link">
-                      {i < step ? "✓ " : ""}
-                      {label}
-                    </a>
-                  ) : (
-                    <span className="cf-step-label">
-                      {i < step ? "✓ " : ""}
-                      {label}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <SevenStageMenuBar
+            mode="connect"
+            hairlineColor={HAIRLINE}
+            activeStage={
+              step === 0
+                ? "foundation"
+                : step === 1
+                ? "capabilities"
+                : step === 2
+                ? "confirm"
+                : step === 3
+                ? "msa"
+                : step === 4
+                ? "sign"
+                : step === 5
+                ? "pay"
+                : "access"
+            }
+          />
         ) : (
           <span />
         )}
