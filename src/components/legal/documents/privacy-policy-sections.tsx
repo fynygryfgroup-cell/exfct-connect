@@ -185,7 +185,7 @@ export function PrivacyPolicySections(props: { primitives: PrivacyPrimitives }):
           <li>ECOSYSTEM DATA PROCESSING AND ARTIFICIAL INTELLIGENCE SOVEREIGNTY</li>
           <li>DO WE MAKE UPDATES TO THIS NOTICE?</li>
           <li>HOW CAN YOU CONTACT US ABOUT THIS NOTICE?</li>
-          <li>HOW CAN YOU REVIEW, UPDATE, OR DELETE THE DATA WE COLLECT FROM YOU?</li>
+          <li>HOW CAN YOU MSA, UPDATE, OR DELETE THE DATA WE COLLECT FROM YOU?</li>
         </ol>
       </section>
 

@@ -7,7 +7,7 @@ import { storefrontForHost } from "@/lib/storefront";
 export const runtime = "edge";
 
 export function generateMetadata(): { title: string } {
-  return { title: `Configure your order — ${storefrontForHost(headers().get("host")).brandName} Connect` };
+  return { title: `CONFIRM YOUR ORDER — ${storefrontForHost(headers().get("host")).brandName} Connect` };
 }
 
 export default async function OrderPage(props: {
@@ -18,7 +18,7 @@ export default async function OrderPage(props: {
   return (
     <div className="mx-auto w-full max-w-6xl py-8">
       <p className="text-xs uppercase tracking-institutional text-bone/50">{brandName} Connect</p>
-      <h1 className="mt-3 text-3xl font-medium uppercase tracking-institutional">Configure your order</h1>
+      <h1 className="mt-3 text-3xl font-medium uppercase tracking-institutional">CONFIRM YOUR ORDER</h1>
       <div className="mt-10">
         {catalogue ? (
           <OrderConfigurator
