@@ -28,7 +28,7 @@ function paragraphs(text: string): { heading: boolean; lines: string[] }[] {
 
 const BUTTON = "inline-block border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional hover:bg-accent-gold hover:text-obsidian disabled:cursor-not-allowed disabled:border-bone/20 disabled:text-bone/40 disabled:hover:bg-transparent";
 
-/** REVIEW: the packet one document at a time, full width, each confirmed before SIGN opens. */
+/** MSA: the packet one document at a time, full width, each confirmed before SIGN opens. */
 export function LegalPacket(props: { dealId: string }): JSX.Element {
   const { deal, error } = useDeal(props.dealId, 15000);
   const { documents, error: docError } = usePacketDocuments(props.dealId);

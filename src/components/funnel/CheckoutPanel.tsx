@@ -45,7 +45,7 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
   if (!deal) return <p className="text-xs uppercase tracking-institutional text-bone/50">Loading…</p>;
 
   if (deal.state === "plan_configured") {
-    return <p className="text-sm text-bone/70">Review and sign the agreement first: <a className="underline" href={`/legal/${deal.dealId}`}>go to REVIEW</a>.</p>;
+    return <p className="text-sm text-bone/70">Review and sign the agreement first: <a className="underline" href={`/legal/${deal.dealId}`}>go to MSA</a>.</p>;
   }
   if (deal.state === "schedules_assembled") {
     return (
