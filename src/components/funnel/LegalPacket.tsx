@@ -126,9 +126,14 @@ export function LegalPacket(props: { dealId: string }): JSX.Element {
       </article>
 
       <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-between gap-4">
-        <button type="button" className="text-xs uppercase tracking-institutional text-bone/60 hover:text-bone disabled:opacity-30" disabled={index === 0} onClick={() => setIndex(index - 1)}>
-          ← Previous document
-        </button>
+        <div className="flex gap-4">
+          <Link href={`/order`} className="border border-bone/30 px-6 py-3 text-xs uppercase tracking-institutional text-bone/70 hover:bg-bone/10">
+            BACK
+          </Link>
+          <button type="button" className="text-xs uppercase tracking-institutional text-bone/60 hover:text-bone disabled:opacity-30" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+            ← Previous
+          </button>
+        </div>
         {allReviewed ? (
           signed ? null : (
             <Link href={`/sign/${deal.dealId}`} className={BUTTON}>All {documents.length} reviewed · Continue to sign</Link>

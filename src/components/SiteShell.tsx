@@ -40,7 +40,7 @@ export function SiteShell(props: { exitHref: string; open: boolean; children: Re
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-obsidian text-bone">
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#050505] text-white">
       <ConnectFrame exitHref={props.exitHref} open={props.open} />
       <main className="cf-body relative z-10 w-full min-w-0 flex-1 px-4 pt-6 md:px-8 md:pt-8">{props.children}</main>
       <style

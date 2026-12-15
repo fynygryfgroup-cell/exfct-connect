@@ -191,9 +191,14 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue; prese
             Total {formatUsd(total)} / {interval === "yearly" ? "year" : "month"}
           </p>
         ) : null}
-        <button type="submit" disabled={busy || !price} className="mt-auto border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional text-bone hover:bg-accent-gold hover:text-obsidian disabled:opacity-40">
-          {busy ? "Assembling agreement…" : "Assemble agreement"}
-        </button>
+        <div className="mt-auto flex gap-4">
+          <button type="button" onClick={() => router.back()} className="border border-bone/30 px-6 py-3 text-xs uppercase tracking-institutional text-bone/70 hover:bg-bone/10 disabled:opacity-40">
+            BACK
+          </button>
+          <button type="submit" disabled={busy || !price} className="border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional text-bone hover:bg-accent-gold hover:text-obsidian disabled:opacity-40">
+            {busy ? "Assembling agreement…" : "Assemble agreement"}
+          </button>
+        </div>
         {error ? <p className="mt-3 text-xs text-bone/60">{error}</p> : null}
       </aside>
     </form>

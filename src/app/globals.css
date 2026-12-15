@@ -3,14 +3,26 @@
 @tailwind utilities;
 
 :root {
+  /* EXFCT unified palette (spec Section 3) */
+  /* Void #050505 - page background on every page */
   --brand-ground: 5 5 5;
-  --brand-text: 255 255 255;
-  --brand-muted: 140 140 140;
+  /* Card Ink #0A0A1A - card/panel/summary card backgrounds */
+  --brand-card: 10 10 26;
+  /* Hairline #1A1A1A - borders, dividers, inactive dots, toggle track */
+  --brand-hairline: 26 26 26;
+  /* Gold #C9A227 - buttons, links, accents, funnel-stage active word highlight, MENU/site-section active pill */
   --brand-accent: 201 162 39;
-  --brand-control: 201 162 39;
+  /* Burnt Orange #CC5500 - hero spark, active-page marker, tags */
+  --brand-orange: 204 85 0;
+  /* Warm White #F0F0F0 - secondary text */
+  --brand-muted: 240 240 240;
+  /* White #FFFFFF - primary text and pill type */
+  --brand-text: 255 255 255;
+  /* For control text on gold background */
   --brand-control-text: 5 5 5;
+  
   color-scheme: dark;
-  background: rgb(var(--brand-ground));
+  background: #050505; /* Void color */
   --shell-header-h: 132px;
   --shell-footer-h: 120px;
 }
@@ -29,8 +41,8 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: rgb(var(--brand-ground));
-  color: rgb(var(--brand-text));
+  background: #050505; /* Void - spec Section 3 */
+  color: #FFFFFF; /* White - primary text */
   overscroll-behavior: none;
   border: 0;
   box-shadow: none;

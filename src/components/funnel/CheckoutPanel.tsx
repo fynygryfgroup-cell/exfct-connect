@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { EmbeddedPayment } from "@/components/funnel/EmbeddedPayment";
 import { useDeal } from "@/components/funnel/useDeal";
 
@@ -13,6 +14,7 @@ const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency
 
 /** Stripe card/ACH checkout when configured; otherwise wire/ACH invoice instructions. */
 export function CheckoutPanel(props: { dealId: string }): JSX.Element {
+  const router = useRouter();
   const { deal, error } = useDeal(props.dealId);
   const [busy, setBusy] = useState(false);
   const [session, setSession] = useState<PaySession | null>(null);
@@ -92,6 +94,9 @@ export function CheckoutPanel(props: { dealId: string }): JSX.Element {
           <p className="mt-2 text-xs text-bone/60">Plan price {usd(deal.amountCents)}; discounts and add-ons applied.</p>
         ) : null}
         {deal.error ? <p className="mt-4 text-xs text-bone/60">Status: {deal.error}</p> : null}
+        <button type="button" onClick={() => router.back()} className="mt-6 border border-bone/30 px-6 py-3 text-xs uppercase tracking-institutional text-bone/70 hover:bg-bone/10">
+          BACK
+        </button>
       </section>
       <section className="bg-obsidian p-6">
         {deal.stripe ? (

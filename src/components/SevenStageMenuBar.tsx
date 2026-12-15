@@ -110,17 +110,14 @@ export function SevenStageMenuBar(props: {
               borderRight: `1px solid ${hairline}`,
               fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
               fontSize: "10px",
-              fontWeight: isActive ? 600 : 400,
+              fontWeight: isActive ? 500 : 400,
               letterSpacing: "0.2em",
               textTransform: "uppercase",
               textDecoration: "none",
               whiteSpace: "nowrap",
-              backgroundColor: isActive
-                ? "rgba(201, 162, 39, 0.16)"
-                : "transparent",
+              backgroundColor: "transparent",
               color: isActive ? "#C9A227" : "#FFFFFF",
-              boxShadow: isActive ? "inset 0 -2px 0 #C9A227" : "none",
-              transition: "background-color 150ms ease, color 150ms ease",
+              transition: "color 150ms ease",
             }}
           >
             {stage.label}

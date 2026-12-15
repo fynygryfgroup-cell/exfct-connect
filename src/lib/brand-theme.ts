@@ -50,7 +50,7 @@ export type BrandChrome = { name: string; entity: string; /** "" = no mark yet: 
 
 export const FALLBACK_CHROME: BrandChrome = {
   name: FALLBACK_NAME,
-  entity: "CIVITAS GROUP LLC",
+  entity: "FYNYGRYF GROUP, LLC",
   topMark: "/RFT-wordmark-white.svg",
   bottomMark: "/CIV-wordmark-white.svg",
   bottomHref: "https://civitasllc.com",

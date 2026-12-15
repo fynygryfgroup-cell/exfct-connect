@@ -53,8 +53,8 @@ export function SignSession(props: { dealId: string }): JSX.Element {
         <p className="mt-3 text-sm leading-relaxed text-bone/70">
           {remaining.length} of {documents.length} documents still need your review: {remaining.map((d) => d.title).join(", ")}.
         </p>
-        <Link href={`/legal/${deal.dealId}`} className="mt-6 inline-block border border-accent-gold px-6 py-3 text-xs uppercase tracking-institutional hover:bg-accent-gold hover:text-obsidian">
-          Back to review
+        <Link href={`/legal/${deal.dealId}`} className="mt-6 inline-block border border-bone/30 px-6 py-3 text-xs uppercase tracking-institutional text-bone/70 hover:bg-bone/10">
+          BACK
         </Link>
       </div>
     );
