@@ -81,7 +81,7 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue; prese
 
   const box = "border border-bone/20 p-6";
   const label = "text-xs font-medium uppercase tracking-institutional text-bone/60";
-  const toggle = (on: boolean) => `border px-4 py-3 text-left text-xs uppercase tracking-institutional ${on ? "border-accent-gold text-bone" : "border-bone/20 text-bone/60 hover:border-bone/60"}`;
+  const toggle = (on: boolean) => `border px-4 py-3 text-left text-xs uppercase tracking-institutional ${on ? "border-accent-gold text-bone bg-accent-gold/10" : "border-bone/20 text-bone/60"}`;
 
   return (
     <form onSubmit={submit} className="grid gap-px bg-bone/20 lg:grid-cols-[2fr_1fr]">
