@@ -28,11 +28,17 @@ const ORDER_ERRORS: Record<string, string> = {
 export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue; preset?: Partial<OrderPreset> }): JSX.Element {
   const router = useRouter();
   const { catalogue, preset = {} } = props;
-  const [base, setBase] = useState(preset.base ?? catalogue.record[0]?.base ?? "");
-  const [clearance, setClearance] = useState(preset.clearance ?? false);
-  const [interval, setInterval] = useState<PlanInterval>(preset.interval ?? "yearly");
-  const [selected, setSelected] = useState<string[]>(preset.addons ?? []);
+  const [base, _setBase] = useState(preset.base ?? catalogue.record[0]?.base ?? "");
+  const [clearance, _setClearance] = useState(preset.clearance ?? false);
+  const [interval, _setInterval] = useState<PlanInterval>(preset.interval ?? "yearly");
+  const [selected, _setSelected] = useState<string[]>(preset.addons ?? []);
   const [retentionInput, setRetentionInput] = useState(String(STANDARD_RETENTION_DAYS));
+
+  // Wrap setters to sync to URL
+  const setBase = (value: string) => { _setBase(value); syncToUrl(); };
+  const setClearance = (value: boolean) => { _setClearance(value); syncToUrl(); };
+  const setInterval = (value: PlanInterval) => { _setInterval(value); syncToUrl(); };
+  const setSelected = (value: string[]) => { _setSelected(value); syncToUrl(); };
   const retentionDays = Math.max(STANDARD_RETENTION_DAYS, Math.floor(Number(retentionInput)) || STANDARD_RETENTION_DAYS);
   const [company, setCompany] = useState("");
   const [contactName, setContactName] = useState("");
@@ -53,6 +59,17 @@ export function OrderConfigurator(props: { catalogue: PublicPlanCatalogue; prese
   const total = (price?.amount ?? 0) + chosen.reduce((sum, a) => sum + a[interval].amount, 0);
   const hasModule = (b: string) => chosen.some((a) => a.base === b) || included.some((a) => a.base === b);
   const toggleAddon = (b: string) => setSelected((s) => (s.includes(b) ? s.filter((x) => x !== b) : [...s, b]));
+
+  /** Sync selection state to URL so it persists across navigation */
+  function syncToUrl() {
+    const params = new URLSearchParams();
+    const planCode = clearance ? `${base}-plus-${interval}` : `${base}-${interval}`;
+    params.set("plan", planCode);
+    if (selected.length > 0) {
+      params.set("addons", selected.join(","));
+    }
+    router.replace(`/order?${params.toString()}`, { scroll: false });
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
